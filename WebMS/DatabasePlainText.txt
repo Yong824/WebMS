@@ -472,7 +472,7 @@ public class CinemaImage
 
     public int SortOrder { get; set; }
 
-    public bool IsPrimary { get; set; } = false;
+    public bool IsMain { get; set; } = false;
 
     public Guid CinemaId { get; set; }
     public Cinema Cinema { get; set; } 

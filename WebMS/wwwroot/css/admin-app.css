@@ -27,6 +27,13 @@
     --pager-active: #5a81e6;
     --pager-text: #000;
     --pager-text-disabled: #999;
+    /*Pager*/
+    --form-bg: #fff;
+    --form-border: 2px solid #999;
+    --form-label: #242424;
+    --form-control: #242424;
+    --form-warning-outline: 0px;
+    /*Other*/
     color-scheme: light;
     --app-nav-font-size: 1rem;
     --app-subnav-font-size: .92rem;
@@ -54,6 +61,15 @@
     --pager-active: #6e4de3;
     --pager-text: #fff;
     --pager-text-disabled: #eee;
+    /*Form*/
+    --form-bg: #5f6369;
+    --form-border: 2px solid #e1e7ed;
+    --form-label: #eee;
+    --form-control: #242424;
+    --form-control-bg: #f0f0f0;
+    --form-warning: #ff5757;
+    --form-warning-outline: 0.1px black;
+    /*Other*/
     color-scheme: dark;
 }
 
@@ -107,6 +123,64 @@ body {
     display: flex;
     flex-direction: column;
     height: 100vh;
+}
+
+/* ── Popup Message ───────────────────────────────── */
+#popupMessage {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.popup-message {
+    min-width: 280px;
+    max-width: 400px;
+    padding: 14px 20px;
+    border-radius: 6px;
+    color: white;
+    font-size: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    animation: popupShow .3s ease;
+}
+
+.popup-message.success {
+    background: #198754;
+}
+
+.popup-message.error {
+    background: #dc3545;
+}
+
+.popup-message.warning {
+    background: #ffc107;
+    color: #212529;
+}
+
+.popup-message.hide {
+    animation: popupHide .3s ease forwards;
+}
+
+@keyframes popupShow {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes popupHide {
+    to {
+        opacity: 0;
+        transform: translateX(30px);
+    }
 }
 
 /* ── Utility bar ───────────────────────────────── */
@@ -300,7 +374,7 @@ body.sidebar-collapsed .sidebar {
     position: relative;
 }
 
-/* -- Column ------- */
+/* ── Column ───────────────────────────────── */
 .has-tip {
     position: relative;
     cursor: help;
@@ -310,7 +384,7 @@ body.sidebar-collapsed .sidebar {
     color: var(--table-content-grey-out);
 }
 
-/* -- Pager ------- */
+/* ── Pager ───────────────────────────────── */
 .pagination {
     display: inline-block;
     padding-left: 0;
@@ -376,104 +450,30 @@ body.sidebar-collapsed .sidebar {
     background-color: #ffffff;
     border-color: #dddddd;
 }
-/*
-.pagination-lg > li > a,
-.pagination-lg > li > span {
-    padding: 10px 16px;
-    font-size: 18px;
+
+/* ── Form ───────────────────────────────── */
+.form {
+    background-color: var(--form-bg);
+    border: var(--form-border);
 }
 
-.pagination-lg > li:first-child > a,
-.pagination-lg > li:first-child > span {
-    border-bottom-left-radius: 6px;
-    border-top-left-radius: 6px;
+.form-control::placeholder {
+    color: rgba(0, 0, 0, 0.3);
+    font-size: 14px;
+    font-style: italic;
 }
 
-.pagination-lg > li:last-child > a,
-.pagination-lg > li:last-child > span {
-    border-top-right-radius: 6px;
-    border-bottom-right-radius: 6px;
+.form-label {
+    color: var(--form-label);
 }
 
-.pagination-sm > li > a,
-.pagination-sm > li > span {
-    padding: 5px 10px;
-    font-size: 12px;
+.form-control {
+    color: var(--form-control);
+    background-color: var(--form-control-bg);
 }
 
-.pagination-sm > li:first-child > a,
-.pagination-sm > li:first-child > span {
-    border-bottom-left-radius: 3px;
-    border-top-left-radius: 3px;
+.text-danger {
+    font-weight: bold;
+    color: var(--form-warning);
+    -webkit-text-stroke: var(--form-warning-outline);
 }
-
-.pagination-sm > li:last-child > a,
-.pagination-sm > li:last-child > span {
-    border-top-right-radius: 3px;
-    border-bottom-right-radius: 3px;
-}*/
-/*
-.pager {
-    padding-left: 0;
-    margin: 20px 0;
-    text-align: center;
-    list-style: none;
-}
-
-.pager:before,
-.pager:after {
-    display: table;
-    content: " ";
-}
-
-.pager:after {
-    clear: both;
-}
-
-.pager:before,
-.pager:after {
-    display: table;
-    content: " ";
-}
-
-.pager:after {
-    clear: both;
-}
-
-.pager li {
-    display: inline;
-}
-
-.pager li > a,
-.pager li > span {
-    display: inline-block;
-    padding: 5px 14px;
-    background-color: var(--pager-bg);
-    border: var(---pager-border);
-    border-radius: 15px;
-}
-
-.pager li > a:hover,
-.pager li > a:focus {
-    text-decoration: none;
-    background-color: #eeeeee;
-}
-
-.pager .next > a,
-.pager .next > span {
-    float: right;
-}
-
-.pager .previous > a,
-.pager .previous > span {
-    float: left;
-}
-
-.pager .disabled > a,
-.pager .disabled > a:hover,
-.pager .disabled > a:focus,
-.pager .disabled > span {
-    color: #999999;
-    cursor: not-allowed;
-    background-color: var(--pager-bg);
-}*/

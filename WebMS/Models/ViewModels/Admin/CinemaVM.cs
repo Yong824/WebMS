@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using WebMS.Models.Entities.Places;
 
@@ -41,4 +42,28 @@ public class CinemaVM
     public int ImageCount => Images.Count;
 }
 
-// TODO: Create Cinema VM move to here
+
+public class CinemaFormVM
+{
+    public Guid Id { get; set; }
+
+    [StringLength(255)]
+    public string Name { get; set; } = string.Empty;
+
+    [DisplayName("Phone Number")]
+    [StringLength(12)]
+    [RegularExpression(@"03-\d{8}|01\d-\d{7,8}", ErrorMessage = "Invalid {0} format.")]
+    public string PhoneNumber { get; set; } = string.Empty;
+
+    [StringLength(255)]
+    [EmailAddress]
+    [RegularExpression(@"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", ErrorMessage = "Invalid {0} format.")]
+    public string Email { get; set; } = string.Empty;
+
+    [StringLength(255)]
+    public string Address { get; set; } = string.Empty;
+
+    public List<IFormFile>? Images { get; set; }
+    
+    public int MainImageIndex { get; set; } = -1;
+}

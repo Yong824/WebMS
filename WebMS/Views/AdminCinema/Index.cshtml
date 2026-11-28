@@ -52,12 +52,72 @@
         display: block;
     }
 
+    .image-preview-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .image-preview-item {
+        position: relative;
+        width: 100px;
+        height: 100px;
+        border: 2px solid var(--popup-border);
+        border-radius: 6px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: border-color .15s;
+    }
+
+    .image-preview-item.is-main {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.3);
+    }
+
+    .image-preview-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover; /* actual cropping is done in canvas before this */
+        display: block;
+    }
+
+    .image-preview-item .btn-remove {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.6);
+        color: #fff;
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .image-preview-item .btn-remove:hover {
+        background: rgba(220, 53, 69, 0.95);
+    }
+
+    .image-preview-item .badge-main {
+        position: absolute;
+        bottom: 2px;
+        left: 2px;
+        padding: 1px 6px;
+        font-size: 10px;
+        background: #0d6efd;
+        color: #fff;
+        border-radius: 3px;
+    }
 </style>
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Manage Cinemas</h2>
-    <button type="button" data-modal-url="/AdminCinema/Create" data-modal-target="#cinemaModal" class="btn btn-primary" id="btnAddCinema">
+    <button type="button" data-popup="/AdminCinema/Create" data-popup-target="#cinemaModal" class="btn btn-primary" id="btnAddCinema">
         + Add New Cinema
     </button>
 </div>
@@ -70,12 +130,6 @@
 
 <div id="target">
     <partial name="_CinemaTable">
-    @*
-        TODO: 
-            - ID just show combination of first 3 digit and last 3 digit
-            - Paging Bar Styling
-            - Merchant null default to appsettings
-    *@
 </div>
 
 <!-- TODO: Bootstrap Modal Shell -->
@@ -89,7 +143,7 @@
 
 @section foot {
     <script src="/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/cinema-editor.js" asp-append-version="true"></script>
+    <script src="/js/admin-modals.js" asp-append-version="true"></script>
 
     <script>
         let timer = null;

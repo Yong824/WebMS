@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 using WebMS.Models.Entities.Places;
 using WebMS.Models.ViewModels.Admin;
 using X.PagedList.Extensions;
 
 namespace WebMS.Controllers;
 
-public class AdminCinemaController(DB db) : Controller
+public class AdminCinemaController(DB db, Helper hp) : Controller
 {
 
     public IActionResult Index(string? name, string? sort, string? dir, int page = 1)
@@ -72,31 +74,131 @@ public class AdminCinemaController(DB db) : Controller
 
     public IActionResult Create()
     {
-        // Looks for Views/AdminCinema/_CreateCinema.cshtml  
-        return PartialView("_CreateCinema", new CreateCinemaVM());
+        return PartialView("_CinemaForm", new CinemaFormVM());
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateCinemaVM model)
+    public async Task<IActionResult> Create(CinemaFormVM vm)
     {
-        if (!ModelState.IsValid)
+        vm.Id = Guid.NewGuid();
+
+        if (!IsValidEmail(vm.Email))
         {
-            return PartialView("_CreateCinema", model);
+            ModelState.AddModelError("Email", "Invalid email address.");
         }
 
-        var cinema = new Cinema
+        if (!IsValidPn(vm.PhoneNumber))
         {
-            Name = model.Name,
-            PhoneNumber = model.PhoneNumber,
-            Email = model.Email,
-            Address = model.Address,
-            CreatedAt = DateTime.UtcNow
-        };
+            ModelState.AddModelError("PhoneNumber", "Invalid phone number.");
+        }
 
-        db.Cinemas.Add(cinema);
-        await db.SaveChangesAsync();
+        if (string.IsNullOrEmpty(vm.Address) || vm.Address.Length > 255)
+        {
+            ModelState.AddModelError("Address", "Invalid Address.");
+        }
 
-        return Json(new { success = true, message = "Cinema added successfully!" });
+        if (vm.Images is { Count: > 0 })
+        {
+            if (vm.MainImageIndex < -1 || vm.MainImageIndex >= vm.Images.Count)
+                ModelState.AddModelError("MainImageIndex", "Invalid main image selection.");
+
+            foreach (var f in vm.Images)
+            {
+                var err = hp.ValidatePhoto(f);
+                if (!string.IsNullOrEmpty(err))
+                {
+                    ModelState.AddModelError("Images", err);
+                }
+            }
+        }
+
+        if (ModelState.IsValid)
+        {
+            db.Cinemas.Add(new()
+            {
+                Id = vm.Id,
+                Name = vm.Name,
+                PhoneNumber = vm.PhoneNumber,
+                Email = vm.Email,
+                Address = vm.Address,
+                CreatedAt = DateTime.UtcNow
+                // TODO: created by
+            });
+
+            var saved = new List<string>();
+            try
+            {
+                int nextOrder = vm.MainImageIndex == 0 ? 1 : 0;
+
+                for (int i = 0; i < vm.Images?.Count; i++)
+                {
+                    if (i > 20) break;
+                    var f = hp.SavePhoto(vm.Images[i], "cinemas");
+                    saved.Add(f);
+
+                    bool isMain = (i == vm.MainImageIndex);
+
+                    db.CinemaImages.Add(new CinemaImage
+                    {
+                        CinemaId = vm.Id,
+                        FilePath = $"/cinemas/{f}",
+                        Name = f,
+                        IsMain = isMain,
+                        SortOrder = isMain ? 0 : nextOrder++
+                    });
+                }
+
+                await db.SaveChangesAsync();
+
+                return Json(new { success = true, message = "Cinema added successfully!" });
+            }
+            catch
+            {
+                // delete the saved file in case failed to insert to database record
+                foreach (var f in saved)
+                {
+                    hp.DeletePhoto(f, "cinemas");
+                }
+
+                throw;
+            }
+
+        }
+        else
+        {
+            var errors = ModelState
+                .Where(x => x.Value!.Errors.Count > 0)
+                .ToDictionary(
+                    x => x.Key,
+                    x => x.Value!.Errors
+                        .Select(e => e.ErrorMessage)
+                        .ToArray()
+                );
+
+            return BadRequest(new
+            {
+                success = false,
+                errors
+            });
+        }
+
+    }
+
+    // Helper
+    public bool CheckId(Guid id)
+    {
+        return !db.Cinemas.Any(s => s.Id == id);
+    }
+
+
+    // TODO: move to helper
+    private bool IsValidEmail(string email)
+    {
+        return !string.IsNullOrWhiteSpace(email) && new EmailAddressAttribute().IsValid(email);
+    }
+
+    private bool IsValidPn(string phone)
+    {
+        return !string.IsNullOrWhiteSpace(phone) && Regex.IsMatch(phone, @"03-\d{8}|01\d-\d{7,8}");
     }
 }

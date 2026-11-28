@@ -1,11 +1,14 @@
-﻿@model WebMS.Models.ViewModels.Admin.CreateCinemaVM
+﻿@model WebMS.Models.ViewModels.Admin.CinemaFormVM
 
-<form id="createCinemaForm" asp-action="Create" asp-controller="AdminCinema" method="post" data-ajax-form>
+<form class="form" id="createCinemaForm" asp-action="Create" asp-controller="AdminCinema" method="post" data-ajax-form>
+
     <div class="modal-header">
         <h5 class="modal-title">Add New Cinema</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body">
+        <div asp-validation-summary="ModelOnly"></div>
+
         <div class="mb-3">
             <label asp-for="Name" class="form-label"></label>
             <input asp-for="Name" class="form-control" />
@@ -13,18 +16,29 @@
         </div>
         <div class="mb-3">
             <label asp-for="PhoneNumber" class="form-label"></label>
-            <input asp-for="PhoneNumber" class="form-control" />
+            <input asp-for="PhoneNumber" class="form-control" placeholder="011-23456789" />
             <span asp-validation-for="PhoneNumber" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Email" class="form-label"></label>
-            <input asp-for="Email" class="form-control" />
+            <input asp-for="Email" class="form-control" placeholder="bello@gmail.com" />
             <span asp-validation-for="Email" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Address" class="form-label"></label>
             <textarea asp-for="Address" class="form-control" rows="3"></textarea>
             <span asp-validation-for="Address" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Images</label>
+
+            <div id="imagePreviewList" class="image-preview-list"></div>
+
+            <button type="button" id="btnAddImages" class="btn btn-outline-secondary btn-sm">
+                + Add Images
+            </button>
+
+            <input type="file" asp-for="Images" accept="image/jpeg,image/png" multiple hidden>
         </div>
     </div>
     <div class="modal-footer">

@@ -37,3 +37,21 @@ $(function () {
         }
     });
 });
+
+/* Popup ------------------------------------------------------------------------- */
+window.showToast = function (message, type = 'success') {
+    if (!message) return;
+
+    const container = document.getElementById('popupMessage');
+    const popup = document.createElement('div');
+
+    popup.className = `popup-message ${type}`;
+    popup.textContent = message;
+
+    container.appendChild(popup);
+
+    setTimeout(() => {
+        popup.classList.add('hide');
+        setTimeout(() => popup.remove(), 300);
+    }, 5000);
+};

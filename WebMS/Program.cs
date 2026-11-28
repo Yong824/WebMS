@@ -1,4 +1,5 @@
 global using WebMS.Models.Entities;
+global using WebMS;
 using WebMS.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +10,7 @@ builder.Services.AddSqlServer<DB>($@"
     AttachDbFilename={builder.Environment.ContentRootPath}\DB.mdf;
 ");
 
+builder.Services.AddScoped<Helper>();
 builder.Services.AddScoped<SeatLayoutService>();
 builder.Services.AddScoped<HallService>();
 builder.Services.AddScoped<ScheduleService>();
