@@ -24,7 +24,10 @@
 </head>
 <body>
     <div class="admin-shell">
-        <div id="popupMessage"></div>
+        <div id="popupMsg"></div>
+        <div class="info success">@Html.Raw(TempData["Success"])</div>
+        <div class="info error">@Html.Raw(TempData["Error"])</div>
+        <div class="info warning">@Html.Raw(TempData["Warning"])</div>
 
         <!-- ── Utility bar ─────────────────────────────── -->
         <header class="utility-bar">

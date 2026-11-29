@@ -52,6 +52,13 @@
         display: block;
     }
 
+    .cinema-thumb {
+        width: 80px; 
+        height: 60px; 
+        object-fit: cover; 
+        cursor: pointer;
+    }
+
     .image-preview-list {
         display: flex;
         flex-wrap: wrap;
@@ -67,7 +74,7 @@
         border-radius: 6px;
         overflow: hidden;
         cursor: pointer;
-        transition: border-color .15s;
+        transition: opacity .2s ease, filter .2s ease;
     }
 
     .image-preview-item.is-main {
@@ -111,6 +118,15 @@
         background: #0d6efd;
         color: #fff;
         border-radius: 3px;
+    }
+
+    .image-preview-item.is-removed {
+        opacity: .45;
+        filter: grayscale(1);
+    }
+
+    .image-preview-item.is-removed .btn-remove {
+        background: rgba(25, 135, 84, 0.95);
     }
 </style>
 }

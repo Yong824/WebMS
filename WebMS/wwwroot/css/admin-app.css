@@ -1,5 +1,5 @@
 ﻿/*
-    Initial Project Note: These are default app.css, may change any part as you need. 
+    Initial Project Note: These are default app.css for admin, may change any part as you need. 
 */
 
 /* Theme ----------------------------------------------------------------------- */
@@ -27,12 +27,18 @@
     --pager-active: #5a81e6;
     --pager-text: #000;
     --pager-text-disabled: #999;
-    /*Pager*/
+    /*Form*/
     --form-bg: #fff;
     --form-border: 2px solid #999;
     --form-label: #242424;
     --form-control: #242424;
     --form-warning-outline: 0px;
+    --form-loading-bg: rgba(255, 255, 255, 0.65);
+    --img-btn-bg: #fafafa;
+    --img-btn-border: 1px solid #6b6b6b;
+    --img-btn-text: #2e2e2e;
+    --img-btn-bg-hv: #e8e8e8;
+    --img-btn-border-hv: 1px solid #5e5e5e;
     /*Other*/
     color-scheme: light;
     --app-nav-font-size: 1rem;
@@ -69,6 +75,12 @@
     --form-control-bg: #f0f0f0;
     --form-warning: #ff5757;
     --form-warning-outline: 0.1px black;
+    --form-loading-bg: rgba(0, 0, 0, 0.55);
+    --img-btn-bg: #7a7e80;
+    --img-btn-border: 1px solid #f5f5f5;
+    --img-btn-text: #f5f5f5;
+    --img-btn-bg-hv: #696c6e;
+    --img-btn-border-hv: 1px solid #e6e6e6;
     /*Other*/
     color-scheme: dark;
 }
@@ -126,7 +138,25 @@ body {
 }
 
 /* ── Popup Message ───────────────────────────────── */
-#popupMessage {
+.info {
+    position: fixed;
+    background: #666;
+    color: #fff;
+    border: 1px solid #333;
+    border-radius: 5px;
+    padding: 10px 20px;
+    max-width: 500px;
+    left: 50%;
+    transform: translate(-50%, 0);
+    top: -100px;
+    opacity: 0;
+}
+
+.info:not(:empty) {
+    animation: fade 5s;
+}
+
+#popupMsg {
     position: fixed;
     top: 20px;
     right: 20px;
@@ -136,7 +166,7 @@ body {
     gap: 10px;
 }
 
-.popup-message {
+.popup-msg {
     min-width: 280px;
     max-width: 400px;
     padding: 14px 20px;
@@ -147,20 +177,20 @@ body {
     animation: popupShow .3s ease;
 }
 
-.popup-message.success {
+.popup-msg.success {
     background: #198754;
 }
 
-.popup-message.error {
+.popup-msg.error {
     background: #dc3545;
 }
 
-.popup-message.warning {
+.popup-msg.warning {
     background: #ffc107;
     color: #212529;
 }
 
-.popup-message.hide {
+.popup-msg.hide {
     animation: popupHide .3s ease forwards;
 }
 
@@ -476,4 +506,38 @@ body.sidebar-collapsed .sidebar {
     font-weight: bold;
     color: var(--form-warning);
     -webkit-text-stroke: var(--form-warning-outline);
+}
+
+.form-loading {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: var(--form-loading-bg);
+    z-index: 1050;
+    border-radius: inherit;
+    cursor: wait;
+}
+
+.form-loading img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 48px;
+    height: 48px;
+}
+
+.form.is-loading .form-loading-overlay {
+    display: block;
+}
+
+#btnAddImages {
+    background: var(--img-btn-bg);
+    border: var(--img-btn-border);
+    color: var(--img-btn-text);
+}
+
+#btnAddImages:hover {
+    background: var(--img-btn-bg-hv);
+    border: var(--img-btn-border-hv);
 }

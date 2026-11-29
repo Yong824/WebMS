@@ -30,7 +30,7 @@ public class Helper(IWebHostEnvironment en)
     public string SavePhoto(IFormFile f, string folder)
     {
         var file = Guid.NewGuid().ToString("n") + ".jpg";   // consistent file format = jpg; "n" to remove symbol, keep character and numbers
-        var path = Path.Combine(en.WebRootPath, "images/" + folder, file);
+        var path = Path.Combine(en.WebRootPath, folder, file);
 
         var options = new ResizeOptions
         {

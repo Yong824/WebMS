@@ -1,11 +1,11 @@
 ﻿@using X.PagedList
 @using X.PagedList.Mvc.Core
-@inject IConfiguration Config
+@inject IConfiguration Cf
 @model IPagedList<WebMS.Models.ViewModels.Admin.CinemaVM>
 
 @{
     string[] fields = ["Id", "Name", "PhoneNumber", "Email", "Address", "Merchant", "CreatedAt", "CreateBy", "Halls"];
-    var defaultMerchant = Config["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
+    var defaultMerchant = Cf["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
 }
 
 @Html.Hidden("sort", "", new { form = "f" })
@@ -87,23 +87,22 @@
                 </div>
             </td>
             <td>
-                @if (c.ImageCount > 0)
+                @if (c.MainImage != null)
                 {
-                    <img src="@c.Images.First().FilePath" alt="@c.Name"
-                         style="width: 80px; height: 60px; object-fit: cover;" />
-                    @if (c.ImageCount > 1)
-                    {
-                        <small>@(c.ImageCount - 1) More</small>
-                    }
+                    <img src="@c.MainImage.FilePath" alt="@c.MainImage.Name" class="cinema-thumb" />
                 }
                 else
                 {
                     <span>No Image</span>
                 }
             </td>
-
             <td>
-                <a href="/AdminCinema/Edit/@c.Id">Edit</a>
+                <button type="button" data-popup="/AdminCinema/Edit/@c.Id" data-popup-target="#cinemaModal" class="btn btn-primary" id="btnEditCinema">
+                    Edit
+                </button>
+                <button type="button" data-popup="/AdminCinema/Delete/@c.Id" data-popup-target="#cinemaModal" class="btn btn-secondary" id="btnDeleteCinema">
+                    Delete
+                </button>
             </td>
         </tr>
     }

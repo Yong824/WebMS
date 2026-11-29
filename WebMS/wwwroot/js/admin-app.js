@@ -42,10 +42,10 @@ $(function () {
 window.showToast = function (message, type = 'success') {
     if (!message) return;
 
-    const container = document.getElementById('popupMessage');
+    const container = document.getElementById('popupMsg');
     const popup = document.createElement('div');
 
-    popup.className = `popup-message ${type}`;
+    popup.className = `popup-msg ${type}`;
     popup.textContent = message;
 
     container.appendChild(popup);

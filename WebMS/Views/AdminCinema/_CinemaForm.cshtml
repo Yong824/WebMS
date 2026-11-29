@@ -1,9 +1,13 @@
 ﻿@model WebMS.Models.ViewModels.Admin.CinemaFormVM
 
-<form class="form" id="createCinemaForm" asp-action="Create" asp-controller="AdminCinema" method="post" data-ajax-form>
+<form class="form" id="createCinemaForm" asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-controller="AdminCinema" method="post" data-ajax-form>
+
+    <div class="form-loading" aria-hidden="true">
+        <img src="/images/loader.gif" alt="Saving...">
+    </div>
 
     <div class="modal-header">
-        <h5 class="modal-title">Add New Cinema</h5>
+        <h5 class="modal-title">@(Model.IsEdit ? "Edit Cinema" : "Add New Cinema")</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body">
@@ -32,7 +36,24 @@
         <div class="mb-3">
             <label class="form-label">Images</label>
 
-            <div id="imagePreviewList" class="image-preview-list"></div>
+            <div id="imagePreviewList" class="image-preview-list">
+                @if (Model.IsEdit && Model.ExistingImages?.Count > 0)
+                {
+                    @foreach (var img in Model.ExistingImages.OrderBy(i => i.SortOrder))
+                    {
+                        <div class="image-preview-item @(img.IsMain ? "is-main" : "")"
+                             data-id="@img.Id"
+                             data-is-main="@img.IsMain.ToString().ToLower()">
+                            <img src="@img.FilePath" alt="">
+                            <button type="button" class="btn-remove" aria-label="Remove">×</button>
+                            @if (img.IsMain)
+                            {
+                                <span class="badge-main">Main</span>
+                            }
+                        </div>
+                    }   
+                }
+            </div>
 
             <button type="button" id="btnAddImages" class="btn btn-outline-secondary btn-sm">
                 + Add Images
@@ -43,6 +64,8 @@
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Cinema</button>
+        <button type="submit" class="btn btn-primary">
+            @(Model.IsEdit ? "Update Cinema" : "Save Cinema")
+        </button>
     </div>
 </form>

@@ -19,8 +19,11 @@ $(document).on('click', '[data-popup]', function (e) {
 
             const $modal = $(target);
             $modal.find('.modal-content').html(html);
-
             $.validator.unobtrusive.parse($modal.find('form'));
+
+            seedExistingImages();
+            renderPreviews();
+
             $modal.modal('show');
         })
         .fail(function (xhr) {
@@ -36,18 +39,23 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
     const $modal = $form.closest('.modal');
 
     if (!$form.valid()) return;
+    if ($form.data('submitting')) return;
 
+    $form.data('submitting', true);
+    $form.addClass('is-loading');
+    $form.find('button[type=submit]').prop('disabled', true);
     const fd = new FormData($form[0]);
 
-    let mainIdx = -1;
-    imageState.forEach((item, i) => {
-        // give it a proper .jpg name so server-side extension check passes
-        fd.append('images', item.file);
-        if (item.isMain) mainIdx = i;
-    });
-    fd.append('mainImageIndex', mainIdx);
+    const kept = imageState.filter(i => !i.pendingRemove);
+    const removed = imageState.filter(i => i.isExist && i.pendingRemove);
+    const uploads = kept.filter(i => !i.isExist);
 
-    if (imageState.length > 20) { alert('Maximum 20 images.'); return; }
+    removed.forEach(i => fd.append('RemoveImageIds', i.id));
+
+    fd.append('MainImageIndex', kept.findIndex(i => i.isMain));
+    uploads.forEach(i => fd.append('Images', i.file));
+
+    if (kept.length > 20) { alert('Maximum 20 images.'); return; }
 
     $.ajax({
         url: $form.attr('action'),
@@ -94,8 +102,54 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
         .fail(function (xhr) {
             alert('An error occurred while saving.');
             console.error(xhr.status, xhr.responseText);
+        })
+        .always(function () {
+            $form.removeClass('is-loading');
+            $form.removeData('submitting');
+            $form.find('button[type=submit]').prop('disabled', false);
         });
+});
 
+function onDeleteSuccess(response) {
+    $('.modal.show').modal('hide');
+    showToast('Cinema deleted successfully!', 'success');
+}
+function onDeleteFailure(xhr, status, error) {
+    showToast('Failed to delete cinema. Please try again.', 'error');
+}
+
+// ─── Submit Delete form ───
+$(document).on('submit', 'form[data-ajax-form-dlt]', function (e) {
+    e.preventDefault();
+
+    const $form = $(this);
+    const $modal = $form.closest('.modal');
+
+    $.ajax({
+        url: $form.attr('action'),
+        type: 'POST',
+        data: $form.serialize()
+    })
+        .done(function (response) {
+            if (!response.success) {
+                showToast(response.message, 'error');
+                return;
+            }
+
+            $modal.modal('hide');
+            showToast(response.message, 'success');
+
+            // Refresh only the cinema table
+            $.get(location.pathname + location.search, function (html) {
+                $('#target').html(html);
+            });
+        })
+        .fail(function (xhr) {
+            showToast(
+                xhr.responseJSON?.message || 'Failed to delete cinema.',
+                'error'
+            );
+        })
 });
 
 // ─── Image Click Handlers ─────────────────────────────────────────────────────────
@@ -115,22 +169,55 @@ $(document).on('change', '#Images', async function () {
             id: crypto.randomUUID(),
             file: f,
             previewURL: URL.createObjectURL(f),
-            isMain: false
+            isMain: false,
+            isExist: false,
+            pendingRemove: false,
         });
     }
 
     renderPreviews();
 });
 
-function renderPreviews() {
-    // first image become main image
-    if (imageState.length > 0 && !imageState.some(i => i.isMain)) {
-        imageState[0].isMain = true;
+// change an image to main by a click
+$(document).on('click', '.image-preview-item', function () {
+    const item = imageState.find(i => i.id === $(this).data('id'));
+    if (!item || item.pendingRemove) return;
+    imageState.forEach(i => { i.isMain = (i === item); });
+    renderPreviews();
+});
+
+// Click X to remove image
+$(document).on('click', '.image-preview-item .btn-remove', function (e) {
+    e.stopPropagation();
+    const id = $(this).closest('.image-preview-item').data('id');
+    const idx = imageState.findIndex(i => i.id === id);
+    if (idx === -1) return;
+
+    const item = imageState[idx];
+
+    if (item.isExist) {
+        item.pendingRemove = !item.pendingRemove;
+        if (item.pendingRemove && item.isMain) item.isMain = false;
+    } else {
+        URL.revokeObjectURL(item.previewURL);
+        imageState.splice(idx, 1);
     }
+    renderPreviews();
+
+});
+
+function renderPreviews() {
+    if (!imageState.some(i => i.isMain && !i.pendingRemove)) {
+        const first = imageState.find(i => !i.pendingRemove);
+        if (first) first.isMain = true;
+    }
+
     const $list = $('#imagePreviewList').empty();
     for (const item of imageState) {
         $('<div>')
-            .addClass('image-preview-item' + (item.isMain ? ' is-main' : ''))
+            .addClass('image-preview-item')
+            .toggleClass('is-main', item.isMain)
+            .toggleClass('is-removed', item.pendingRemove)
             .attr('data-id', item.id)
             .append(
                 $('<img>').attr({ src: item.previewURL, alt: '' }),
@@ -143,24 +230,21 @@ function renderPreviews() {
     }
 }
 
-// change an image to main by a click
-$(document).on('click', '.image-preview-item', function () {
-    const id = $(this).data('id');
-    imageState.forEach(i => i.isMain = (i.id === id));
-    renderPreviews();
-});
+function seedExistingImages() {
+    $('#imagePreviewList .image-preview-item').each(function () {
+        const $t = $(this);
 
-// Click X to remove image
-$(document).on('click', '.image-preview-item .btn-remove', function (e) {
-    e.stopPropagation();
-    const id = $(this).closest('.image-preview-item').data('id');
-    const idx = imageState.findIndex(i => i.id === id);
-    if (idx < 0) return;
-    URL.revokeObjectURL(imageState[idx].previewURL);
-    imageState.splice(idx, 1);
-    renderPreviews();
-});
-
+        imageState.push({
+            id: $t.data('id'),
+            file: null,
+            previewURL: $t.find('img').attr('src'),
+            isMain: $t.data('is-main') === true,
+            isExist: true,
+            pendingRemove: false,
+        });
+    });
+    $('#imagePreviewList').empty();
+}
 
 // ─── Helper ─────────────────────────────────────────────────────────
 function loadImage(file) {
@@ -199,43 +283,43 @@ $(document).on('click', '[data-modal-url]', function (e) {
 });
 
 // ─── 2. Submit any form with [data-ajax-form] inside a modal ───
-$(document).on('submit', 'form[data-ajax-form]', function (e) {
-    e.preventDefault();
-    const $form = $(this);
-    const $modal = $form.closest('.modal');
+// $(document).on('submit', 'form[data-ajax-form]', function (e) {
+//     e.preventDefault();
+//     const $form = $(this);
+//     const $modal = $form.closest('.modal');
 
-    $.post($form.attr('action'), $form.serialize())
-        .done(function (response) {
-            // Case A: success JSON → close and reload
-            if (typeof response === 'object' && response.success) {
-                const $modal = $form.closest('.modal');
-                if ($modal.length > 0) {
-                    $modal.modal('hide');
-                }
+//     $.post($form.attr('action'), $form.serialize())
+//         .done(function (response) {
+//             Case A: success JSON → close and reload
+//             if (typeof response === 'object' && response.success) {
+//                 const $modal = $form.closest('.modal');
+//                 if ($modal.length > 0) {
+//                     $modal.modal('hide');
+//                 }
 
-                if (response.redirectUrl) {
-                    window.location.href = response.redirectUrl;
-                    return;
-                }
+//                 if (response.redirectUrl) {
+//                     window.location.href = response.redirectUrl;
+//                     return;
+//                 }
 
-                if ($form.data('no-reload') !== true) {
-                    location.reload();
-                }
-                return;
-            }
+//                 if ($form.data('no-reload') !== true) {
+//                     location.reload();
+//                 }
+//                 return;
+//             }
 
-            // Case B: server returned a partial view with validation errors
-            $modal.find('.modal-content').html(response);
-            $.validator.unobtrusive.parse($modal.find('form'));
-        })
-        .fail(function (xhr) {
-            if (xhr.status === 400 && xhr.responseJSON) {
-                alert('Validation failed. Please check your inputs.');
-                console.warn(xhr.responseJSON);
-            } else {
-                alert('An error occurred while saving.');
-                console.error(xhr);
-            }
-        }
-    );
-});
+//             Case B: server returned a partial view with validation errors
+//             $modal.find('.modal-content').html(response);
+//             $.validator.unobtrusive.parse($modal.find('form'));
+//         })
+//         .fail(function (xhr) {
+//             if (xhr.status === 400 && xhr.responseJSON) {
+//                 alert('Validation failed. Please check your inputs.');
+//                 console.warn(xhr.responseJSON);
+//             } else {
+//                 alert('An error occurred while saving.');
+//                 console.error(xhr);
+//             }
+//         }
+//     );
+// });

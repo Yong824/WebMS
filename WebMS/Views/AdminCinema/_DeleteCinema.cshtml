@@ -1,0 +1,22 @@
+﻿@model WebMS.Models.ViewModels.Admin.CinemaDeleteVM
+
+<form class="form" id="DeleteCinemaForm" asp-action="Delete" asp-controller="AdminCinema" method="post" 
+      data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" data-ajax-success="onDeleteSuccess" data-ajax-failure="onDeleteFailure">
+    <div class="modal-header">
+        <div class="model-header-text">
+            <h5 class="modal-title">Are you sure to delete this cinema?</h5>
+            <span class="text-danger">All information associated with this cinema will also be removed.</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <p>
+            Cinema:
+            <strong class="text-primary">@Model.Name</strong>
+        </p>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-secondary">Delete Cinema</button>
+    </div>
+</form>
