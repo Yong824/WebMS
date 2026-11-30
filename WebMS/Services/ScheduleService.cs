@@ -43,15 +43,17 @@ public class ScheduleService (DB db)
             }
         }
 
-        // 3. Calculate TimeTier and Multiplier
+        // 3. Calculate TimeTier, Multiplier and End Time
         var tier = ShowtimeTierExtensions.FromDateTime(dto.Showtime);
         var multiplier = tier.GetDefaultMultiplier();
+        var endTime = dto.Showtime.AddMinutes(movie.Duration);
 
         // 4. Create the Schedule
         var schedule = new Schedule
         {
             Id = Guid.NewGuid(),
             Showtime = dto.Showtime,
+            EndTime = endTime,
             MovieId = dto.MovieId,
             HallId = dto.HallId,
             Format = dto.Format,

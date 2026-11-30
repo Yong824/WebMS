@@ -552,6 +552,9 @@ namespace WebMS.Migrations
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime>("EndTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Format")
                         .HasColumnType("int");
 

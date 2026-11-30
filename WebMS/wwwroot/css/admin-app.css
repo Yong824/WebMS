@@ -25,8 +25,11 @@
     --pager-bg-hover: #eee;
     --pager-border: 1px solid #dddddd;
     --pager-active: #5a81e6;
-    --pager-text: #000;
-    --pager-text-disabled: #999;
+    --pager-text: #fff;
+    --pager-text-free: #0d6efd;
+    --pager-disable-text: #999999;
+    --pager-disable-bg: #ffffff;
+    --pager-disable-border: #dddddd;
     /*Form*/
     --form-bg: #fff;
     --form-border: 2px solid #999;
@@ -66,7 +69,9 @@
     --pager-border: 1px solid #000;
     --pager-active: #6e4de3;
     --pager-text: #fff;
-    --pager-text-disabled: #eee;
+    --pager-text-free: #83caff;
+    --pager-disable-text: #a1a1a1;
+    --pager-disable-bg: #474747;
     /*Form*/
     --form-bg: #5f6369;
     --form-border: 2px solid #e1e7ed;
@@ -434,8 +439,9 @@ body.sidebar-collapsed .sidebar {
     margin-left: -1px;
     line-height: 1.428571429;
     text-decoration: none;
-    background-color: var(--pager-border);
+    background-color: var(--pager-bg);
     border: 1px solid #dddddd;
+    color: var(--pager-text-free);
 }
 
 .pagination > li:first-child > a,
@@ -475,10 +481,10 @@ body.sidebar-collapsed .sidebar {
 .pagination > .disabled > a,
 .pagination > .disabled > a:hover,
 .pagination > .disabled > a:focus {
-    color: #999999;
+    color: var(--pager-disable-text);
     cursor: not-allowed;
-    background-color: #ffffff;
-    border-color: #dddddd;
+    background-color: var(--pager-disable-bg);
+    border-color: var(--pager-disable-border);
 }
 
 /* ── Form ───────────────────────────────── */

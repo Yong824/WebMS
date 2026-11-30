@@ -1,77 +1,73 @@
-﻿@model List<WebMS.Models.Entities.Places.Hall>
-@{
-    ViewBag.Title = "Manage Halls";
+﻿@{
+    ViewBag.Title = "Hall List";
+}
+
+@Html.Hidden("sort", "", new { form = "f" })
+@Html.Hidden("dir", "", new { form = "f" })
+
+@section head {
+<style>
+    :root { /*Default with light theme */
+        --popup-bg: #fff;
+        --popup-border: #bbb;
+        --popup-box-shadow: inset 0px 0px 3px 2px rgba(0,0,0,0.1);
+    }
+    /* Dark Theme */
+    [data-theme="dark"] {
+        --popup-bg: #333333;
+        --popup-border: #dddddd;
+        --popup-box-shadow: inset 0px 0px 3px 2px rgba(255,255,255,0.2);
+    }
+
+    .id-cell {
+        position: relative;
+        cursor: default;
+    }
+
+    .table .popup {
+        background: #fff;
+        border: inherit;
+        padding: inherit;
+        position: absolute;
+        z-index: 1;
+        white-space: nowrap;
+        top: 50%;
+        left: 100%;
+        transform: translate(-5px, -50%);
+        display: none;
+        background-color: var(--popup-bg);
+        border: 1px solid var(--popup-border);
+        box-shadow: var(--popup-box-shadow);
+    }
+
+    .id-cell .popup ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .id-cell:hover .popup {
+        display: block;
+    }
+</style>
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Manage Halls</h2>
-    <!-- 👇 Uses the generic modal handler to load the form -->
-    <button type="button" class="btn btn-primary"
-            data-modal-url="/AdminHall/Create"
-            data-modal-target="#hallModal">
+    <button type="button" class="btn btn-primary" data-modal-url="/AdminHall/Create" data-modal-target="#hallModal">
         + Add New Hall
     </button>
 </div>
 
-<table class="table table-striped table-hover align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>Hall Name</th>
-            <th>Cinema Branch</th>
-            <th>Seat Layout</th>
-            <th>Created At</th>
-            <th class="text-end">Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="5" class="text-center text-muted py-4">
-                    No halls found. Create one to get started!
-                </td>
-            </tr>
-        }
-        @foreach (var hall in Model)
-        {
-            <tr>
-                <td class="fw-bold">@hall.Name</td>
-                <td>@hall.Cinema?.Name</td>
-                <td>
-                    @if (hall.SeatLayout != null)
-                    {
-                        <span class="badge bg-success">@hall.SeatLayout.Name</span>
-                        <span class="text-muted small ms-1">(@hall.SeatLayout.TotalRow × @hall.SeatLayout.TotalColumn)</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-warning text-dark">Not Decided</span>
-                    }
-                </td>
-                <td>@hall.CreatedAt.ToString("MMM dd, yyyy")</td>
-                <td class="text-end">
-                    @if (hall.SeatLayoutId.HasValue)
-                    {
-                        <!-- Edit Layout -->
-                        <a href="/AdminSeatLayout/Edit/@hall.SeatLayoutId?returnUrl=/AdminHall" class="btn btn-sm btn-outline-primary">
-                            Edit Layout
-                        </a>
-                    }
-                    else
-                    {
-                        <!-- Create Layout for this specific Hall -->
-                        <a href="/AdminSeatLayout/CreateForHall/@hall.Id" class="btn btn-sm btn-outline-warning">
-                            Create Layout
-                        </a>
-                    }
+<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
+    @Html.TextBox("name", "", new { type = "search", autofocus = "", data_trim = "" })
+    <button>Search</button>
+    <img src="/images/loader.gif" id="loader" style="display: none">
+</form>
 
-                    <!-- You can add Edit/Delete Hall buttons here later -->
-                    <button class="btn btn-sm btn-outline-danger" disabled title="Coming soon">Delete</button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div id="target">
+    <partial name="_HallTable">
+</div>
 
 <!-- Modal Shell for Create Hall -->
 <div class="modal fade" id="hallModal" tabindex="-1" aria-hidden="true">
@@ -84,5 +80,14 @@
 </div>
 
 @section foot {
-    <script src="~/js/admin-modals.js" asp-append-version="true"></script>
+    <script src="~/js/cinema-editor.js" asp-append-version="true"></script>
+
+    <script>
+        let timer = null;
+
+        $('#name').on('input', e => {
+            clearTimeout(timer);
+            timer = setTimeout(() => $(e.target.form).submit(), 500);
+        });
+    </script>
 }

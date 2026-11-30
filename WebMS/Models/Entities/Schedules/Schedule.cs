@@ -23,6 +23,8 @@ public class Schedule
 
     public DateTime Showtime { get; set; }
 
+    public DateTime EndTime { get; set; }
+
     public ShowtimeTier ShowtimeTier { get; set; } = ShowtimeTier.Regular;
 
     public MovieFormat Format { get; set; } = MovieFormat.Format2D;

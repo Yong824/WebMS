@@ -125,7 +125,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
                 PhoneNumber = vm.PhoneNumber,
                 Email = vm.Email,
                 Address = vm.Address,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.Now
                 // TODO: created by
             });
 

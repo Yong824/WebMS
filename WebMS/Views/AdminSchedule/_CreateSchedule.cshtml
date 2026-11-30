@@ -1,6 +1,6 @@
 ﻿@model WebMS.Models.ViewModels.Admin.CreateScheduleDto
 
-<form asp-action="Create" asp-controller="Schedule" method="post" data-ajax-form>
+<form asp-action="Create" asp-controller="AdminSchedule" method="post" data-ajax-form>
     @Html.AntiForgeryToken()
 
     <input type="hidden" asp-for="HallId" />
