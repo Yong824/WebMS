@@ -1,9 +1,68 @@
 ﻿const imageState = [];   // { id, file, previewURL, isMain }
 
+let zoomList = [];
+let zoomIdx = 0;
+const showZoom = () => $('#zoomImg').attr('src', zoomList[zoomIdx]);
+
+function step(num) {
+    if (!zoomList.length) return;
+    zoomIdx = (zoomIdx + num + zoomList.length) % zoomList.length;
+    showZoom();
+}
+
 // Reset whenever a fresh modal is injected
 function resetImageState() {
     imageState.forEach(i => URL.revokeObjectURL(i.previewURL));
     imageState.length = 0;
+}
+
+function onDeleteSuccess(response) {
+    $('.modal.show').modal('hide');
+    showToast('Cinema deleted successfully!', 'success');
+}
+
+function onDeleteFailure(xhr, status, error) {
+    showToast('Failed to delete cinema. Please try again.', 'error');
+}
+
+function renderPreviews() {
+    if (!imageState.some(i => i.isMain && !i.pendingRemove)) {
+        const first = imageState.find(i => !i.pendingRemove);
+        if (first) first.isMain = true;
+    }
+
+    const $list = $('#imagePreviewList').empty();
+    for (const item of imageState) {
+        $('<div>')
+            .addClass('image-preview-item')
+            .toggleClass('is-main', item.isMain)
+            .toggleClass('is-removed', item.pendingRemove)
+            .attr('data-id', item.id)
+            .append(
+                $('<img>').attr({ src: item.previewURL, alt: '' }),
+                $('<button>')
+                    .attr({ type: 'button', 'aria-label': 'Remove' })
+                    .addClass('btn-remove').text('×'),
+                item.isMain ? $('<span>').addClass('badge-main').text('Main') : null
+            )
+            .appendTo($list);
+    }
+}
+
+function seedExistingImages() {
+    $('#imagePreviewList .image-preview-item').each(function () {
+        const $t = $(this);
+
+        imageState.push({
+            id: $t.data('id'),
+            file: null,
+            previewURL: $t.find('img').attr('src'),
+            isMain: $t.data('is-main') === true,
+            isExist: true,
+            pendingRemove: false,
+        });
+    });
+    $('#imagePreviewList').empty();
 }
 
 // ─── Open modal ────────────────────────────────────────────────────────
@@ -110,14 +169,6 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
         });
 });
 
-function onDeleteSuccess(response) {
-    $('.modal.show').modal('hide');
-    showToast('Cinema deleted successfully!', 'success');
-}
-function onDeleteFailure(xhr, status, error) {
-    showToast('Failed to delete cinema. Please try again.', 'error');
-}
-
 // ─── Submit Delete form ───
 $(document).on('submit', 'form[data-ajax-form-dlt]', function (e) {
     e.preventDefault();
@@ -206,45 +257,32 @@ $(document).on('click', '.image-preview-item .btn-remove', function (e) {
 
 });
 
-function renderPreviews() {
-    if (!imageState.some(i => i.isMain && !i.pendingRemove)) {
-        const first = imageState.find(i => !i.pendingRemove);
-        if (first) first.isMain = true;
-    }
-
-    const $list = $('#imagePreviewList').empty();
-    for (const item of imageState) {
-        $('<div>')
-            .addClass('image-preview-item')
-            .toggleClass('is-main', item.isMain)
-            .toggleClass('is-removed', item.pendingRemove)
-            .attr('data-id', item.id)
-            .append(
-                $('<img>').attr({ src: item.previewURL, alt: '' }),
-                $('<button>')
-                    .attr({ type: 'button', 'aria-label': 'Remove' })
-                    .addClass('btn-remove').text('×'),
-                item.isMain ? $('<span>').addClass('badge-main').text('Main') : null
-            )
-            .appendTo($list);
-    }
-}
-
-function seedExistingImages() {
-    $('#imagePreviewList .image-preview-item').each(function () {
-        const $t = $(this);
-
-        imageState.push({
-            id: $t.data('id'),
-            file: null,
-            previewURL: $t.find('img').attr('src'),
-            isMain: $t.data('is-main') === true,
-            isExist: true,
-            pendingRemove: false,
-        });
+// ─── Image Zoom In Preview ─────────────────────────────────────────────────────────
+$(document).on('click', '[data-zoom]', function () {
+    zoomList = $(this).data('zoom').split('|');
+    zoomIdx = +$(this).data('start') || 0;
+    showZoom();
+    $('#zoom').css({
+        display: 'flex'
     });
-    $('#imagePreviewList').empty();
-}
+});
+
+$(document).on('click', '#zoom', function (e) {
+    if (e.target === this) $(this).hide();
+});
+
+// buttons
+$(document).on('click', '[data-lb]', function () {
+    step(this.dataset.lb === 'prev' ? -1 : 1);
+});
+
+// keyboard
+$(document).on('keydown', e => {
+    if (!$('#zoom').is(':visible')) return;
+    if (e.key === 'Escape') $('#zoom').hide();
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+});
 
 // ─── Helper ─────────────────────────────────────────────────────────
 function loadImage(file) {

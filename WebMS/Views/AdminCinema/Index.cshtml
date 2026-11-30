@@ -59,6 +59,47 @@
         cursor: pointer;
     }
 
+    #zoom {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.85);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    #zoom-img {
+        max-width:92vw;
+        max-height:92vh;
+        object-fit:contain;
+    }
+
+    .lb-btn {
+        margin: 50px;
+        width: 48px;
+        height: 48px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(255,255,255,.15);
+        color: #fff;
+        font-size: 28px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .lb-btn:hover {
+        background: rgba(255,255,255,.3);
+    }
+
+    .lb-prev {
+        left: 16px;
+    }
+
+    .lb-next {
+        right: 16px;
+    }
+
     .image-preview-list {
         display: flex;
         flex-wrap: wrap;
@@ -146,6 +187,12 @@
 
 <div id="target">
     <partial name="_CinemaTable">
+</div>
+
+<div id="zoom">
+    <button type="button" data-lb="prev" class="lb-btn lb-prev">‹</button>
+    <img id="zoomImg" alt="">
+    <button type="button" data-lb="next" class="lb-btn lb-next">›</button>
 </div>
 
 <!-- TODO: Bootstrap Modal Shell -->

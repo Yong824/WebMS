@@ -89,10 +89,14 @@
             <td>
                 @if (c.MainImage != null)
                 {
-                    <img src="@c.MainImage.FilePath" alt="@c.MainImage.Name" class="cinema-thumb" />
+                    <img src="@c.MainImage.FilePath" alt="@c.MainImage.Name"
+                         style="width:80px;height:60px;object-fit:cover;cursor:zoom-in"
+                         data-zoom="@string.Join("|", c.Images.OrderBy(f => f.SortOrder).Select(f => f.FilePath))"
+                         data-start="@c.Images.OrderBy(f => f.SortOrder).ToList().IndexOf(c.MainImage)" />
                 }
                 else
                 {
+
                     <span>No Image</span>
                 }
             </td>
