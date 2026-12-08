@@ -1,0 +1,153 @@
+﻿@using X.PagedList
+@using X.PagedList.Mvc.Core
+@inject IConfiguration Cf
+@model IPagedList<WebMS.Models.ViewModels.Admin.MovieVM>
+
+@{
+    string[] fields = ["Id", "Name", "Description", "Director", "ReleaseAt", "CreatedAt", "UpdatedAt", "UpdatedByUser", "Duration", " TrailerPath", "BasePrice", "Status", "Rating", "Types", "Favorite By"];
+    var defaultMerchant = Cf["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
+}
+
+@Html.Hidden("sort", "", new { form = "f" })
+@Html.Hidden("dir", "", new { form = "f" })
+
+<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
+    @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
+    <button>Search</button>
+    <img src="/images/loader.gif" id="loader" style="display: none">
+</form>
+
+<div class="table-scroll">
+    <table class="table movie-table" id="movieTable">
+        <tr>
+            @foreach (var f in fields)
+            {
+                string d = "asc";
+                string c = "";
+
+                if (f == ViewBag.Sort)
+                {
+                    d = ViewBag.Dir switch
+                    {
+                        "asc" => "des",
+                        "des" => "",
+                        _ => "asc"
+                    };
+
+                    c = ViewBag.Dir;
+                }
+
+                <th>
+                    <a data-ajax="true"
+                       data-ajax-update="#target"
+                       data-ajax-loading="#loader"
+                       href="?search=@ViewBag.Search&sort=@f&dir=@d" class="@c">@f</a>
+                </th>
+            }
+
+            <th>Image</th>
+            <th>Actions</th>
+        </tr>
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="17" class="text-center text-muted py-4">
+                    No movie found.
+                </td>
+            </tr>
+        }
+        @foreach (var m in Model)
+        {
+            <tr>
+                <td class="to-popup-cell">
+                    @m.DisplayId
+                    <span class="popup">@m.Id</span>
+                </td>
+                <td>@m.Name</td>
+                <td>@m.Description</td>
+                <td>@m.Director</td>
+                <td>@m.ReleaseAt</td>
+                <td>@m.CreatedAt</td>
+                <td>@m.UpdatedAt</td>
+                <td>
+                    @if (m.UpdatedByUser != null)
+                    {
+                        @m.UpdatedByUser.Name
+                    }
+                    else
+                    {
+                        <span class="has-tip grey-out" title="The admin account that created this movie has been deleted.">
+                            [none] <span aria-hidden="true">ⓘ</span>
+                        </span>
+                    }
+                </td>
+                <td>@m.Duration</td>
+                <td>@m.TrailerPath</td>
+                <td>@m.BasePrice</td>
+                <td>@m.Status</td>
+                <td>@m.Rating</td>
+                <td>
+                    <ul>
+                        @if (m.Types.Count <= 0)
+                        {
+                            <li>[None]</li>
+                        }
+                        else
+                        {
+                            @for (int i = 0; i < m.Types.Count; i++)
+                            {
+                                <li>@m.Types[i].Name</li>
+                            }
+                        }
+                    </ul>
+                </td>
+                <td>@m.FavoriteBy</td>
+                <td>
+                    @if (m.MainImage != null)
+                    {
+                        <img src="@m.MainImage.FilePath" alt="@m.MainImage.Name"
+                             style="width:80px;height:60px;object-fit:cover;cursor:zoom-in"
+                             data-zoom="@string.Join("|", m.Images.OrderBy(f => f.SortOrder).Select(f => f.FilePath))"
+                             data-start="@m.Images.OrderBy(f => f.SortOrder).ToList().IndexOf(m.MainImage)" />
+                    }
+                    else
+                    {
+                        <span>No Image</span>
+                    }
+                </td>
+                <td>
+                    <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "Edit", m.Id)"
+                            data-popup-target="#movieModal" class="btn btn-primary" id="btnEditMovie">
+                        Edit
+                    </button>
+                    <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "Delete", m.Id)"
+                            data-popup-target="#movieModal" class="btn btn-secondary" id="btnDeleteMovie">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        }
+    </table>
+</div>
+
+@{
+    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+    options.LinkToFirstPageFormat = "First";
+    options.LinkToLastPageFormat = "Last";
+    options.LinkToPreviousPageFormat = "Previous";
+    options.LinkToNextPageFormat = "Next";
+
+    var ajaxOptions = new AjaxOptions
+    {
+        HttpMethod = "get",
+        UpdateTargetId = "target",
+        LoadingElementId = "#loader",
+    };
+}
+
+@Html.PagedListPager(
+    Model,
+    p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+)

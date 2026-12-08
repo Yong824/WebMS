@@ -22,6 +22,21 @@ namespace WebMS.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MovieMovieType", b =>
+                {
+                    b.Property<Guid>("MoviesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TypesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("MoviesId", "TypesId");
+
+                    b.HasIndex("TypesId");
+
+                    b.ToTable("MovieMovieType");
+                });
+
             modelBuilder.Entity("WebMS.Models.Entities.Commerce.Banner", b =>
                 {
                     b.Property<Guid>("Id")
@@ -351,9 +366,6 @@ namespace WebMS.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.Property<Guid>("TypeId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -361,8 +373,6 @@ namespace WebMS.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("TypeId");
 
                     b.HasIndex("UpdatedByUserId");
 
@@ -380,7 +390,7 @@ namespace WebMS.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.Property<bool>("IsPrimary")
+                    b.Property<bool>("IsMain")
                         .HasColumnType("bit");
 
                     b.Property<Guid>("MovieId")
@@ -634,6 +644,9 @@ namespace WebMS.Migrations
                     b.Property<int>("ColNum")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsBroken")
                         .HasColumnType("bit");
 
@@ -813,6 +826,21 @@ namespace WebMS.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("MovieMovieType", b =>
+                {
+                    b.HasOne("WebMS.Models.Entities.Movies.Movie", null)
+                        .WithMany()
+                        .HasForeignKey("MoviesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WebMS.Models.Entities.Movies.MovieType", null)
+                        .WithMany()
+                        .HasForeignKey("TypesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WebMS.Models.Entities.Commerce.MovieTicket", b =>
                 {
                     b.HasOne("WebMS.Models.Entities.Schedules.Schedule", "Schedule")
@@ -905,18 +933,10 @@ namespace WebMS.Migrations
 
             modelBuilder.Entity("WebMS.Models.Entities.Movies.Movie", b =>
                 {
-                    b.HasOne("WebMS.Models.Entities.Movies.MovieType", "Type")
-                        .WithMany("Movies")
-                        .HasForeignKey("TypeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("WebMS.Models.Entities.Users.User", "UpdatedByUser")
                         .WithMany("Movies")
                         .HasForeignKey("UpdatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Type");
 
                     b.Navigation("UpdatedByUser");
                 });
@@ -1117,11 +1137,6 @@ namespace WebMS.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("Schedules");
-                });
-
-            modelBuilder.Entity("WebMS.Models.Entities.Movies.MovieType", b =>
-                {
-                    b.Navigation("Movies");
                 });
 
             modelBuilder.Entity("WebMS.Models.Entities.Places.Cinema", b =>

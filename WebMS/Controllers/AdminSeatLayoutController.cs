@@ -1,7 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using WebMS.Models.Entities.Places;
+using WebMS.Models.Entities.Seating;
+using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using WebMS.Services;
+using X.PagedList.Extensions;
 
 namespace WebMS.Controllers;
 
@@ -9,55 +13,230 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
 {
     private Guid GetCurrentUserId() => Guid.Empty; // TODO: Auth
 
-    public async Task<IActionResult> Index()
+    // TODO: [Authorize]
+    public IActionResult Index(string? search, string? sort, string? dir, int page = 1)
     {
-        // Only show templates on this page (IsTemplate = true)
-        var templates = await db.SeatLayouts
-            .Where(l => l.IsTemplate)
-            .OrderBy(l => l.Name)
-            .ToListAsync();
+        // Search
+        ViewBag.Search = search = search?.Trim() ?? "";
+        var searched = db.SeatLayouts.Include(l => l.Sections).Include(l => l.Seats).Where(l => l.Name.Contains(search) && l.IsTemplate);
 
-        return View(templates);
+        // Sort
+        ViewBag.Sort = sort;
+        ViewBag.Dir = dir;
+
+        Func<SeatLayout, object> fn = sort switch
+        {
+            "Id" => l => l.Id,
+            "Name" => l => l.Name,
+            _ => l => l.Name,
+        };
+
+        var sorted = dir == "des" ?
+                     searched.OrderByDescending(fn) :
+                     searched.OrderBy(fn);
+
+        // Paging
+        if (page < 1)
+        {
+            return RedirectToAction(null, new { search, sort, dir, page = 1 });
+        }
+
+        var m = sorted.Select(l => new SeatLayoutVM
+        {
+            Id = l.Id,
+            Name = l.Name,
+            TotalRow = l.TotalRow,
+            TotalColumn = l.TotalColumn,
+            IsTemplate = l.IsTemplate,
+            Sections = l.Sections,
+            Seats = l.Seats,
+        })
+        .ToPagedList(page, 10);
+
+        if (page > m.PageCount && m.PageCount > 0)
+        {
+            return RedirectToAction(null, new { search, sort, dir, page = m.PageCount });
+        }
+
+        if (Request.IsAjax())
+        {
+            return PartialView("_SeatLayoutTable", m);
+        }
+
+        return View(m);
     }
 
-    // Create New Template Page
-    public IActionResult Create()
+    // Create New Seat Layout Page
+    public IActionResult CreateTemplate(Guid? hallId, string returnUrl = "/AdminSeatLayout")
     {
-        var vm = seatLayoutService.BuildDefaultEditorVm(isTemplate: true, hallId: null);
-        return View("CreateSeatLayout", vm);
+        var vm = seatLayoutService.CreateNewLayout(true, hallId, returnUrl);
+        return View("SeatLayoutEditor", vm);
+    }
+
+    public IActionResult CreateHallLayout(Guid hallId, string returnUrl = "/AdminSeatLayout")
+    {
+        var vm = seatLayoutService.CreateNewLayout(false, hallId, returnUrl);
+        return View("SeatLayoutEditor", vm);
+    }
+
+    public IActionResult CloneHallLayout(Guid id, Guid hallId, string returnUrl = "/AdminSeatLayout")
+    {
+        var l = db.SeatLayouts
+                        .Include(l => l.Sections)
+                        .Include(l => l.Seats)
+                        .ThenInclude(s => s.Section)
+                        .FirstOrDefault(l => l.Id == id);
+
+        var vm = seatLayoutService.CloneTemplate(l, hallId, returnUrl);
+        if (vm == null)
+        {
+            Console.WriteLine("No layout is found");
+            return NotFound();
+        }
+        return View("SeatLayoutEditor", vm);
     }
 
     // Edit Existing Template Page
-    public async Task<IActionResult> Edit(Guid id)
+    public async Task<IActionResult> Edit(Guid id, string returnUrl = "/AdminSeatLayout")
     {
-        var vm = await seatLayoutService.BuildEditorVmAsync(id);
+        var l = await db.SeatLayouts
+            .Include(l => l.Sections)
+            .Include(l => l.Seats)
+            .ThenInclude(s => s.Section)
+            .FirstOrDefaultAsync(l => l.Id == id);
+
+        var vm = await seatLayoutService.EditCurrLayout(l, returnUrl);
         if (vm == null)
         {
             Console.WriteLine("vm is null, no layout is found");
             return NotFound();
         }
-        else
-        {
-            Console.WriteLine("vm is not null, layout is found");
-        }
-        return View("CreateSeatLayout", vm); // Reuse the same view
+        return View("SeatLayoutEditor", vm);
     }
 
-    // Save (AJAX)
     [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save([FromBody] SaveLayoutDto dto)
+    public async Task<IActionResult> Save([FromBody] LayoutFormVM vm)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
+        // TODO: To verify validation works
+        if (vm.HallId.HasValue)
+        {
+            var hallExists = await db.Halls.AnyAsync(h => h.Id == vm.HallId.Value);
+
+            if (!hallExists)
+                return BadRequest(new { message = "Hall not found." });
+
+            var hasActiveSchedule = await db.Schedules
+                .AnyAsync(s =>
+                    s.HallId == vm.HallId.Value &&
+                    s.EndTime > DateTime.Now);
+
+            if (hasActiveSchedule)
+            {
+                return BadRequest(new
+                {
+                    message = "Cannot modify the seat layout because the hall has ongoing or upcoming schedules."
+                });
+            }
+        }
+
         try
         {
-            var layoutId = await seatLayoutService.SaveLayoutAsync(dto, GetCurrentUserId());
+            var layoutId = await seatLayoutService.SaveLayout(vm, GetCurrentUserId());
             return Json(new { success = true, layoutId });
         }
         catch (Exception ex)
         {
             return BadRequest(new { success = false, message = ex.Message });
         }
+    }
+
+    //TODO: [Authorize]
+    public IActionResult Delete(Guid id, string? search, string? sort, string? dir, int page = 1)
+    {
+        var l = db.SeatLayouts.Find(id);
+
+        if (l == null)
+            return NotFound(new { message = $"Seat layout not found, id: {id}" });
+
+        var vm = new SeatLayoutDeleteVM
+        {
+            Id = l.Id,
+            Name = l.Name,
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
+        };
+
+        return PartialView("_DeleteSeatLayout", vm);
+    }
+
+    //TODO: [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Delete(SeatLayoutDeleteVM vm)
+    {
+        var l = db.SeatLayouts.Find(vm.Id);
+
+        if (l == null)
+            return NotFound(new { message = $"Seat layout not found, id: {vm.Id}" });
+
+        // TODO: Validation
+
+        if (ModelState.IsValid)
+        {
+            db.SeatLayouts.Remove(l);
+
+            try
+            {
+                await db.SaveChangesAsync();
+
+            }
+            catch (Exception)
+            {
+                return NotFound(new { message = "Failed to delete seat layout. Please try again." });
+            }
+        }
+
+        return RedirectToAction(nameof(Index), new
+        {
+            name = vm.TbParameter?.Search,
+            sort = vm.TbParameter?.Sort,
+            dir = vm.TbParameter?.Dir,
+            page = vm.TbParameter?.Page
+        });
+    }
+
+    public async Task<IActionResult> GetPreview(Guid layoutId)
+    {
+        var layout = await db.SeatLayouts
+            .Include(l => l.Seats)
+            .FirstOrDefaultAsync(l => l.Id == layoutId);
+
+        if (layout == null) return NotFound();
+
+        ViewBag.cellSize = "15px";
+
+        return PartialView("_LayoutPreview", layout);
+    }
+
+
+    public bool CheckSection(string? s)
+    {
+        return string.IsNullOrEmpty(s) || Enum.GetNames<SeatSectionLevel>().Contains(s, StringComparer.Ordinal);
+    }
+
+    public bool CheckType(string s)
+    {
+        return string.IsNullOrEmpty(s) || Enum.GetNames<SeatType>().Contains(s, StringComparer.Ordinal);
+    }
+
+    public bool CheckCategory(string? s)
+    {
+        return string.IsNullOrEmpty(s) || Enum.GetNames<SeatCategory>().Contains(s, StringComparer.Ordinal);
     }
 }

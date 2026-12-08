@@ -7,9 +7,7 @@
 
 * Currently not to use my Admin, Cinema, Hall, Movie Views or Controller as the true reference, I generate them with AI for faster intialization, 
 	later will have a lot changing on those files, such as AJAX function ———— Yong Hou
-
-* you may open terminal (from Top Naviagtion: View > Terminal), use command "dotnet watch run --no-hot-reload", to run the project, 
-	it will auto reload once u update and save the files, and easier to find error message.
+ * Update: Can refer to the AdminCinema, CRUD process of cinema already done. 
 
 * Pricing Format:
 	Final Price = Movie Base Price * timing + Seat Section (Orchestra, Mezzanine, Balcony) + Schedule Format (2D,3D, IMAX, 4DX), Category surcharges 
@@ -109,7 +107,17 @@ If AI give code for ViewModel, aware for "[Display(Name = "Movie Images")]"
 
 
 * To ask:
-	1. js file naming convertion
+	1. Delete process need also ModelState.IsValid?
+	2. Is this needed, or the ModelState.IsValid already check null even after the form passed in already
+        vm.Email = hp.GetMail(vm.Email);
+		if (string.IsNullOrEmpty(vm.Email))
+        {
+            ModelState.AddModelError("Email", "Invalid email address.");
+        }
+	3. In case my website is js been disable then cannot works, then do I need to do something
+		e.g. the delete cinema, the images to be remove is passed by js, instead of in the cshtml or ViewModel
+		e.g. create hall, the seat layout is by js.
+	4. Can the seat layout creation be considered as an additional feature?
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 * Before submission:
@@ -118,3 +126,22 @@ If AI give code for ViewModel, aware for "[Display(Name = "Movie Images")]"
 	  
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 * Database structure: refer to DatabasePlainText.txt, may use it copy to AI for reference, but aware it may be inconsistent with real model files
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+my todo:
+	3. combine AdminHall/_LayoutPreview and AdminSeatLayout/_LayoutPreview
+	5. return url after create/edit seat layout
+
+	0. Combine multiple js logic to one if possible
+	0. Duplicated search bar event
+		<script>
+			let timer = null;
+
+			$('#search').on('input', e => {
+				clearTimeout(timer);
+				timer = setTimeout(() => $(e.target.form).submit(), 500);
+			});
+		</script>
+
+	to be remove:
+	cinema-editor.js

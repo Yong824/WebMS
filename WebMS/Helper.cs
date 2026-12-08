@@ -1,11 +1,47 @@
 ﻿using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using System.Text.RegularExpressions;
+using System.Net.Mail;
 
 namespace WebMS;
 
 public class Helper(IWebHostEnvironment en)
 {
+
+    // ------------------------------------------------------------------------
+    // General Validation Helper
+    // ------------------------------------------------------------------------
+    public string GetMail(string email)
+    {
+        email = email.Trim();
+
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 255)
+            return "";
+
+        try
+        {
+            var address = new MailAddress(email);
+            if (address.Address.Equals(email, StringComparison.OrdinalIgnoreCase))
+                return email;
+            else
+                return "";
+        }
+        catch (FormatException)
+        {
+            return "";
+        }
+    }
+
+    public string GetPhone(string phone)
+    {
+        phone = phone.Replace(" ", "");
+        if (!string.IsNullOrWhiteSpace(phone) && Regex.IsMatch(phone, @"03-\d{8}|01\d-\d{7,8}"))
+            return phone;
+        else
+            return "";
+    }
+
+
     // ------------------------------------------------------------------------
     // Photo Upload
     // ------------------------------------------------------------------------

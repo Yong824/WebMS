@@ -1,4 +1,6 @@
-﻿namespace WebMS.Models.Enums;
+﻿using WebMS.Models.Entities.Seating;
+
+namespace WebMS.Models.Enums;
 
 public enum SeatType
 {

@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Globalization;
 
 namespace WebMS;
 
@@ -17,6 +19,29 @@ public static class Extensions
     public static bool IsValid(this ModelStateDictionary ms, string key)
     {
         return ms.GetFieldValidationState(key) == ModelValidationState.Valid;
+    }
+
+    public static string ToTitle(this string input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return input;
+
+        TextInfo textInfo = CultureInfo.CurrentCulture.TextInfo;
+        return textInfo.ToTitleCase(input.Trim().ToLower());
+    }
+
+
+    public static string GetPopupUrl(this IUrlHelper url, string controller, string action, Guid? id = null)
+    {
+        var q = url.ActionContext.HttpContext.Request.Query;
+        return url.Action(action, controller, new
+        {
+            id,
+            search = q["search"].ToString(),
+            sort = q["sort"].ToString(),
+            dir = q["dir"].ToString(),
+            page = q["page"].ToString()
+        }) ?? string.Empty;
     }
 
 }

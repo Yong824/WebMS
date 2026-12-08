@@ -13,12 +13,12 @@ namespace WebMS.Controllers;
 
 public class AdminCinemaController(DB db, Helper hp) : Controller
 {
-
-    public IActionResult Index(string? name, string? sort, string? dir, int page = 1)
+    //TODO: [Authorize]
+    public IActionResult Index(string? search, string? sort, string? dir, int page = 1)
     {
         // Search
-        ViewBag.Name = name = name?.Trim() ?? "";
-        var searched = db.Cinemas.Include(c => c.Images).Where(s => s.Name.Contains(name));
+        ViewBag.Search = search = search?.Trim() ?? "";
+        var searched = db.Cinemas.Include(c => c.Images).Include(c => c.Halls).Where(s => s.Name.Contains(search));
 
         // Sort
         ViewBag.Sort = sort;
@@ -45,7 +45,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
         // Paging
         if (page < 1)
         {
-            return RedirectToAction(null, new { name, sort, dir, page = 1 });
+            return RedirectToAction(null, new { search, sort, dir, page = 1 });
         }
 
         var m = sorted.Select(c => new CinemaVM
@@ -65,7 +65,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
 
         if (page > m.PageCount && m.PageCount > 0)
         {
-            return RedirectToAction(null, new { name, sort, dir, page = m.PageCount });
+            return RedirectToAction(null, new { search, sort, dir, page = m.PageCount });
         }
 
         if (Request.IsAjax())
@@ -76,29 +76,40 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
         return View(m);
     }
 
-    public IActionResult Create()
+    //TODO: [Authorize]
+    public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
     {
-        return PartialView("_CinemaForm", new CinemaFormVM());
+        var vm = new CinemaFormVM
+        {
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
+        };
+        return PartialView("_CinemaForm", vm);
     }
 
+    //TODO: [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create(CinemaFormVM vm)
     {
         vm.Id = Guid.NewGuid();
+        vm.Name = vm.Name.Trim();
+        vm.Address = vm.Address.Trim();
+        vm.Email = hp.GetMail(vm.Email);                // validation
+        vm.PhoneNumber = hp.GetPhone(vm.PhoneNumber);   // validation
 
-        if (!IsValidEmail(vm.Email))
+        if (string.IsNullOrEmpty(vm.Email))
         {
             ModelState.AddModelError("Email", "Invalid email address.");
         }
 
-        if (!IsValidPn(vm.PhoneNumber))
+        if (string.IsNullOrEmpty(vm.PhoneNumber))
         {
             ModelState.AddModelError("PhoneNumber", "Invalid phone number.");
-        }
-
-        if (string.IsNullOrEmpty(vm.Address) || vm.Address.Length > 255)
-        {
-            ModelState.AddModelError("Address", "Invalid Address.");
         }
 
         if (vm.Images is { Count: > 0 })
@@ -154,7 +165,14 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
 
                 await db.SaveChangesAsync();
 
-                return Json(new { success = true, message = "Cinema added successfully!" });
+                return Json(new { 
+                    success = true, 
+                    message = "Cinema added successfully!",
+                    search = vm.TbParameter?.Search,
+                    sort = vm.TbParameter?.Sort,
+                    dir = vm.TbParameter?.Dir,
+                    page = vm.TbParameter?.Page
+                });
             }
             catch
             {
@@ -188,12 +206,13 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
 
     }
 
-    public IActionResult Edit(Guid id)
+    //TODO: [Authorize]
+    public IActionResult Edit(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var cinema = db.Cinemas.Include(c => c.Images).FirstOrDefault(c => c.Id == id);
 
         if (cinema == null)
-            return NotFound("Cinema not found.");
+            return NotFound(new { message = $"Cinema not found, id: {id}" });
 
         var vm = new CinemaFormVM
         {
@@ -212,31 +231,40 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
                     SortOrder = i.SortOrder,
                 })
                 .ToList(),
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
         };
 
         return PartialView("_CinemaForm", vm);
     }
 
+    //TODO: [Authorize]
     [HttpPost]
     public async Task<IActionResult> Edit(CinemaFormVM vm)
     {
-        var cinema = db.Cinemas.Include(c => c.Images).FirstOrDefault(c => c.Id == vm.Id);
-        if (cinema == null) return NotFound("Cinema not found.");
+        vm.Name = vm.Name.Trim();
+        vm.Address = vm.Address.Trim();
+        vm.Email = hp.GetMail(vm.Email);
+        vm.PhoneNumber = hp.GetPhone(vm.PhoneNumber);
 
-        if (!IsValidEmail(vm.Email))
+        if (string.IsNullOrEmpty(vm.Email))
         {
             ModelState.AddModelError("Email", "Invalid email address.");
         }
 
-        if (!IsValidPn(vm.PhoneNumber))
+        if (string.IsNullOrEmpty(vm.PhoneNumber))
         {
             ModelState.AddModelError("PhoneNumber", "Invalid phone number.");
         }
 
-        if (string.IsNullOrEmpty(vm.Address) || vm.Address.Length > 255)
-        {
-            ModelState.AddModelError("Address", "Invalid Address.");
-        }
+        var cinema = db.Cinemas.Include(c => c.Images).FirstOrDefault(c => c.Id == vm.Id);
+        if (cinema == null)
+            return NotFound(new { message = $"Cinema not found, id: {vm.Id}" });
 
         // Find images belonging to this cinema only
         var removed = cinema.Images
@@ -310,7 +338,11 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
                 return Json(new
                 {
                     success = true,
-                    message = "Cinema updated successfully!"
+                    message = "Cinema updated successfully!",
+                    search = vm.TbParameter?.Search,
+                    sort = vm.TbParameter?.Sort,
+                    dir = vm.TbParameter?.Dir,
+                    page = vm.TbParameter?.Page
                 });
             }
             catch
@@ -345,96 +377,98 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
 
     }
 
-
-    public IActionResult Delete(Guid id, string? name, string? sort, string? dir, int page = 1)
+    //TODO: [Authorize]
+    public IActionResult Delete(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var cinema = db.Cinemas.Find(id);
 
         if (cinema == null)
-            return NotFound("Cinema not found.");
+            return NotFound(new { message = $"Cinema not found, id: {id}" });
 
         var vm = new CinemaDeleteVM
         {
             Id = cinema.Id,
             Name = cinema.Name,
-            SearchName = name,
-            Sort = sort,
-            Dir = dir,
-            Page = page
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
         };
 
         return PartialView("_DeleteCinema", vm);
     }
 
+    //TODO: [Authorize]
     [HttpPost]
     public async Task<IActionResult> Delete(CinemaDeleteVM vm)
     {
         var c = db.Cinemas.Include(x => x.Images).FirstOrDefault(x => x.Id == vm.Id);
         if (c == null) 
-        {
-            TempData["fail"] = "Cinema not found.";
-            return RedirectToAction(nameof(Index));
-        }
+            return NotFound(new { message = $"Cinema not found, id: {vm.Id}" });
 
         var files = c.Images.Select(x => x.Name).ToList();
 
-        db.CinemaImages.RemoveRange(c.Images);
-        db.Cinemas.Remove(c);
-
-        try
+        if (ModelState.IsValid)
         {
-            await db.SaveChangesAsync();
+            db.Cinemas.Remove(c);
 
-            foreach (var f in files)
+            try
             {
-                hp.DeletePhoto(f, "images/cinemas");
-            }
+                await db.SaveChangesAsync();
 
-            TempData["success"] = "Cinema deleted successfully!";
-        }
-        catch (Exception)
-        {
-            TempData["fail"] = "Failed to delete cinema. Please try again.";
+                foreach (var f in files)
+                {
+                    hp.DeletePhoto(f, "images/cinemas");
+                }
+            }
+            catch (Exception)
+            {
+                return NotFound(new { message = "Failed to delete cinema. Please try again." });
+            }
         }
 
         return RedirectToAction(nameof(Index), new
         {
-            name = vm.SearchName,
-            sort = vm.Sort,
-            dir = vm.Dir,
-            page = vm.Page
+            name = vm.TbParameter?.Search,
+            sort = vm.TbParameter?.Sort,
+            dir = vm.TbParameter?.Dir,
+            page = vm.TbParameter?.Page
         });
-    }
-
-    // Helper
-    public bool CheckId(Guid id)
-    {
-        return !db.Cinemas.Any(s => s.Id == id);
     }
 
 
     // TODO: move to helper
-    private bool IsValidEmail(string email)
-    {
-        email = email.Trim();
+    //private string ValidateMail(string email)
+    //{
+    //    email = email.Trim();
 
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 255)
-            return false;
+    //    if (string.IsNullOrWhiteSpace(email) || email.Length > 255)
+    //        return "";
 
-        try
-        {
-            var address = new MailAddress(email);
-            return address.Address.Equals(email, StringComparison.OrdinalIgnoreCase);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
+    //    try
+    //    {
+    //        var address = new MailAddress(email);
+    //        if (address.Address.Equals(email, StringComparison.OrdinalIgnoreCase))
+    //            return email;
+    //        else
+    //            return "";
+    //    }
+    //    catch (FormatException)
+    //    {
+    //        return "";
+    //    }
+    //}
 
-    private bool IsValidPn(string phone)
-    {
-        phone = phone.Replace(" ", "");
-        return !string.IsNullOrWhiteSpace(phone) && Regex.IsMatch(phone, @"03-\d{8}|01\d-\d{7,8}");
-    }
+    //private string ValidatePhone(string phone)
+    //{
+    //    phone = phone.Replace(" ", "");
+    //    if (!string.IsNullOrWhiteSpace(phone) && Regex.IsMatch(phone, @"03-\d{8}|01\d-\d{7,8}"))
+    //        return phone;
+    //    else
+    //        return "";
+    //}
+
 }

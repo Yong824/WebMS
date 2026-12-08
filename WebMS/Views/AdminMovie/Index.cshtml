@@ -1,66 +1,235 @@
-﻿@model List<WebMS.Models.Entities.Movies.Movie>
-@{
-    ViewBag.Title = "Movies";
+﻿@{
+    ViewBag.Title = "Movie List";
 }
+
+@section head {
+    <style>
+        .movie-thumb {
+            width: 80px;
+            height: 60px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        #zoom {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.85);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #zoom-img {
+            max-width: 92vw;
+            max-height: 92vh;
+            object-fit: contain;
+        }
+
+        .lb-btn {
+            margin: 50px;
+            width: 48px;
+            height: 48px;
+            border: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,.15);
+            color: #fff;
+            font-size: 28px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            .lb-btn:hover {
+                background: rgba(255,255,255,.3);
+            }
+
+        .lb-prev {
+            left: 16px;
+        }
+
+        .lb-next {
+            right: 16px;
+        }
+
+        .image-preview-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .image-preview-item {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border: 2px solid var(--popup-border);
+            border-radius: 6px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: opacity .2s ease, filter .2s ease;
+        }
+
+            .image-preview-item.is-main {
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.3);
+            }
+
+            .image-preview-item img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover; /* actual cropping is done in canvas before this */
+                display: block;
+            }
+
+            .image-preview-item .btn-remove {
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                width: 22px;
+                height: 22px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: rgba(0, 0, 0, 0.6);
+                color: #fff;
+                font-size: 14px;
+                line-height: 1;
+                cursor: pointer;
+            }
+
+                .image-preview-item .btn-remove:hover {
+                    background: rgba(220, 53, 69, 0.95);
+                }
+
+            .image-preview-item .badge-main {
+                position: absolute;
+                bottom: 2px;
+                left: 2px;
+                padding: 1px 6px;
+                font-size: 10px;
+                background: #0d6efd;
+                color: #fff;
+                border-radius: 3px;
+            }
+
+            .image-preview-item.is-removed {
+                opacity: .45;
+                filter: grayscale(1);
+            }
+
+                .image-preview-item.is-removed .btn-remove {
+                    background: rgba(25, 135, 84, 0.95);
+                }
+
+        .movie-table {
+            width: max-content;
+            min-width: 100%;
+            white-space: nowrap;
+        }
+
+        /* Column minimum widths */
+        .movie-table th:nth-child(1),
+        .movie-table td:nth-child(1), 
+        .movie-table th:nth-child(11),
+        .movie-table td:nth-child(11),
+        .movie-table th:nth-child(12),
+        .movie-table td:nth-child(12),
+        .movie-table th:nth-child(13),
+        .movie-table td:nth-child(13) {
+            min-width: 110px;
+        }
+
+        .movie-table th:nth-child(2),
+        .movie-table td:nth-child(2),
+        .movie-table th:nth-child(10),
+        .movie-table td:nth-child(10),
+        .movie-table th:nth-child(17),
+        .movie-table td:nth-child(17) {
+            min-width: 180px;
+        }
+
+        .movie-table th:nth-child(3),
+        .movie-table td:nth-child(3) {
+            min-width: 250px;
+            white-space: normal;
+        }
+
+        .movie-table th:nth-child(4),
+        .movie-table td:nth-child(4) {
+            min-width: 140px;
+        }
+
+        .movie-table th:nth-child(5),
+        .movie-table td:nth-child(5),
+        .movie-table th:nth-child(6),
+        .movie-table td:nth-child(6),
+        .movie-table th:nth-child(7),
+        .movie-table td:nth-child(7),
+        .movie-table th:nth-child(8),
+        .movie-table td:nth-child(8) {
+            min-width: 150px;
+        }
+
+        .movie-table th:nth-child(9),
+        .movie-table td:nth-child(9) {
+            min-width: 90px;
+        }
+
+        .movie-table th:nth-child(14),
+        .movie-table td:nth-child(14) {
+            min-width: 160px;
+        }
+
+        .movie-table th:nth-child(15),
+        .movie-table td:nth-child(15) {
+            min-width: 120px;
+        }
+
+        .movie-table th:nth-child(16),
+        .movie-table td:nth-child(16) {
+            min-width: 130px;
+        }
+    </style>
+}
+
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Movies</h2>
-    <div>
-        <a asp-action="MovieTypes" class="btn btn-outline-dark">Manage Types</a>
-        <a asp-action="Create" class="btn btn-primary">+ Add New Movie</a>
-    </div>
+    <h2>Manage Movies</h2>
+    <button type="button" data-popup="@Url.Action("Create", "AdminMovie")" data-popup-target="#movieModal" class="btn btn-primary" id="btnAddMovie">
+        + Add New Movie
+    </button>
 </div>
 
-<table class="table table-striped table-hover align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th style="width: 80px;">Cover</th>
-            <th>Title</th>
-            <th>Director</th>
-            <th>Duration</th>
-            <th>Release</th>
-            <th>Rating</th>
-            <th>Base Price</th>
-            <th>Type</th>
-            <th>Images</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="8" class="text-center text-muted py-4">
-                    No movies yet. Click "Add New Movie" to get started.
-                </td>
-            </tr>
-        }
-        @foreach (var movie in Model)
-        {
-            var primary = movie.Images.FirstOrDefault(i => i.IsPrimary)
-                          ?? movie.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
-            <tr>
-                <td>
-                    @if (primary != null)
-                    {
-                        <img src="@primary.FilePath" alt="@movie.Name"
-                             style="width: 60px; height: 80px; object-fit: cover; border-radius: 4px;" />
-                    }
-                    else
-                    {
-                        <div class="bg-secondary text-white d-flex align-items-center justify-content-center"
-                             style="width: 60px; height: 80px; border-radius: 4px; font-size: 10px;">
-                            No Image
-                        </div>
-                    }
-                </td>
-                <td class="fw-bold">@movie.Name</td>
-                <td>@movie.Director</td>
-                <td>@movie.Duration min</td>
-                <td>@movie.ReleaseAt.ToString("MMM dd, yyyy")</td>
-                <td><span class="badge bg-secondary">@movie.Rating</span></td>
-                <td>RM @movie.BasePrice.ToString()</td>
-                <td>@movie.Type?.Name</td>
-                <td>@movie.Images.Count</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div id="target">
+    <partial name="_MovieTable">
+    </div>
+
+    <div id="zoom">
+        <button type="button" data-lb="prev" class="lb-btn lb-prev">‹</button>
+        <img id="zoomImg" alt="">
+        <button type="button" data-lb="next" class="lb-btn lb-next">›</button>
+    </div>
+
+    <!-- Bootstrap Modal Shell -->
+    <div class="modal fade" id="movieModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content" id="movieModalContent">
+                <!-- Form will be loaded here via AJAX -->
+            </div>
+        </div>
+    </div>
+
+    @section foot {
+        <script src="/js/admin-movie.js" asp-append-version="true"></script>
+
+        <script>
+            let timer = null;
+
+            $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
+                clearTimeout(timer);
+                const form = this.form;
+                timer = setTimeout(function () { $(form).submit(); }, 500);
+            });
+        </script>
+
+    }

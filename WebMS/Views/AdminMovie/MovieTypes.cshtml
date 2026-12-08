@@ -1,57 +1,41 @@
-﻿@model List<WebMS.Models.Entities.Movies.MovieType>
-@{
+﻿@{
     ViewBag.Title = "Movie Types";
 }
 
+@section head {
+}
+
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h2>Movie Types</h2>
-        <a asp-action="Index" class="text-decoration-none">← Back to Movies</a>
-    </div>
-    <!-- Modal Trigger -->
-    <button type="button" class="btn btn-primary"
-            data-modal-url="/AdminMovie/CreateMovieType"
-            data-modal-target="#movieTypeModal">
-        + Add New Type
+    <h2>Manage Movie Types</h2>
+    <button type="button" data-popup="@Url.Action("CreateMovieType", "AdminMovie")" data-popup-target="#movieTypeModal" class="btn btn-primary" id="btnAddMovieType">
+        + Add New Movie Type
     </button>
 </div>
 
-<table class="table table-striped table-hover">
-    <thead class="table-dark">
-        <tr>
-            <th>Name</th>
-            <th>Description</th>
-            <th>Created At</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="3" class="text-center text-muted py-4">No movie types found.</td>
-            </tr>
-        }
-        @foreach (var type in Model)
-        {
-            <tr>
-                <td class="fw-bold">@type.Name</td>
-                <td>@(string.IsNullOrEmpty(type.Description) ? "-" : type.Description)</td>
-                <td>@type.CreatedAt.ToString("MMM dd, yyyy")</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div id="target">
+    <partial name="_MovieTypeTable">
+</div>
 
-<!-- Modal Shell -->
-<div class="modal fade" id="movieTypeModal" tabindex="-1" aria-hidden="true">
+<!-- Bootstrap Modal Shell -->
+    <div class="modal fade" id="movieTypeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <!-- Form loaded via AJAX -->
+        <div class="modal-content" id="movieTypeModalContent">
+            <!-- Form will be loaded here via AJAX -->
         </div>
     </div>
 </div>
 
 @section foot {
-    <!-- Ensure your generic modal handler is loaded -->
-    <script src="~/js/admin-modals.js" asp-append-version="true"></script>
+    <script src="/js/admin-movie.js" asp-append-version="true"></script>
+
+    <script>
+        let timer = null;
+
+        $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
+            clearTimeout(timer);
+            const form = this.form;
+            timer = setTimeout(function () { $(form).submit(); }, 500);
+        });
+    </script>
+
 }

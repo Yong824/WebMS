@@ -1,0 +1,121 @@
+﻿@using X.PagedList
+@using X.PagedList.Mvc.Core
+@inject IConfiguration Cf
+@model IPagedList<WebMS.Models.ViewModels.Admin.MovieTypeVM>
+
+@{
+    string[] fields = ["Id", "Name", "Description", "CreatedAt", "Movies"];
+}
+
+@Html.Hidden("sort", "", new { form = "f" })
+@Html.Hidden("dir", "", new { form = "f" })
+
+<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
+    @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
+    <button>Search</button>
+    <img src="/images/loader.gif" id="loader" style="display: none">
+</form>
+
+<table class="table" id="movieTypeTable">
+    <tr>
+        @foreach (var f in fields)
+        {
+            string d = "asc";
+            string c = "";
+
+            if (f == ViewBag.Sort)
+            {
+                d = ViewBag.Dir switch
+                {
+                    "asc" => "des",
+                    "des" => "",
+                    _ => "asc"
+                };
+
+                c = ViewBag.Dir;
+            }
+
+            <th>
+                <a data-ajax="true"
+                   data-ajax-update="#target"
+                   data-ajax-loading="#loader"
+                   href="?search=@ViewBag.Search&sort=@f&dir=@d" class="@c">@f</a>
+            </th>
+        }
+
+        <th>Actions</th>
+    </tr>
+
+    @if (!Model.Any())
+    {
+        <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+                No movie type found.
+            </td>
+        </tr>
+    }
+    @foreach (var m in Model)
+    {
+        <tr>
+            <td class="to-popup-cell">
+                @m.DisplayId
+                <span class="popup">@m.Id</span>
+            </td>
+            <td>@m.Name</td>
+            <td class="@(m.Description == null ? "text-muted" : "")">
+                @(m.Description != null ? m.Description : "[no description]")
+            </td>
+            <td>@m.CreatedAt</td>
+            <td class="to-popup-cell">
+                @m.MovieCount
+
+                <div class="popup">
+                    <ul>
+                        @if (m.MovieCount <= 0)
+                        {
+                            <li>[None]</li>
+                        }
+                        else
+                        {
+                            @for (int i = 0; i < m.Movies.Count; i++)
+                            {
+                                <li>@m.Movies[i].Name</li>
+                            }
+                        }
+                    </ul>
+                </div>
+            </td>
+            <td>
+                <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "EditMovieType", m.Id)"
+                        data-popup-target="#movieTypeModal" class="btn btn-primary" id="btnEditMovieType">
+                    Edit
+                </button>
+                <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "DeleteMovieType", m.Id)"
+                        data-popup-target="#movieTypeModal" class="btn btn-secondary" id="btnDeleteMovieType">
+                    Delete
+                </button>
+            </td>
+        </tr>
+    }
+</table>
+
+@{
+    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+    options.LinkToFirstPageFormat = "First";
+    options.LinkToLastPageFormat = "Last";
+    options.LinkToPreviousPageFormat = "Previous";
+    options.LinkToNextPageFormat = "Next";
+
+    var ajaxOptions = new AjaxOptions
+    {
+        HttpMethod = "get",
+        UpdateTargetId = "target",
+        LoadingElementId = "#loader",
+    };
+}
+
+@Html.PagedListPager(
+    Model,
+    p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+)

@@ -49,9 +49,7 @@ public class Movie
     [DeleteBehavior(DeleteBehavior.SetNull)]
     public User? UpdatedByUser { get; set; }
 
-    public Guid TypeId { get; set; }
-    [DeleteBehavior(DeleteBehavior.Restrict)]       // Not allow admin to remove Type if there is movies assigned with that movie type
-    public MovieType Type { get; set; }
+    public List<MovieType> Types { get; set; }
 
     public MovieRating Rating { get; set; } = MovieRating.G;
 

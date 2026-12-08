@@ -1,23 +1,25 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Runtime.InteropServices;
 using WebMS.Models.Entities.Places;
+using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using WebMS.Services;
 using X.PagedList.Extensions;
 
 namespace WebMS.Controllers;
 
-public class AdminHallController(DB db, HallService hallService) : Controller
+public class AdminHallController(DB db) : Controller
 {
-
-    public IActionResult Index(string? name, string? sort, string? dir, int page = 1)
+    //TODO: [Authorize]
+    public IActionResult Index(string? search, string? sort, string? dir, int page = 1)
     {
         var now = DateTime.Now;
 
         // Search
-        ViewBag.Name = name = name?.Trim() ?? "";
-        var searched = db.Halls.Include(h => h.Cinema).Include(h => h.SeatLayout).Where(s => s.Name.Contains(name));
+        ViewBag.Search = search = search?.Trim() ?? "";
+        var searched = db.Halls.Include(h => h.Cinema).Include(h => h.SeatLayout).Where(s => s.Name.Contains(search));
 
         // Sort
         ViewBag.Sort = sort;
@@ -42,7 +44,7 @@ public class AdminHallController(DB db, HallService hallService) : Controller
         // Paging
         if (page < 1)
         {
-            return RedirectToAction(null, new { name, sort, dir, page = 1 });
+            return RedirectToAction(null, new { search, sort, dir, page = 1 });
         }
 
         var m = sorted.Select(h => new HallVM
@@ -63,7 +65,7 @@ public class AdminHallController(DB db, HallService hallService) : Controller
 
         if (page > m.PageCount && m.PageCount > 0)
         {
-            return RedirectToAction(null, new { name, sort, dir, page = m.PageCount });
+            return RedirectToAction(null, new { search, sort, dir, page = m.PageCount });
         }
 
         if (Request.IsAjax())
@@ -74,57 +76,289 @@ public class AdminHallController(DB db, HallService hallService) : Controller
         return View(m);
     }
 
-    public async Task<IActionResult> Create()
+    public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
     {
-        var vm = new CreateHallVM();
-        await PopulateDropdowns(vm);
-        return View("CreateHall", vm);
+        var vm = new HallFormVM
+        {
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
+        };
+        GetLayoutList(vm);
+        return PartialView("_HallForm", vm);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(CreateHallVM model)
+    public async Task<IActionResult> Create(HallFormVM vm)
     {
+        // db.Users.Any(u => u.Email == vm.Email) for check name, unique name of hall under one cinema
+        vm.Name = vm.Name.ToTitle();
+
+        if (!db.Cinemas.Any(c => c.Id == vm.CinemaId))
+        {
+            ModelState.AddModelError("CinemaId", "Invalid cinema chosen.");
+        }
+
+        if (db.Halls.Any(h => h.Name == vm.Name && h.CinemaId == vm.CinemaId))
+        {
+            ModelState.AddModelError("Name", "A hall with this name already exists under the selected cinema.");
+        }
+
         if (!ModelState.IsValid)
         {
-            await PopulateDropdowns(model);
-            return View("CreateHall", model);
+            GetLayoutList(vm);
+            return View("_HallForm", vm);
         }
 
         try
         {
-            var hall = await hallService.CreateHallAsync(model.Name, model.CinemaId, model.TemplateId);
-            string? redirectUrl = hall.SeatLayoutId.HasValue
-                ? $"/AdminSeatLayout/Edit/{hall.SeatLayoutId}?returnUrl=/AdminHall"
-                : "/AdminHall";
+            string returnTo = Url.Action("Index", "AdminHall",
+                new
+                {
+                    search = vm.TbParameter?.Search,
+                    sort = vm.TbParameter?.Sort,
+                    dir = vm.TbParameter?.Dir,
+                    page = vm.TbParameter?.Page ?? 1
+                })!;
 
-            return Json(new { success = true, redirectUrl });
+            string directTo = null!;
+
+            var h = new Hall
+            {
+                Id = Guid.NewGuid(),
+                Name = vm.Name,
+                CinemaId = vm.CinemaId,
+                CreatedAt = DateTime.Now,
+                // TODO: created by
+            };
+
+            db.Halls.Add(h);
+            await db.SaveChangesAsync();
+
+            switch (vm.LayoutAction)
+            {
+                case HallLayoutAction.None:
+                    break;
+
+                case HallLayoutAction.CreateNew:
+
+                    directTo = Url.Action("CreateHallLayout", "AdminSeatLayout", new { hallId = h.Id, returnUrl = returnTo })!;
+                    break;
+
+                case HallLayoutAction.UseTemplate:
+                    directTo = Url.Action("CloneHallLayout", "AdminSeatLayout", new { id = vm.LayoutId, hallId = h.Id, returnUrl = returnTo })!;
+                    break;
+            }
+
+            return Json(new
+            {
+                success = true,
+                message = "Hall created successfully!",
+                redirectUrl = directTo,
+                search = vm.TbParameter?.Search,
+                sort = vm.TbParameter?.Sort,
+                dir = vm.TbParameter?.Dir,
+                page = vm.TbParameter?.Page
+            });
+
         }
         catch (Exception ex)
         {
             ModelState.AddModelError("", ex.Message);
-            await PopulateDropdowns(model);
-            return View("CreateHall", model);
+            GetLayoutList(vm);
+            return View("_HallForm", vm);
         }
     }
 
+    //TODO: [Authorize]
+    public IActionResult Edit(Guid id, string? search, string? sort, string? dir, int page = 1)
+    {
+        var h = db.Halls.Include(h => h.SeatLayout).FirstOrDefault(h => h.Id == id);
+
+        if (h == null)
+            return NotFound(new { message = $"Hall not found, id: {id}" });
+
+        var vm = new HallFormVM
+        {
+            Id = h.Id,
+            Name = h.Name,
+            CinemaId = h.CinemaId,
+            LayoutId = h.SeatLayoutId ?? null,
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
+        };
+
+        GetLayoutList(vm);
+
+        return PartialView("_HallForm", vm);
+    }
+
+    //TODO: [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Edit(HallFormVM vm)
+    {
+        vm.Name = vm.Name.ToTitle();
+
+        if (db.Halls.Any(h => h.Id != vm.Id && h.Name == vm.Name && h.CinemaId == vm.CinemaId))
+        {
+            ModelState.AddModelError("CinemaId", "Duplicated hall name under same cinema.");
+        }
+
+        var h = db.Halls.Find(vm.Id);
+        if (h == null)
+            return NotFound(new { message = $"Hall not found, id: {vm.Id}" });
+
+        if (ModelState.IsValid)
+        {
+            h.Name = vm.Name;
+            h.CinemaId = vm.CinemaId;
+
+            string returnTo = Url.Action("Index", "AdminHall",
+                new
+                {
+                    search = vm.TbParameter?.Search,
+                    sort = vm.TbParameter?.Sort,
+                    dir = vm.TbParameter?.Dir,
+                    page = vm.TbParameter?.Page ?? 1
+                })!;
+
+            string directTo = null!;
+
+            await db.SaveChangesAsync();
+
+            switch (vm.LayoutAction)
+            {
+                case HallLayoutAction.None:
+                    break;
+
+                case HallLayoutAction.CreateNew:
+                    directTo = Url.Action("CreateHallLayout", "AdminSeatLayout", new { hallId = h.Id, returnUrl = returnTo })!;
+                    break;
+
+                case HallLayoutAction.UseTemplate:
+                    directTo = Url.Action("CloneHallLayout", "AdminSeatLayout", new { id = vm.LayoutId, hallId = h.Id, returnUrl = returnTo })!;
+                    break;
+            }
+
+            return Json(new
+            {
+                success = true,
+                message = "Hall updated successfully!",
+                redirectUrl = directTo,
+                search = vm.TbParameter?.Search,
+                sort = vm.TbParameter?.Sort,
+                dir = vm.TbParameter?.Dir,
+                page = vm.TbParameter?.Page
+            });
+        }
+        else
+        {
+            var errors = ModelState
+                .Where(x => x.Value!.Errors.Count > 0)
+                .ToDictionary(
+                    x => x.Key,
+                    x => x.Value!.Errors
+                        .Select(e => e.ErrorMessage)
+                        .ToArray()
+                );
+
+            return BadRequest(new
+            {
+                success = false,
+                errors
+            });
+        }
+
+    }
+
+    //TODO: [Authorize]
+    public IActionResult Delete(Guid id, string? search, string? sort, string? dir, int page = 1)
+    {
+        var h = db.Halls.Find(id);
+
+        if (h == null)
+            return NotFound(new { message = $"Hall not found, id: {id}" });
+
+        var vm = new HallDeleteVM
+        {
+            Id = h.Id,
+            Name = h.Name,
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
+        };
+
+        return PartialView("_DeleteHall", vm);
+    }
+
+    //TODO: [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Delete(HallDeleteVM vm)
+    {
+        var h = db.Halls.Find(vm.Id);
+
+        if (h == null)
+            return NotFound(new { message = $"Hall not found, id: {vm.Id}" });
+
+        if (ModelState.IsValid)
+        {
+            db.Halls.Remove(h);
+
+            try
+            {
+                await db.SaveChangesAsync();
+
+            }
+            catch (Exception)
+            {
+                return NotFound(new { message = "Failed to delete hall. Please try again." });
+            }
+        }
+
+        return RedirectToAction(nameof(Index), new
+        {
+            name = vm.TbParameter?.Search,
+            sort = vm.TbParameter?.Sort,
+            dir = vm.TbParameter?.Dir,
+            page = vm.TbParameter?.Page
+        });
+    }
+
+    // ─── Helper ────────────────────────────────────────────────────────
     // AJAX endpoint to render the mini preview of the layout
-    public async Task<IActionResult> GetPreview(Guid templateId)
+    public async Task<IActionResult> GetPreview(Guid layoutId)
     {
         var layout = await db.SeatLayouts
             .Include(l => l.Seats)
-            .FirstOrDefaultAsync(l => l.Id == templateId);
+            .FirstOrDefaultAsync(l => l.Id == layoutId);
 
         if (layout == null) return NotFound();
 
+        ViewBag.cellSize = "15px";
+
         return PartialView("_LayoutPreview", layout);
     }
-
-    private async Task PopulateDropdowns(CreateHallVM vm)
+    
+    private void GetLayoutList(HallFormVM vm)
     {
-        ViewBag.Cinemas = new SelectList(await db.Cinemas.ToListAsync(), "Id", "Name", vm.CinemaId);
-        ViewBag.Templates = new SelectList(
-            await db.SeatLayouts.Where(l => l.IsTemplate).OrderBy(l => l.Name).ToListAsync(),
-            "Id", "Name", vm.TemplateId
+        ViewBag.Cinemas = new SelectList(db.Cinemas.ToList(), "Id", "Name", vm.CinemaId);
+        ViewBag.Layouts = new SelectList(
+            db.SeatLayouts.Where(l => l.IsTemplate).OrderBy(l => l.Name).ToList(),
+            "Id", "Name", vm.LayoutId
         );
     }
+
 }

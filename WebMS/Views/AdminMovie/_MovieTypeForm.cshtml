@@ -1,0 +1,39 @@
+﻿@model WebMS.Models.ViewModels.Admin.MovieTypeFormVM
+
+<form class="form" id="createMovieTypeForm" asp-action="@(Model.IsEdit ? "EditMovieType" : "CreateMovieType")" asp-controller="AdminMovie" method="post" data-ajax-form-mt>
+
+    <div class="form-loading" aria-hidden="true">
+        <img src="/images/loader.gif" alt="Saving...">
+    </div>
+
+    <div class="modal-header">
+        <h5 class="modal-title">@(Model.IsEdit ? "Edit Movie Type" : "Add New Movie Type")</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly"></div>
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <input type="hidden" asp-for="TbParameter.Search" />
+        <input type="hidden" asp-for="TbParameter.Sort" />
+        <input type="hidden" asp-for="TbParameter.Dir" />
+        <input type="hidden" asp-for="TbParameter.Page" />
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">
+            @(Model.IsEdit ? "Update Movie Type" : "Save Movie Type")
+        </button>
+    </div>
+</form>

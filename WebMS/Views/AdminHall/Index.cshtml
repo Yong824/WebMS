@@ -2,68 +2,16 @@
     ViewBag.Title = "Hall List";
 }
 
-@Html.Hidden("sort", "", new { form = "f" })
-@Html.Hidden("dir", "", new { form = "f" })
-
 @section head {
-<style>
-    :root { /*Default with light theme */
-        --popup-bg: #fff;
-        --popup-border: #bbb;
-        --popup-box-shadow: inset 0px 0px 3px 2px rgba(0,0,0,0.1);
-    }
-    /* Dark Theme */
-    [data-theme="dark"] {
-        --popup-bg: #333333;
-        --popup-border: #dddddd;
-        --popup-box-shadow: inset 0px 0px 3px 2px rgba(255,255,255,0.2);
-    }
-
-    .id-cell {
-        position: relative;
-        cursor: default;
-    }
-
-    .table .popup {
-        background: #fff;
-        border: inherit;
-        padding: inherit;
-        position: absolute;
-        z-index: 1;
-        white-space: nowrap;
-        top: 50%;
-        left: 100%;
-        transform: translate(-5px, -50%);
-        display: none;
-        background-color: var(--popup-bg);
-        border: 1px solid var(--popup-border);
-        box-shadow: var(--popup-box-shadow);
-    }
-
-    .id-cell .popup ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-    }
-
-    .id-cell:hover .popup {
-        display: block;
-    }
-</style>
+    <link rel="stylesheet" href="/css/seat-layout.css" asp-append-version="true">
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Manage Halls</h2>
-    <button type="button" class="btn btn-primary" data-modal-url="/AdminHall/Create" data-modal-target="#hallModal">
+    <button type="button" class="btn btn-primary" data-popup="/AdminHall/Create" data-popup-target="#hallModal">
         + Add New Hall
     </button>
 </div>
-
-<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
-    @Html.TextBox("name", "", new { type = "search", autofocus = "", data_trim = "" })
-    <button>Search</button>
-    <img src="/images/loader.gif" id="loader" style="display: none">
-</form>
 
 <div id="target">
     <partial name="_HallTable">
@@ -71,23 +19,23 @@
 
 <!-- Modal Shell for Create Hall -->
 <div class="modal fade" id="hallModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <!-- modal-lg because we want room for the preview -->
-        <div class="modal-content">
-            <!-- Form loaded via AJAX -->
+    <div class="modal-dialog">
+        <div class="modal-content" id="hallModalContent">
+            <!-- Form will be loaded here via AJAX -->
         </div>
     </div>
 </div>
 
 @section foot {
-    <script src="~/js/cinema-editor.js" asp-append-version="true"></script>
+    <script src="~/js/admin-hall.js" asp-append-version="true"></script>
 
     <script>
         let timer = null;
 
-        $('#name').on('input', e => {
+        $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
             clearTimeout(timer);
-            timer = setTimeout(() => $(e.target.form).submit(), 500);
-        });
+            const form = this.form;
+            timer = setTimeout(function () { $(form).submit(); }, 500);
+            });
     </script>
 }

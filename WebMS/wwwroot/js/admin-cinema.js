@@ -22,7 +22,8 @@ function onDeleteSuccess(response) {
 }
 
 function onDeleteFailure(xhr, status, error) {
-    showToast('Failed to delete cinema. Please try again.', 'error');
+    const message = xhr.responseJSON?.message || 'Failed to delete cinema. Please try again.';
+    showToast(message, 'error');
 }
 
 function renderPreviews() {
@@ -68,9 +69,20 @@ function seedExistingImages() {
 // ─── Open modal ────────────────────────────────────────────────────────
 $(document).on('click', '[data-popup]', function (e) {
     e.preventDefault();
+
     const $btn = $(this);
-    const url = $btn.data('popup');
+    const base = $btn.attr('data-popup');
     const target = $btn.data('popup-target');
+    const page = $('#target .pagination .active').text().trim() || 1;
+
+    const params = {
+        search: $('#search').val() || '',
+        sort: $('#sort').val() || '',
+        dir: $('#dir').val() || '',
+        page: page
+    };
+
+    const url = base + (base.includes('?') ? '&' : '?') + $.param(params);
 
     $.get(url)
         .done(function (html) {
@@ -87,7 +99,9 @@ $(document).on('click', '[data-popup]', function (e) {
         })
         .fail(function (xhr) {
             console.error('Failed to load modal:', xhr);
-            alert('Could not load the form.');
+            const message = xhr.responseJSON?.message || 'Could not load the form.';
+
+            showToast(message, 'error');
         });
 });
 
@@ -101,7 +115,7 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
     if ($form.data('submitting')) return;
 
     $form.data('submitting', true);
-    $form.addClass('is-loading');
+    $form.find('.form-loading').addClass('show');
     $form.find('button[type=submit]').prop('disabled', true);
     const fd = new FormData($form[0]);
 
@@ -123,29 +137,32 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
         processData: false,   // let browser handle FormData
         contentType: false,   // browser sets multipart boundary
     })
-        .done(function (response) {
+        .done(function (res) {
 
             // Success JSON
-            if (typeof response === 'object' && response.success) {
+            if (typeof res === 'object' && res.success) {
                 if ($modal.length) $modal.modal('hide');
-                if (response.message) showToast(response.message, 'success');
+                if (res.message) showToast(res.message, 'success');
 
                 // Handle redirect if provided (e.g. from Hall creation)
-                if (response.redirectUrl) {
-                    window.location.href = response.redirectUrl;
+                if (res.redirectUrl) {
+                    window.location.href = res.redirectUrl;
                     return;
                 }
 
                 if ($form.data('no-reload') !== true) {
-                    $.get(location.pathname + location.search, function (html) {
-                        $('#target').html(html);
+                    $('#target').load('/AdminCinema/Index', {
+                        search: res.search,
+                        sort: res.sort,
+                        dir: res.dir,
+                        page: res.page
                     });
                 }
                 return;
             }
             else {
-                if (response?.errors) {
-                    const messages = Object.values(response.errors).flat();
+                if (res?.errors) {
+                    const messages = Object.values(res.errors).flat();
                     showToast(messages.join(' | '), 'error');
                 }
                 else {
@@ -154,53 +171,18 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
             }
 
             // Server returned a partial view with validation errors
-            $modal.find('.modal-content').html(response);
+            $modal.find('.modal-content').html(res);
             $.validator.unobtrusive.parse($modal.find('form'));
-            // renderPreviews(); TODO: maybe can remove this line
         })
         .fail(function (xhr) {
             alert('An error occurred while saving.');
             console.error(xhr.status, xhr.responseText);
         })
         .always(function () {
-            $form.removeClass('is-loading');
             $form.removeData('submitting');
+            $form.find('.form-loading').removeClass('show');
             $form.find('button[type=submit]').prop('disabled', false);
         });
-});
-
-// ─── Submit Delete form ───
-$(document).on('submit', 'form[data-ajax-form-dlt]', function (e) {
-    e.preventDefault();
-
-    const $form = $(this);
-    const $modal = $form.closest('.modal');
-
-    $.ajax({
-        url: $form.attr('action'),
-        type: 'POST',
-        data: $form.serialize()
-    })
-        .done(function (response) {
-            if (!response.success) {
-                showToast(response.message, 'error');
-                return;
-            }
-
-            $modal.modal('hide');
-            showToast(response.message, 'success');
-
-            // Refresh only the cinema table
-            $.get(location.pathname + location.search, function (html) {
-                $('#target').html(html);
-            });
-        })
-        .fail(function (xhr) {
-            showToast(
-                xhr.responseJSON?.message || 'Failed to delete cinema.',
-                'error'
-            );
-        })
 });
 
 // ─── Image Click Handlers ─────────────────────────────────────────────────────────

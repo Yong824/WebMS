@@ -1,6 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.EntityFrameworkCore;
 using WebMS.Models.Entities;
 using WebMS.Models.Entities.Seating;
+using WebMS.Models.Entities.Places;
 using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 
@@ -9,22 +11,31 @@ namespace WebMS.Services;
 public class SeatLayoutService (DB db)
 {
 
-    // ─── Build the DEFAULT editor (for a new template or empty hall layout) ───
-    public LayoutEditorVM BuildDefaultEditorVm(bool isTemplate, Guid? hallId)
+    public LayoutFormVM CreateNewLayout(bool isTemplate, Guid? hallId, string? returnUrl = "/AdminSeatLayout")
     {
-        var vm = new LayoutEditorVM
+        string defaultName = isTemplate ? "New Template" : "New Hall Layout";
+        if (hallId.HasValue && hallId != Guid.Empty)
         {
-            IsNew = true,
+
+            var h = db.Halls.Find(hallId);
+
+            if (h != null)
+                defaultName = h.Name + "Layout";
+        }
+
+        var vm = new LayoutFormVM
+        {
             IsTemplate = isTemplate,
             HallId = hallId,
-            Name = isTemplate ? "New Template" : "New Hall Layout",
+            Name = defaultName,
             TotalRow = 8,
-            TotalColumn = 10
+            TotalColumn = 10,
+            ReturnUrl = returnUrl
         };
 
-        // Default sections
+        // get all seat section as a list
         vm.Sections = Enum.GetValues<SeatSectionLevel>()
-            .Select(level => new LayoutSectionDto
+            .Select(level => new LayoutSectionVM
             {
                 LevelName = level.ToString(),
                 PriceModifier = level.GetDefaultModifier(),
@@ -41,19 +52,27 @@ public class SeatLayoutService (DB db)
             {
                 if (r == 0)
                 {
-                    vm.Cells.Add(new LayoutCellDto { Row = r, Col = c, Type = "Screen", Label = "SCREEN" });
+                    vm.Cells.Add(new LayoutCellVM
+                    {
+                        Row = r,
+                        Col = c,
+                        Type = "Screen",
+                        Label = "SCREEN",
+                        IsBroken = false
+                    });
                 }
                 else
                 {
-                    var label = $"{(char)('A' + r - 1)}{c + 1}";
-                    vm.Cells.Add(new LayoutCellDto
+                    var label = $"{ToRowLabel(r)}{c + 1}";
+                    vm.Cells.Add(new LayoutCellVM
                     {
                         Row = r,
                         Col = c,
                         Type = "Seat",
                         Category = "Standard",
                         SectionLevel = "Orchestra",
-                        Label = label
+                        Label = label,
+                        IsBroken = false
                     });
                 }
             }
@@ -61,66 +80,101 @@ public class SeatLayoutService (DB db)
 
         return vm;
     }
-
-    public async Task<LayoutEditorVM?> BuildNewHallEditorVmAsync(Guid hallId)
+    
+    public LayoutFormVM CloneTemplate(SeatLayout l, Guid hallId, string returnUrl = "/AdminSeatLayout")
     {
-        var hall = await db.Halls.FindAsync(hallId);
-        if (hall == null) return null;
+        if (l == null || hallId == Guid.Empty) 
+            return null!;
 
-        // Reuse the default builder, but pass the hallId and a better name
-        var vm = BuildDefaultEditorVm(isTemplate: false, hallId: hallId);
-        vm.Name = $"{hall.Name} Layout";
+        var h = db.Halls.Find(hallId);
 
-        return vm;
-    }
+        if (h == null)
+            return null!;
 
-    // ─── Load existing layout for editing ───
-    public async Task<LayoutEditorVM?> BuildEditorVmAsync(Guid layoutId)
-    {
-        var layout = await db.SeatLayouts
-            .Include(l => l.Sections)
-            .Include(l => l.Seats)
-            .ThenInclude(s => s.Section)
-            .FirstOrDefaultAsync(l => l.Id == layoutId);
+        Console.WriteLine("Id: " + l.Id);
 
-        if (layout == null) return null;
-
-        var hall = await db.Halls.FirstOrDefaultAsync(h => h.SeatLayoutId == layout.Id);
-
-        return new LayoutEditorVM
+        return new LayoutFormVM
         {
-            LayoutId = layout.Id,
-            IsNew = false,
-            Name = layout.Name,
-            TotalRow = layout.TotalRow,
-            TotalColumn = layout.TotalColumn,
-            IsTemplate = layout.IsTemplate,
-            HallId = hall?.Id,
-            Sections = layout.Sections
+            Name = h.Name + " Layout",
+            TotalRow = l.TotalRow,
+            TotalColumn = l.TotalColumn,
+            IsTemplate = false,
+            IsOngoing = false,
+            ReturnUrl = returnUrl,
+            HallId = hallId,
+            Sections = l.Sections
                 .OrderBy(s => s.Name)
-                .Select(s => new LayoutSectionDto
+                .Select(s => new LayoutSectionVM
                 {
                     LevelName = s.Name.ToString(),
                     PriceModifier = s.PriceModifier,
                     Color = s.Color,
                     DisplayOrder = s.DisplayOrder
                 }).ToList(),
-            Cells = layout.Seats.Select(s => new LayoutCellDto
+            Cells = l.Seats.Select(s => new LayoutCellVM
+            {
+                Row = s.RowNum,
+                Col = s.ColNum,
+                Type = s.Type.ToString(),
+                Category = s.Category?.ToString(),
+                SectionLevel = s.Section?.Name.ToString(),
+                Label = s.Label,
+                IsBroken = s.IsBroken
+            }).ToList()
+        };
+
+    }
+
+    public async Task<LayoutFormVM?> EditCurrLayout(SeatLayout l, string returnUrl = "/AdminSeatLayout")    // TODO: Pass in object directly
+    {
+        if (l == null) return null;
+
+        var isOngoing = await db.Schedules
+            .AnyAsync(s =>
+                s.Hall.SeatLayoutId == l.Id &&
+                s.EndTime > DateTime.Now);
+
+        var hall = await db.Halls.FirstOrDefaultAsync(h => h.SeatLayoutId == l.Id);
+
+        Console.WriteLine("Id: " + l.Id);
+
+        return new LayoutFormVM
+        {
+            Id = l.Id,
+            IsOngoing = isOngoing,
+            Name = l.Name,
+            TotalRow = l.TotalRow,
+            TotalColumn = l.TotalColumn,
+            IsTemplate = l.IsTemplate,
+            ReturnUrl = returnUrl,
+            HallId = hall?.Id,
+            Sections = l.Sections
+                .OrderBy(s => s.Name)
+                .Select(s => new LayoutSectionVM
                 {
-                    Row = s.RowNum,
-                    Col = s.ColNum,
-                    Type = s.Type.ToString(),
-                    Category = s.Category?.ToString(),
-                    SectionLevel = s.Section?.Name.ToString(),
-                    Label = s.Label
-                }).ToList()
+                    Id = s.Id,
+                    LevelName = s.Name.ToString(),
+                    PriceModifier = s.PriceModifier,
+                    Color = s.Color,
+                    DisplayOrder = s.DisplayOrder
+                }).ToList(),
+            Cells = l.Seats.Select(s => new LayoutCellVM
+            {
+                Id = s.Id,
+                Row = s.RowNum,
+                Col = s.ColNum,
+                Type = s.Type.ToString(),
+                Category = s.Category?.ToString(),
+                SectionLevel = s.Section?.Name.ToString(),
+                Label = s.Label,
+                IsBroken = s.IsBroken
+            }).ToList()
         };
     }
 
-    // ─── SAVE (create or fully replace) ───
-    public async Task<Guid> SaveLayoutAsync(SaveLayoutDto dto, Guid userId)
+    public async Task<Guid> SaveLayout(LayoutFormVM vm, Guid userId)
     {
-        if (dto.TotalRow <= 0 || dto.TotalColumn <= 0)
+        if (vm.TotalRow <= 0 || vm.TotalColumn <= 0)
             throw new InvalidOperationException("Grid must be at least 1×1.");
 
         using var tx = await db.Database.BeginTransactionAsync();
@@ -128,18 +182,14 @@ public class SeatLayoutService (DB db)
         {
             SeatLayout layout;
 
-            if (dto.LayoutId.HasValue)
+            if (vm.Id.HasValue)
             {
                 // ─── UPDATE: delete existing children, replace ───
                 layout = await db.SeatLayouts
                     .Include(l => l.Sections)
                     .Include(l => l.Seats)
-                    .FirstOrDefaultAsync(l => l.Id == dto.LayoutId.Value)
+                    .FirstOrDefaultAsync(l => l.Id == vm.Id.Value)
                     ?? throw new InvalidOperationException("Layout not found.");
-
-                db.Seats.RemoveRange(layout.Seats);
-                db.SeatSections.RemoveRange(layout.Sections);
-                await db.SaveChangesAsync(); // flush deletes first
             }
             else
             {
@@ -148,52 +198,104 @@ public class SeatLayoutService (DB db)
                 db.SeatLayouts.Add(layout);
             }
 
-            layout.Name = dto.Name;
-            layout.TotalRow = dto.TotalRow;
-            layout.TotalColumn = dto.TotalColumn;
-            layout.IsTemplate = dto.IsTemplate;
+            layout.Name = vm.Name;
+            layout.TotalRow = vm.TotalRow;
+            layout.TotalColumn = vm.TotalColumn;
+            layout.IsTemplate = vm.IsTemplate;
 
             // Save sections, keep a map so seats can reference them
-            var sectionMap = new Dictionary<string, SeatSection>();
-            foreach (var s in dto.Sections)
+            var sectionMap = new Dictionary<SeatSectionLevel, SeatSection>();
+            foreach (var s in vm.Sections)
             {
-                var section = new SeatSection
+                if (!Enum.TryParse<SeatSectionLevel>( s.LevelName, true, out var level) || !Enum.IsDefined(level))
                 {
-                    Id = Guid.NewGuid(),
-                    LayoutId = layout.Id,
-                    Name = Enum.Parse<SeatSectionLevel>(s.LevelName),
-                    PriceModifier = s.PriceModifier,
-                    Color = s.Color,
-                    DisplayOrder = s.DisplayOrder
-                };
-                db.SeatSections.Add(section);
-                sectionMap[s.LevelName] = section;
+                    throw new InvalidOperationException(
+                        $"Invalid section level: {s.LevelName}");
+                }
+
+                var section = layout.Sections.FirstOrDefault(x => x.Name == level);
+                if (section == null)
+                {
+                    // Create new section
+                    section = new SeatSection
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = level,
+                        LayoutId = layout.Id
+                    };
+
+                    db.SeatSections.Add(section);
+                }
+
+                section.PriceModifier = s.PriceModifier;
+                section.Color = s.Color;
+                section.DisplayOrder = s.DisplayOrder;
+
+                sectionMap[level] = section;
             }
 
-            // Save seats (skip empty cells — no row needed)
-            foreach (var c in dto.Cells)
-            {
-                if (c.Type == "Empty") continue;
+            var originalSeats = layout.Seats.ToList();
+            var retainedSeatIds = new HashSet<Guid>();  // Faster than list
 
-                var seat = new Seat
+            // Save seats (skip empty cells — no row needed)
+            foreach (var c in vm.Cells)
+            {
+                Seat? seat = null;
+
+                // 1. Find by ID if supplied
+                if (c.Id.HasValue && c.Id.Value != Guid.Empty)
                 {
-                    Id = Guid.NewGuid(),
-                    LayoutId = layout.Id,
-                    RowNum = c.Row,
-                    ColNum = c.Col,
-                    Type = Enum.Parse<SeatType>(c.Type),
-                    Category = string.IsNullOrEmpty(c.Category) ? null : Enum.Parse<SeatCategory>(c.Category),
-                    SectionId = string.IsNullOrEmpty(c.SectionLevel) ? null : sectionMap[c.SectionLevel].Id,
-                    Label = c.Label ?? string.Empty,
-                    IsBroken = false
-                };
-                db.Seats.Add(seat);
+                    seat = layout.Seats.Find(s => s.Id == c.Id.Value);
+
+                    if (seat == null)
+                        throw new InvalidOperationException(
+                            "Invalid seat ID or seat does not belong to this layout.");
+                }
+                else
+                {
+                    // 2. Find by row and col if no ID
+                    seat = layout.Seats.FirstOrDefault(s => s.RowNum == c.Row && s.ColNum == c.Col);
+                }
+
+                if (seat == null)
+                {
+                    seat = new Seat
+                    {
+                        Id = Guid.NewGuid(),
+                        LayoutId = layout.Id
+                    };
+
+                    db.Seats.Add(seat);
+                }
+
+                retainedSeatIds.Add(seat.Id);
+
+                seat.RowNum = c.Row;
+                seat.ColNum = c.Col;
+                seat.Type = Enum.Parse<SeatType>(c.Type);
+                seat.Category = string.IsNullOrEmpty(c.Category) ? null : Enum.Parse<SeatCategory>(c.Category);
+                seat.SectionId = string.IsNullOrEmpty(c.SectionLevel) ? null : sectionMap[Enum.Parse<SeatSectionLevel>(c.SectionLevel)].Id;
+                seat.Label = c.Label ?? "Empty";
+                seat.IsBroken = c.IsBroken;
+
+                // 5. Reactivate existing inactive seat
+                seat.IsActive = true;
+
+            }
+
+            foreach (var oldSeat in originalSeats)
+            {
+                if (!retainedSeatIds.Contains(oldSeat.Id))
+                {
+                    // Keep the record for historical references
+                    oldSeat.IsActive = false;
+                }
             }
 
             // If this is a hall layout, ensure Hall.SeatLayoutId is set
-            if (dto.HallId.HasValue)
+            if (vm.HallId.HasValue)
             {
-                var hall = await db.Halls.FindAsync(dto.HallId.Value);
+                var hall = await db.Halls.FindAsync(vm.HallId.Value);
                 if (hall != null && hall.SeatLayoutId != layout.Id)
                 {
                     hall.SeatLayoutId = layout.Id;
@@ -210,4 +312,22 @@ public class SeatLayoutService (DB db)
             throw;
         }
     }
+
+    public static string ToRowLabel(int r)
+    {
+        if (r < 1)
+            throw new ArgumentOutOfRangeException(nameof(r));
+
+        string result = "";
+
+        while (r > 0)
+        {
+            r--;
+            result = (char)('A' + r % 26) + result;
+            r /= 26;
+        }
+
+        return result;
+    }
+
 }

@@ -61,6 +61,12 @@
 
             <input type="file" asp-for="Images" accept="image/jpeg,image/png" multiple hidden>
         </div>
+
+        <input type="hidden" asp-for="TbParameter.Search" />
+        <input type="hidden" asp-for="TbParameter.Sort" />
+        <input type="hidden" asp-for="TbParameter.Dir" />
+        <input type="hidden" asp-for="TbParameter.Page" />
+
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

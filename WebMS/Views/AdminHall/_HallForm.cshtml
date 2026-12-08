@@ -1,0 +1,93 @@
+﻿@model WebMS.Models.ViewModels.Admin.HallFormVM
+
+<form class="form" asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-controller="AdminHall" method="post" data-ajax-form>
+
+    <div class="form-loading" aria-hidden="true">
+        <img src="/images/loader.gif" alt="Saving...">
+    </div>
+
+    <div class="modal-header">
+        <h5 class="modal-title">@(Model.IsEdit ? "Edit Hall" : "Add New Hall")</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">Hall Name</label>
+            <input asp-for="Name" class="form-control" placeholder="e.g. Hall 1, IMAX" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CinemaId" class="form-label">Cinema</label>
+             <select asp-for="CinemaId" asp-items="ViewBag.Cinemas" class="form-select">
+                @if (!Model.IsEdit)
+                {
+                    <option value="">-- Select Cinema --</option>
+                }
+            </select>
+            <span asp-validation-for="CinemaId" class="text-danger"></span>
+        </div>
+        
+        @if (Model.LayoutId == null || Model.LayoutId == Guid.Empty)
+        {
+            <div class="mb-3">
+                <label asp-for="LayoutAction" class="form-label">Seat Layout</label>
+                <select asp-for="LayoutAction" class="form-select" id="layoutAction" layout-action>
+                    <option value="None">Decide Later</option>
+                    <option value="CreateNew">Create New Layout</option>
+                    @if (((IEnumerable<SelectListItem>)ViewBag.Layouts).Any())
+                    {
+                        <option value="UseTemplate">Use Existing Template</option>
+                    }
+                </select>
+                <small class="text-muted">You can configure the layout later.</small>
+
+                @if (((IEnumerable<SelectListItem>)ViewBag.Layouts).Any())
+                {
+                    <div id="templateContainer" class="mt-2 d-none">
+                        <label asp-for="LayoutId" class="form-label">Seat Layout Template</label>
+                        <select asp-for="LayoutId" asp-items="ViewBag.Layouts"
+                                class="form-select" layout-preview>
+                            <option value="">-- Select Template --</option>
+                        </select>
+                    </div>
+
+                    <div id="previewContainer" class="mt-2 d-none">
+                        <label class="form-label">Preview:</label>
+                        <div class="border p-3 bg-light text-center" id="previewContent"></div>
+                    </div>
+                }
+            </div>
+
+
+            <!-- The visual preview container -->
+        }
+        else
+        {
+            <!-- Existing layout: show preview immediately and make it clickable -->
+            <div id="previewContainer" class="mb-3" data-layout-id="@Model.LayoutId"
+                 data-edit-url="/AdminSeatLayout/Edit/@Model.LayoutId?returnUrl=/AdminHall">
+                <label class="form-label">Seat Layout Preview:</label>
+                <div id="previewContent" class="border p-3 bg-light text-center" style="cursor: pointer;" title="Click to edit seat layout">
+                    <span class="text-muted">Loading preview...</span>
+                </div>
+                <small class="text-muted">Click the preview to edit the seat layout.</small>
+            </div>
+        }
+
+        <input type="hidden" asp-for="TbParameter.Search" />
+        <input type="hidden" asp-for="TbParameter.Sort" />
+        <input type="hidden" asp-for="TbParameter.Dir" />
+        <input type="hidden" asp-for="TbParameter.Page" />
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">
+            @(Model.IsEdit ? "Update Hall" : "Save Hall")
+        </button>
+    </div>
+</form>
+
+@section foot {
+    <script src="~/js/admin-hall.js" asp-append-version="true"></script>
+}

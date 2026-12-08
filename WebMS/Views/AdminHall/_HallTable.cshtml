@@ -4,12 +4,18 @@
 @model IPagedList<WebMS.Models.ViewModels.Admin.HallVM>
 
 @{
-    string[] fields = ["Id", "Name", "CreatedAt", "CreateBy", "SeatLayout", "Schedules"];
+    string[] fields = ["Id", "Name", "Cinema", "CreatedAt", "CreateBy", "SeatLayout", "Schedules"];
     var defaultMerchant = Cf["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
 }
 
 @Html.Hidden("sort", "", new { form = "f" })
 @Html.Hidden("dir", "", new { form = "f" })
+
+<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
+    @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
+    <button>Search</button>
+    <img src="/images/loader.gif" id="loader" style="display: none">
+</form>
 
 <table class="table" id="hallTable">
     <tr>
@@ -34,21 +40,30 @@
                 <a data-ajax="true"
                    data-ajax-update="#target"
                    data-ajax-loading="#loader"
-                   href="?name=@ViewBag.Name&sort=@f&dir=@d" class="@c">@f</a>
+                   href="?search=@ViewBag.Search&sort=@f&dir=@d" class="@c">@f</a>
             </th>
         }
 
         <th>Actions</th>
     </tr>
 
+    @if (!Model.Any())
+    {
+        <tr>
+            <td colspan="8" class="text-center text-muted py-4">
+                No hall found.
+            </td>
+        </tr>
+    }
     @foreach (var h in Model)
     {
         <tr>
-            <td class="id-cell">
+            <td class="to-popup-cell">
                 @h.DisplayId
                 <span class="popup">@h.Id</span>
             </td>
             <td>@h.Name</td>
+            <td>@h.Cinema</td>
             <td>@h.CreatedAt</td>
             <td>
                 @if (!string.IsNullOrEmpty(h.CreatedByUser))
@@ -62,14 +77,32 @@
                     </span>
                 }
             </td>
-            <td>@(h.SeatLayout == null ? "[no layout assigned]" : h.SeatLayout.Name)</td> @*Todo: click and zoom in to show seat layout (visualize) *@
+            @if (h.SeatLayout == null)
+            {
+                <td>
+                    <p class="text-muted">[no layout assigned]</p>
+                </td>
+            }
+            else
+            {
+                <td class="seat-layout to-popup-cell" data-layout-id="@h.SeatLayout.Id">
+                    <p>@h.SeatLayout.Name</p>
+                    <div class="previewTblContainer mb-3 popup border" data-layout-id="@h.SeatLayout.Id">
+                        <div class="previewTblContent border">
+                            <span class="text-muted">Loading preview...</span>
+                        </div>
+                    </div>
+                </td>
+            }
             <td>@h.PendingSchedules</td>
 
-            <td> @* TODO *@
-                <button type="button" data-popup="/AdminHall/Edit/@h.Id" data-popup-target="#cinemaModal" class="btn btn-primary" id="btnEditCinema">
+            <td>
+                <button type="button" data-popup="@Url.GetPopupUrl("AdminHall", "Edit", h.Id)" 
+                        data-popup-target="#hallModal" class="btn btn-primary" id="btnEditHall">
                     Edit
                 </button>
-                <button type="button" data-popup="/AdminHall/Delete/@h.Id" data-popup-target="#cinemaModal" class="btn btn-secondary" id="btnDeleteCinema">
+                <button type="button" data-popup="@Url.GetPopupUrl("AdminHall", "Delete", h.Id)" 
+                        data-popup-target="#hallModal" class="btn btn-secondary" id="btnDeleteHall">
                     Delete
                 </button>
             </td>
@@ -94,6 +127,6 @@
 
 @Html.PagedListPager(
     Model,
-    p => $"?name={ViewBag.Name}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+    p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
     PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
 )

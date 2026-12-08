@@ -1,27 +1,52 @@
-﻿@model WebMS.Models.Entities.Seating.SeatLayout
+﻿@using WebMS.Models.Enums
+
+@model WebMS.Models.Entities.Seating.SeatLayout
 @{
+    var cellSize = ViewBag.CellSize ?? "10px";
     var seats = Model.Seats.OrderBy(s => s.RowNum).ThenBy(s => s.ColNum).ToList();
 }
 
-<div style="display: grid; grid-template-columns: repeat(@Model.TotalColumn, 10px); gap: 2px; justify-content: center; margin: 0 auto;">
+<div style="display: grid; grid-template-columns: repeat(@Model.TotalColumn, @cellSize); gap: 2px; justify-content: center; margin: 0 auto;">
     @for (int r = 0; r < Model.TotalRow; r++)
     {
         for (int c = 0; c < Model.TotalColumn; c++)
         {
             var seat = seats.FirstOrDefault(s => s.RowNum == r && s.ColNum == c);
-            var color = "#eee"; // Default empty
-            if (seat != null)
+            var cls = "";
+            var type = seat?.Type;
+
+            if (type != null && type == SeatType.Seat)
             {
-                color = seat.Type switch
+                if (seat?.IsBroken ?? false)
                 {
-                    WebMS.Models.Enums.SeatType.Seat => "#6c757d",
-                    WebMS.Models.Enums.SeatType.Screen => "#2c3e50",
-                    WebMS.Models.Enums.SeatType.Entrance => "#2ecc71",
-                    WebMS.Models.Enums.SeatType.Exit => "#e67e22",
-                    _ => "#ccc"
+                    cls = "cell broken";
+                }
+                else
+                {
+                    cls = seat?.Category switch
+                    {
+                        SeatCategory.Standard => "cell type-seat",
+                        SeatCategory.VIP => "cell type-seat vip",
+                        SeatCategory.OKU => "cell type-seat oku",
+                        _ => ""
+                    };
+                }
+            }
+            else
+            {
+                cls = seat?.Type switch
+                {
+                    SeatType.Screen => "cell type-screen",
+                    SeatType.Entrance => "cell type-entrance",
+                    SeatType.Exit => "cell type-exit",
+                    SeatType.Emergency_Exit => "cell type-emergency_exit",
+                    SeatType.Aisle => "cell type-aisle",
+                    SeatType.Empty => "cell type-empty",
+                    _ => "cell type-empty"
                 };
             }
-            <div style="width: 10px; height: 10px; background-color: @color; border-radius: 2px;" title="Row @r Col @c"></div>
+            <div style="width: @(cellSize); height: @(cellSize); border-radius: 2px; cursor: default" class="@cls" title="@(seat?.Label ?? $"Row {r} Col {c}")">
+            </div>
         }
     }
 </div>

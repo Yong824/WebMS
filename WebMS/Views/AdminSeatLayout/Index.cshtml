@@ -1,43 +1,42 @@
-﻿@model List<WebMS.Models.Entities.Seating.SeatLayout>
-@{
+﻿@{
     ViewBag.Title = "Seat Layout Templates";
 }
 
+@section head {
+    <link rel="stylesheet" href="/css/seat-layout.css" asp-append-version="true">
+}
+
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Seat Layout Templates</h2>
-    <a href="/AdminSeatLayout/Create" class="btn btn-primary">
+    <h2>Manage Seat Layout</h2>
+    <a type="button" class="btn btn-primary" href="/AdminSeatLayout/CreateTemplate">
         + Create New Template
     </a>
 </div>
 
-<table class="table table-striped table-hover">
-    <thead>
-        <tr>
-            <th>Layout Name</th>
-            <th>Grid Size</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="3" class="text-center text-muted py-4">
-                    No templates found. Create one to start designing blueprints!
-                </td>
-            </tr>
-        }
-        @foreach (var layout in Model)
-        {
-            <tr>
-                <td class="align-middle">@layout.Name</td>
-                <td class="align-middle">@layout.TotalRow Rows × @layout.TotalColumn Cols</td>
-                <td>
-                    <a href="/AdminSeatLayout/Edit/@layout.Id" class="btn btn-sm btn-outline-primary">
-                        Edit Template
-                    </a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div id="target">
+    <partial name="_SeatLayoutTable">
+</div>
+
+<!-- Modal Shell for Create Hall -->
+<div class="modal fade" id="seatLayoutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" id="seatModalContent">
+            <!-- Form will be loaded here via AJAX -->
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="~/js/admin-seat-layout.js" asp-append-version="true"></script>
+
+    <script>
+        let timer = null;
+
+        $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
+            clearTimeout(timer);
+            const form = this.form;
+            timer = setTimeout(function () { $(form).submit(); }, 500);
+        });
+    </script>
+}
+

@@ -35,4 +35,5 @@ public static class SeatSectionLevelExtensions
         SeatSectionLevel.Balcony => 3,
         _ => 99
     };
+
 }

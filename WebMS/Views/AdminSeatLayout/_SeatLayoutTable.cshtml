@@ -1,0 +1,102 @@
+﻿@using X.PagedList
+@using X.PagedList.Mvc.Core
+@inject IConfiguration Cf
+@model IPagedList<WebMS.Models.ViewModels.Admin.SeatLayoutVM>
+
+@{
+    string[] fields = ["ID", "Name", "Grid Size", "Preview"];
+    ViewBag.CellSize = "10px";
+}
+
+@Html.Hidden("sort", "", new { form = "f" })
+@Html.Hidden("dir", "", new { form = "f" })
+
+<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
+    @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
+    <button>Search</button>
+    <img src="/images/loader.gif" id="loader" style="display: none">
+</form>
+
+<table class="table" id="hallTable">
+    <tr>
+        @foreach (var f in fields)
+        {
+            string d = "asc";
+            string c = "";
+
+            if (f == ViewBag.Sort)
+            {
+                d = ViewBag.Dir switch
+                {
+                    "asc" => "des",
+                    "des" => "",
+                    _ => "asc"
+                };
+
+                c = ViewBag.Dir;
+            }
+
+            <th>
+                <a data-ajax="true"
+                   data-ajax-update="#target"
+                   data-ajax-loading="#loader"
+                   href="?search=@ViewBag.Search&sort=@f&dir=@d" class="@c">@f</a>
+            </th>
+        }
+
+        <th>Actions</th>
+    </tr>
+
+    @if (!Model.Any())
+    {
+        <tr>
+            <td colspan="5" class="text-center text-muted py-4">
+                No templates found.
+            </td>
+        </tr>
+    }
+    @foreach (var ly in Model)
+    {
+        <tr>
+            <td class="to-popup-cell align-middle">
+                @ly.DisplayId
+                <span class="popup">@ly.Id</span>
+            </td>
+            <td class="align-middle">@ly.Name</td>
+            <td class="align-middle">@ly.TotalRow Rows × @ly.TotalColumn Cols</td>
+            <td class="align-middle seat-layout">
+                <partial name="_LayoutPreview" model="ly" />
+            </td>
+            <td>
+                <a type="button" href="/AdminSeatLayout/Edit/@ly.Id" class="btn btn-primary" id="btnEditSeatLayout">
+                    Edit
+                </a>
+                <button type="button" data-popup="@Url.GetPopupUrl("AdminSeatLayout", "Delete", ly.Id)"
+                        data-popup-target="#seatLayoutModal" class="btn btn-secondary" id="btnDeleteSeatLayout">
+                    Delete
+                </button>
+            </td>
+        </tr>
+    }
+</table>
+
+@{
+    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+    options.LinkToFirstPageFormat = "First";
+    options.LinkToLastPageFormat = "Last";
+    options.LinkToPreviousPageFormat = "Previous";
+    options.LinkToNextPageFormat = "Next";
+
+    var ajaxOptions = new AjaxOptions
+    {
+        HttpMethod = "get",
+        UpdateTargetId = "target",
+        LoadingElementId = "#loader",
+    };
+}
+
+@Html.PagedListPager(
+    Model,
+    p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+)

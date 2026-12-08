@@ -10,29 +10,21 @@ namespace WebMS.Models.ViewModels.Admin;
 public class CinemaVM
 {
     public Guid Id { get; set; }
-
     public string DisplayId => $"{Id.ToString("N")[..3]}...{Id.ToString("N")[^3..]}";
 
-    [StringLength(255)]
     public string Name { get; set; }
-
-    [StringLength(20)]
+    
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; }
-
-    [StringLength(255)]
-    [EmailAddress]
+    
     public string Email { get; set; }
 
-    [StringLength(255)]
     public string Address { get; set; }
 
-    [StringLength(255)]
     public string? MerchantName { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
-    [StringLength(100)]
     public string? CreatedByUser{ get; set; }
 
     public List<Hall> Halls { get; set; } = [];
@@ -71,6 +63,8 @@ public class CinemaFormVM
 
     public List<CinemaImageVM> ExistingImages { get; set; } = [];
     public List<Guid> RemoveImageIds { get; set; } = [];   // ids the user marked for removal
+
+    public TableParameterVM? TbParameter { get; set; }
 }
 
 public class CinemaImageVM
@@ -84,10 +78,7 @@ public class CinemaImageVM
 public class CinemaDeleteVM
 {
     public Guid Id { get; set; }
-    public string Name { get; set; }
+    public string? Name { get; set; }
 
-    public string? SearchName { get; set; }
-    public string? Sort { get; set; }
-    public string? Dir { get; set; }
-    public int Page { get; set; } = 1;
+    public TableParameterVM? TbParameter { get; set; }
 }

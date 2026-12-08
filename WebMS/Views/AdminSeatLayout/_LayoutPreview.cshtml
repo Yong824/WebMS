@@ -1,0 +1,56 @@
+﻿@using WebMS.Models.Enums
+@model WebMS.Models.ViewModels.Admin.SeatLayoutVM
+@{
+    var cellSize = ViewBag.CellSize ?? "10px";
+
+    // (RowNum, ColNum) -> Seat, built once per layout
+    var seatLookup = Model.Seats
+        .GroupBy(s => (Row: s.RowNum, Col: s.ColNum))
+        .ToDictionary(g => g.Key, g => g.First());
+}
+
+<div style="display: grid; grid-template-columns: repeat(@Model.TotalColumn, @cellSize); gap: 2px; justify-content: start; margin: 0 auto;">
+    @for (int r = 0; r < Model.TotalRow; r++)
+    {
+        for (int c = 0; c < Model.TotalColumn; c++)
+        {
+            seatLookup.TryGetValue((r, c), out var seat);
+            var type = seat?.Type;
+            string cls;
+
+            if (type == SeatType.Seat)
+            {
+                if (seat?.IsBroken ?? false)
+                {
+                    cls = "cell broken";
+                }
+                else
+                {
+                    cls = seat!.Category switch
+                    {
+                        SeatCategory.Standard => "cell type-seat",
+                        SeatCategory.VIP => "cell type-seat vip",
+                        SeatCategory.OKU => "cell type-seat oku",
+                        _ => ""
+                    };
+                }
+            }
+            else
+            {
+                cls = type switch
+                {
+                    SeatType.Screen => "cell type-screen",
+                    SeatType.Entrance => "cell type-entrance",
+                    SeatType.Exit => "cell type-exit",
+                    SeatType.Emergency_Exit => "cell type-emergency_exit",
+                    SeatType.Aisle => "cell type-aisle",
+                    SeatType.Empty => "cell type-empty",
+                    _ => "cell type-empty"
+                };
+            }
+
+            <div style="width: @(cellSize); height: @(cellSize); border-radius: 2px; cursor: default" class="@cls" title="@(seat?.Label ?? $"Row {r} Col {c}")">
+            </div>
+        }
+    }
+</div>

@@ -19,7 +19,7 @@ public class MovieImage
     
     public int SortOrder{ get; set; }
 
-    public bool IsPrimary { get; set; } = false;
+    public bool IsMain { get; set; } = false;
 
     public Guid MovieId { get; set; }
     public Movie Movie { get; set; }

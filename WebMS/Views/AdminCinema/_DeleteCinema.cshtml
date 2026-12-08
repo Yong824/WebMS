@@ -1,7 +1,12 @@
 ﻿@model WebMS.Models.ViewModels.Admin.CinemaDeleteVM
 
 <form class="form" id="DeleteCinemaForm" asp-action="Delete" asp-controller="AdminCinema" method="post" 
-      data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" data-ajax-success="onDeleteSuccess" data-ajax-failure="onDeleteFailure">
+      data-ajax="true" data-ajax-update="#target" data-ajax-loading=".form-loading" data-ajax-success="onDeleteSuccess" data-ajax-failure="onDeleteFailure">
+    
+    <div class="form-loading" aria-hidden="true">
+        <img src="/images/loader.gif" alt="Saving...">
+    </div>
+
     <div class="modal-header">
         <div class="model-header-text">
             <h5 class="modal-title">Are you sure to delete this cinema?</h5>
@@ -14,6 +19,12 @@
             Cinema:
             <strong class="text-primary">@Model.Name</strong>
         </p>
+
+        <input type="hidden" asp-for="Name" />
+        <input type="hidden" asp-for="TbParameter.Search" />
+        <input type="hidden" asp-for="TbParameter.Sort" />
+        <input type="hidden" asp-for="TbParameter.Dir" />
+        <input type="hidden" asp-for="TbParameter.Page" />
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cancel</button>

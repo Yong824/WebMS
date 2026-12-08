@@ -12,7 +12,6 @@ builder.Services.AddSqlServer<DB>($@"
 
 builder.Services.AddScoped<Helper>();
 builder.Services.AddScoped<SeatLayoutService>();
-builder.Services.AddScoped<HallService>();
 builder.Services.AddScoped<ScheduleService>();
 builder.Services.AddScoped<PricingService>();
 

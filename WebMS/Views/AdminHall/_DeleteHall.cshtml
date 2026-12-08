@@ -1,0 +1,33 @@
+﻿@model WebMS.Models.ViewModels.Admin.HallDeleteVM
+
+<form class="form" id="DeleteHallForm" asp-action="Delete" asp-controller="AdminHall" method="post" 
+      data-ajax="true" data-ajax-update="#target" data-ajax-loading=".form-loading" data-ajax-success="onDeleteSuccess" data-ajax-failure="onDeleteFailure">
+
+    <div class="form-loading" aria-hidden="true">
+        <img src="/images/loader.gif" alt="Saving...">
+    </div>
+
+    <div class="modal-header">
+        <div class="model-header-text">
+            <h5 class="modal-title">Are you sure to delete this hall?</h5>
+            <span class="text-danger">All information associated with this hall will also be removed.</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <p>
+            Hall:
+            <strong class="text-primary">@Model.Name</strong>
+        </p>
+
+        <input type="hidden" asp-for="Name" />
+        <input type="hidden" asp-for="TbParameter.Search" />
+        <input type="hidden" asp-for="TbParameter.Sort" />
+        <input type="hidden" asp-for="TbParameter.Dir" />
+        <input type="hidden" asp-for="TbParameter.Page" />
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-secondary">Delete Hall</button>
+    </div>
+</form>

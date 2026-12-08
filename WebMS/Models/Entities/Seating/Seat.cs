@@ -26,6 +26,8 @@ public class Seat
 
     public SeatCategory? Category { get; set; }
 
+    public bool IsActive { get; set; } = true;
+
     public bool IsBroken { get; set; } = false;
 
     public Guid LayoutId { get; set; }
