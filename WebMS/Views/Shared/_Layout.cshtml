@@ -1,105 +1,223 @@
 ﻿@* Layout file for customer view *@
+@using System.Security.Claims
+@{
+    var userId = User.FindFirstValue("UserId");
+    var userName = User.FindFirstValue("UserName");
+    var userRole = User.FindFirstValue(ClaimTypes.Role);
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title - BELLO Cinemas</title>
-    <link rel="shortcut icon" href="/images/favicon.png">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-    <link rel="stylesheet" href="/css/app.css" asp-append-version="true">
+    string authPage = ViewBag.AuthPage as string ?? "";
+    bool isAuthPage = authPage is "Login" or "Register" or "ForgotPassword" or "ResetPassword";
+}
 
-    @RenderSection("head", required: false)
-</head>
-<body>
-
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bello-header-footer py-3">
-            <div class="container">
-                <a class="navbar-brand" href="/">
-                    <img src="/images/general/bello_logo.png" alt="BELLO" style="height: 50px;">
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarNav">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
-                            <a class="nav-link nav-link-custom" href="/"><i class="fa-solid fa-house"></i>Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link nav-link-custom" href="#"><i class="fa-solid fa-video"></i>Movies</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link nav-link-custom" href="#"><i class="fa-solid fa-building"></i>Cinemas</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link nav-link-custom" href="#"><i class="fa-solid fa-utensils"></i>Food & Drinks</a>
-                        </li>
-                    </ul>
-                    <ul class="navbar-nav">
-                        <li class="nav-item">
-                            <a class="nav-link nav-link-custom" href="#"><i class="fa-solid fa-right-to-bracket"></i>Sign In</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link nav-link-custom" href="#"><i class="fa-solid fa-user-plus"></i>Register</a>
-                        </li>
-                    </ul>
+@if (isAuthPage)
+{
+    IgnoreSection("Hero");
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>@ViewBag.Title - BELLO Cinemas</title>
+        <link rel="shortcut icon" href="/images/favicon.png">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+        <link rel="stylesheet" href="/css/app.css" asp-append-version="true">
+        @RenderSection("head", required: false)
+    </head>
+    <body class="auth-body">
+        <header class="auth-header">
+            <nav class="navbar navbar-expand-lg navbar-dark bello-header-footer py-3">
+                <div class="container">
+                    <a class="navbar-brand" href="/">
+                        <img src="/images/general/bello_logo.png" alt="BELLO" style="height: 50px;">
+                    </a>
                 </div>
-            </div>
-        </nav>
-    </header>
-    @RenderSection("Hero", required: false)
+            </nav>
+            <h1 class="auth-header-title">
+                @(authPage switch
+                {
+                    "Login" => "Sign In",
+                    "Register" => "Register",
+                    "ForgotPassword" => "Sign In",
+                    "ResetPassword" => "Reset Password",
+                    _ => ""
+                })
+            </h1>
+        </header>
 
-    <div class="container mt-5">
-        <main role="main" class="pb-3">
+        <div class="auth-main">
             @RenderBody()
-        </main>
-    </div>
+        </div>
+        @RenderSection("foot", required: false)
+    </body>
+</html>
+}
+else
+{
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>@ViewBag.Title - BELLO Cinemas</title>
+        <link rel="shortcut icon" href="/images/favicon.png">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+        <link rel="stylesheet" href="/css/app.css" asp-append-version="true">
 
-    <footer class="bello-footer text-light pt-5 pb-2 mt-auto">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-4 mb-4">
-                    <img src="/images/bello_logo.png" alt="BELLO" style="height: 40px;" class="mb-3">
-                    <p class="text-white-50 mt-2">Experience the ultimate cinematic journey. Premium entertainment and dining at your fingertips.</p>
-                </div>
-                <div class="col-md-4 mb-4">
-                    <h5 class="text-warning mb-4 fw-bold">Quick Links</h5>
-                    <ul class="list-unstyled">
-                        <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">About Us</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">Contact Support</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">Terms & Conditions</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">Privacy Policy</a></li>
-                    </ul>
-                </div>
-                <div class="col-md-4 mb-4">
-                    <h5 class="text-warning mb-4 fw-bold">Follow Us</h5>
-                    <div class="d-flex gap-4">
-                        <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-facebook"></i></a>
-                        <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-instagram"></i></a>
-                        <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-twitter"></i></a>
-                        <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-youtube"></i></a>
+        @RenderSection("head", required: false)
+    </head>
+    <body class="d-flex flex-column min-vh-100">
+
+        <header>
+            <nav class="navbar navbar-expand-lg navbar-dark bello-header-footer py-3">
+                <div class="container">
+                    <a class="navbar-brand" href="/">
+                        <img src="/images/general/bello_logo.png" alt="BELLO" style="height: 50px;">
+                    </a>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="navbarNav">
+                        <ul class="navbar-nav me-auto">
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-custom" href="/"><i class="fa-solid fa-house"></i>Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-custom" href="/Home/Movies"><i class="fa-solid fa-video"></i>Movies</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-custom" href="/Home/Cinemas"><i class="fa-solid fa-building"></i>Cinemas</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-custom" href="/Home/Fnb"><i class="fa-solid fa-utensils"></i>Food & Drinks</a>
+                            </li>
+                            @if (!string.IsNullOrEmpty(userId))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link nav-link-custom" href="/Home/Vouchers"><i class="fa-solid fa-gift"></i>Voucher Shop</a>
+                                </li>
+                            }
+                        </ul>
+                        <ul class="navbar-nav">
+                            @if (!string.IsNullOrEmpty(userId))
+                            {
+                                @if (userRole == "Admin")
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-custom" href="/Admin"><i class="fa-solid fa-gauge me-1"></i>Admin Panel</a>
+                                    </li>
+                                }
+                                <li class="nav-item dropdown bello-user-dropdown">
+                                    <a class="nav-link nav-link-custom"
+                                       href="#"
+                                       id="userDropdownMenu"
+                                       role="button"
+                                       data-bs-toggle="dropdown"
+                                       aria-expanded="false">
+                                        <i class="fa-solid fa-user"></i>@userName<i class="fa-solid fa-caret-down bello-user-caret"></i>
+                                    </a>
+
+                                    <ul class="dropdown-menu dropdown-menu-end bello-dropdown-menu" aria-labelledby="userDropdownMenu">
+                                        <li>
+                                            <a class="dropdown-item bello-dropdown-item" href="/Home/Profile">
+                                                <i class="fa-solid fa-user"></i>
+                                                <span>My Profile</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item bello-dropdown-item" href="#">
+                                                <i class="fa-solid fa-ticket"></i>
+                                                <span>My Bookings</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item bello-dropdown-item" href="/Home/Vouchers">
+                                                <i class="fa-solid fa-gift"></i>
+                                                <span>My Vouchers</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item bello-dropdown-item" href="#">
+                                                <i class="fa-solid fa-heart"></i>
+                                                <span>Favorite Cinemas</span>
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider bello-dropdown-divider" /></li>
+                                        <li>
+                                            <a class="dropdown-item bello-dropdown-item" href="/Account/Logout">
+                                                <i class="fa-solid fa-right-from-bracket"></i>
+                                                <span>Sign Out</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link nav-link-custom" href="/Account/Login"><i class="fa-solid fa-right-to-bracket"></i>Sign In</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link nav-link-custom" href="/Account/Register"><i class="fa-solid fa-user-plus"></i>Register</a>
+                                </li>
+                            }
+                        </ul>
                     </div>
                 </div>
-            </div>
-            <hr class="border-secondary mt-1 mb-3">
-            <div class="text-center text-white-50">
-                <small>&copy; 2026 BELLO Cinemas. All Rights Reserved.</small>
-            </div>
-        </div>
-    </footer>
+            </nav>
+        </header>
+        @RenderSection("Hero", required: false)
 
-    <script src="/js/jquery.min.js"></script>
-    <script src="/js/jquery.unobtrusive-ajax.min.js"></script>
-    <script src="/js/jquery.validate.min.js"></script>
-    <script src="/js/jquery.validate.unobtrusive.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/app.js" asp-append-version="true"></script>
-    @RenderSection("foot", required: false)
-    @await RenderSectionAsync("Scripts", required: false)
-</body>
+        <div class="container mt-5">
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+
+        <footer class="bello-footer text-light pt-5 pb-2 mt-auto">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <img src="/images/general/bello_logo.png" alt="BELLO" style="height: 40px;" class="mb-3">
+                        <p class="text-white-50 mt-2">Experience the ultimate cinematic journey. Premium entertainment and dining at your fingertips.</p>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <h5 class="text-warning mb-4 fw-bold">Quick Links</h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">About Us</a></li>
+                            <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">Contact Support</a></li>
+                            <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">Terms & Conditions</a></li>
+                            <li class="mb-2"><a href="#" class="text-decoration-none nav-link-custom d-inline-block">Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <h5 class="text-warning mb-4 fw-bold">Follow Us</h5>
+                        <div class="d-flex gap-4">
+                            <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-facebook"></i></a>
+                            <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-instagram"></i></a>
+                            <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-twitter"></i></a>
+                            <a href="#" class="nav-link-custom fs-4"><i class="fa-brands fa-youtube"></i></a>
+                        </div>
+                    </div>
+                </div>
+                <hr class="border-secondary mt-1 mb-3">
+                <div class="text-center text-white-50">
+                    <small>&copy; 2026 BELLO Cinemas. All Rights Reserved.</small>
+                </div>
+            </div>
+        </footer>
+
+        <script src="/js/jquery.min.js"></script>
+        <script src="/js/jquery.unobtrusive-ajax.min.js"></script>
+        <script src="/js/jquery.validate.min.js"></script>
+        <script src="/js/jquery.validate.unobtrusive.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="/js/app.js" asp-append-version="true"></script>
+        @RenderSection("foot", required: false)
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
 </html>
+}

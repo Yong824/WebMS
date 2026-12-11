@@ -1,0 +1,571 @@
+﻿@{
+    ViewBag.Title = "Users Management";
+    Layout = "_AdminLayout";
+}
+
+<div class="um-page">
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <span class="um-title-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                </svg>
+            </span>
+            <h2 class="um-title">Users Management</h2>
+        </div>
+
+        <button type="button" class="btn-um-gold" data-bs-toggle="modal" data-bs-target="#createAdminModal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+            </svg>
+            Add New Admin
+        </button>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="um-stat-card">
+                <div>
+                    <div class="um-stat-label">Total Users</div>
+                    <div class="um-stat-value" id="statTotalUsers">0</div>
+                </div>
+                <div class="um-stat-icon icon-blue">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="um-stat-card">
+                <div>
+                    <div class="um-stat-label">Total Bookings</div>
+                    <div class="um-stat-value" id="statTotalBookings">0</div>
+                </div>
+                <div class="um-stat-icon icon-cyan">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M22 10V6c0-1.11-.9-2-2-2H4c-1.1 0-1.99.89-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="um-stat-card">
+                <div>
+                    <div class="um-stat-label">Total Points</div>
+                    <div class="um-stat-value" id="statTotalPoints">0</div>
+                </div>
+                <div class="um-stat-icon icon-amber">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 4.02 2 6.5v11C2 19.98 6.48 22 12 22s10-2.02 10-4.5v-11C22 4.02 17.52 2 12 2zm0 2c4.42 0 8 1.34 8 2.5S16.42 9 12 9 4 7.66 4 6.5 7.58 4 12 4zm0 16c-4.42 0-8-1.34-8-2.5v-2.61c1.82 1.01 4.74 1.61 8 1.61s6.18-.6 8-1.61v2.61c0 1.16-3.58 2.5-8 2.5zm0-5.5c-4.42 0-8-1.34-8-2.5V9.39c1.82 1.01 4.74 1.61 8 1.61s6.18-.6 8-1.61V12c0 1.16-3.58 2.5-8 2.5z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="um-stat-card">
+                <div>
+                    <div class="um-stat-label">Total Revenue</div>
+                    <div class="um-stat-value" id="statTotalRevenue">RM 0.00</div>
+                </div>
+                <div class="um-stat-icon icon-green">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="um-panel">
+        <div class="um-panel-top">
+            <h3 class="um-panel-heading">
+                <span class="um-title-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                    </svg>
+                </span>
+                All Users
+            </h3>
+
+            <form id="filterForm" class="um-search-group">
+                <div class="um-search-box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="search" id="searchName" name="name" placeholder="Search users..." />
+                </div>
+                <button type="submit" class="btn-um-gold">Search</button>
+            </form>
+        </div>
+
+        <div class="um-filter-bar">
+            <div class="um-filter-controls">
+                <select id="filterRole" class="um-select filter-select">
+                    <option value="">All Roles</option>
+                    <option value="Customer">Customer</option>
+                    <option value="Admin">Admin</option>
+                </select>
+
+                <select id="filterStatus" class="um-select filter-select">
+                    <option value="">All Status</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Frozen">Frozen</option>
+                    <option value="Blocked">Blocked</option>
+                </select>
+
+                <span class="um-summary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
+                    </svg>
+                    <span id="pageSummary">Loading users...</span>
+                </span>
+            </div>
+
+            <img src="/images/loader.gif" id="loader" style="display: none; height: 20px;" alt="Loading" />
+        </div>
+
+        <div class="table-responsive">
+            <table class="um-table">
+                <thead>
+                    <tr>
+                        <th>AVATAR</th>
+                        <th class="sortable" data-sort="name">NAME <span class="sort-indicator">⇅</span></th>
+                        <th class="sortable" data-sort="email">EMAIL <span class="sort-indicator">⇅</span></th>
+                        <th class="sortable" data-sort="role">ROLE <span class="sort-indicator">⇅</span></th>
+                        <th class="sortable" data-sort="points">LOYALTY POINTS <span class="sort-indicator">⇅</span></th>
+                        <th class="sortable" data-sort="bookings">BOOKINGS <span class="sort-indicator">⇅</span></th>
+                        <th class="text-end">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="um-footer">
+            <div class="um-summary" id="pageIndicator">Page 1 of 1</div>
+            <div id="paginationWrap"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="userDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">User Profile Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="userDetailBody">
+                <div class="text-center py-4 text-muted">Loading details...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createAdminModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="createAdminForm" action="/AdminUM/CreateAdmin" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Add New Admin</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input name="Name" class="form-control" placeholder="e.g. Admin John" />
+                        <span class="text-danger small field-error" data-error-for="Name"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input name="Email" type="email" class="form-control" placeholder="e.g. admin@bellocinema.com" />
+                        <span class="text-danger small field-error" data-error-for="Email"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Phone Number</label>
+                        <input name="PhoneNumber" class="form-control" placeholder="e.g. 012-3456789" />
+                        <span class="text-danger small field-error" data-error-for="PhoneNumber"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Birthday</label>
+                        <input name="Birthday" type="date" value="2000-01-01" class="form-control" />
+                        <span class="text-danger small field-error" data-error-for="Birthday"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input name="Password" type="password" class="form-control" placeholder="Minimum 6 characters" />
+                        <span class="text-danger small field-error" data-error-for="Password"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Confirm Password</label>
+                        <input name="ConfirmPassword" type="password" class="form-control" placeholder="Re-enter password" />
+                        <span class="text-danger small field-error" data-error-for="ConfirmPassword"></span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-um-gold">Create Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script>
+        let currentPage = 1;
+        let currentSortBy = 'createdAt';
+        let currentSortDir = 'desc';
+        let timer = null;
+
+        const avatarColors = ['#e91e63', '#8b5cf6', '#06b6d4', '#2563eb', '#f59e0b', '#10b981', '#ec4899'];
+
+        function getAvatarColor(name) {
+            if (!name) return avatarColors[0];
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return avatarColors[Math.abs(hash) % avatarColors.length];
+        }
+
+        function formatNumber(num) {
+            return Number(num || 0).toLocaleString('en-US');
+        }
+
+        function formatCurrency(num) {
+            return 'RM ' + Number(num || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function notify(msg, type = 'success') {
+            if (typeof window.showToast === 'function') {
+                window.showToast(msg, type);
+            } else {
+                alert(msg);
+            }
+        }
+
+        function loadUsers(page = 1) {
+            currentPage = page;
+            $('#loader').show();
+
+            $.get('/AdminUM/UserList', {
+                name: $('#searchName').val(),
+                role: $('#filterRole').val(),
+                status: $('#filterStatus').val(),
+                sortBy: currentSortBy,
+                sortDir: currentSortDir,
+                page: currentPage
+            }).done(function (res) {
+                $('#statTotalUsers').text(formatNumber(res.totalUsers));
+                $('#statTotalBookings').text(formatNumber(res.totalBookings));
+                $('#statTotalPoints').text(formatNumber(res.totalPoints));
+                $('#statTotalRevenue').text(formatCurrency(res.totalRevenue));
+
+                $('#pageSummary').text(`Showing ${res.count} of ${res.totalCount} users`);
+                $('#pageIndicator').html(`Showing page <strong>${res.page}</strong> of <strong>${res.pageCount}</strong> (${res.totalCount} users)`);
+
+                const tbody = $('#userTableBody').empty();
+
+                if (!res.items || res.items.length === 0) {
+                    tbody.append('<tr><td colspan="7" class="text-center py-4 text-muted">No users found.</td></tr>');
+                } else {
+                    res.items.forEach(function (u) {
+                        const initial = (u.name || '?').trim().charAt(0).toUpperCase();
+                        const bgColor = getAvatarColor(u.name);
+                        const isVip = u.role === 'Customer' && u.loyaltyPoints >= 10000;
+                        const isBlocked = u.status === 'Blocked';
+
+                        const tr = $('<tr>');
+
+                        tr.append(`<td><span class="um-avatar" style="background-color: ${bgColor};">${initial}</span></td>`);
+
+                        const nameTd = $('<td>');
+                        const nameLine = $('<div class="fw-bold">').text(u.name);
+                        if (isBlocked) {
+                            nameLine.append('<span class="um-blocked-tag">[Blocked]</span>');
+                        }
+                        nameTd.append(nameLine);
+                        if (isVip) {
+                            nameTd.append('<div class="um-vip-tag">👑 VIP Customer</div>');
+                        }
+                        tr.append(nameTd);
+
+                        tr.append($('<td class="text-muted">').text(u.email));
+
+                        const roleHtml = u.role === 'Admin'
+                            ? '<span class="um-pill pill-admin">🛡️ Admin</span>'
+                            : '<span class="um-pill pill-customer">👤 Customer</span>';
+                        tr.append($('<td>').html(roleHtml));
+
+                        const pointsHtml = `<span class="um-pill pill-points">🪙 ${formatNumber(u.loyaltyPoints)} pts</span>`;
+                        tr.append($('<td>').html(pointsHtml));
+
+                        const bookingTd = $('<td>');
+                        bookingTd.append(`<span class="um-pill pill-bookings">🎟️ ${formatNumber(u.bookingCount)}</span>`);
+                        if (u.bookingCount > 0 || u.totalSpent > 0) {
+                            bookingTd.append(`<div class="um-spent">Spent: ${formatCurrency(u.totalSpent)}</div>`);
+                        }
+                        tr.append(bookingTd);
+
+                        const actionTd = $('<td class="text-end text-nowrap">');
+                        const viewBtn = $(`<button type="button" class="um-action-btn btn-view-user" title="View Details" data-id="${u.id}">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </button>`);
+                        actionTd.append(viewBtn);
+
+                        if (u.role === 'Customer') {
+                            const toggleBtn = $(`<button type="button" class="um-action-btn ${isBlocked ? 'btn-unban' : 'btn-ban'} btn-toggle-block"
+                                        title="${isBlocked ? 'Unblock Customer' : 'Block Customer'}"
+                                        data-id="${u.id}"
+                                        data-action="${isBlocked ? 'unblock' : 'block'}"
+                                        data-name="${u.name}">
+                                        ${isBlocked
+                                    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                                    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>'
+                                }
+                                    </button>`);
+                            actionTd.append(toggleBtn);
+                        }
+
+                        tr.append(actionTd);
+                        tbody.append(tr);
+                    });
+                }
+
+                renderPagination(res.page, res.pageCount);
+            }).always(function () {
+                $('#loader').hide();
+            });
+        }
+
+        function renderPagination(page, pageCount) {
+            const wrap = $('#paginationWrap').empty();
+            if (!pageCount || pageCount <= 1) return;
+
+            const nav = $('<nav class="um-gold-pager" aria-label="Users Pagination">');
+
+            const prevBtn = $('<a href="#">')
+                .addClass('um-pager-btn')
+                .toggleClass('is-disabled', page <= 1)
+                .html('<i class="fa-solid fa-chevron-left"></i><span>Prev</span>')
+                .on('click', function (e) {
+                    e.preventDefault();
+                    if (page > 1) loadUsers(page - 1);
+                });
+            nav.append(prevBtn);
+
+            for (let i = 1; i <= pageCount; i++) {
+                const pageBtn = $('<a href="#">')
+                    .addClass('um-pager-btn')
+                    .toggleClass('is-active', i === page)
+                    .text(i)
+                    .on('click', function (e) {
+                        e.preventDefault();
+                        if (i !== page) loadUsers(i);
+                    });
+                nav.append(pageBtn);
+            }
+
+            const nextBtn = $('<a href="#">')
+                .addClass('um-pager-btn')
+                .toggleClass('is-disabled', page >= pageCount)
+                .html('<span>Next</span><i class="fa-solid fa-chevron-right"></i>')
+                .on('click', function (e) {
+                    e.preventDefault();
+                    if (page < pageCount) loadUsers(page + 1);
+                });
+            nav.append(nextBtn);
+
+            wrap.append(nav);
+        }
+
+        $('.um-table th.sortable').on('click', function () {
+            const sortField = $(this).data('sort');
+            if (currentSortBy === sortField) {
+                currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortBy = sortField;
+                currentSortDir = 'asc';
+            }
+
+            $('.um-table th.sortable .sort-indicator').text('⇅');
+            $(this).find('.sort-indicator').text(currentSortDir === 'asc' ? '▲' : '▼');
+            loadUsers(1);
+        });
+
+        $('#filterForm').on('submit', function (e) {
+            e.preventDefault();
+            loadUsers(1);
+        });
+
+        $('#searchName').on('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(() => loadUsers(1), 400);
+        });
+
+        $('.filter-select').on('change', function () {
+            loadUsers(1);
+        });
+
+        $(document).on('click', '.btn-view-user', function () {
+            const id = $(this).data('id');
+            const modalEl = document.getElementById('userDetailModal');
+            const body = $('#userDetailBody').html('<div class="text-center py-4 text-muted">Loading details...</div>');
+            new bootstrap.Modal(modalEl).show();
+
+            $.get('/AdminUM/UserDetails', { id: id })
+                .done(function (res) {
+                    if (!res.success) return;
+
+                    let bookingsHtml = '<p class="text-muted small mb-0">No paid bookings yet.</p>';
+                    if (res.recentBookings && res.recentBookings.length > 0) {
+                        bookingsHtml = '<div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Order #</th><th>Cinema</th><th>Tickets</th><th>Amount</th><th>Date</th></tr></thead><tbody>';
+                        res.recentBookings.forEach(b => {
+                            bookingsHtml += `<tr>
+                                        <td class="fw-semibold">${b.orderNumber}</td>
+                                        <td>${b.cinema}</td>
+                                        <td>${b.ticketCount}</td>
+                                        <td>${formatCurrency(b.totalAmount)}</td>
+                                        <td class="small text-muted">${b.date}</td>
+                                    </tr>`;
+                        });
+                        bookingsHtml += '</tbody></table></div>';
+                    }
+
+                    body.html(`
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <div class="small text-muted">Full Name</div>
+                                        <div class="fw-bold">${res.name}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="small text-muted">Email</div>
+                                        <div class="fw-bold">${res.email}</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Phone Number</div>
+                                        <div>${res.phoneNumber}</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Birthday</div>
+                                        <div>${res.birthday}</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Role / Status</div>
+                                        <div>${res.role} &bull; <strong>${res.status}</strong></div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Loyalty Points</div>
+                                        <div class="fw-bold text-warning">${formatNumber(res.loyaltyPoints)} pts</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Total Bookings</div>
+                                        <div class="fw-bold">${formatNumber(res.bookingCount)}</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="small text-muted">Total Spent</div>
+                                        <div class="fw-bold text-success">${formatCurrency(res.totalSpent)}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="small text-muted">Joined At</div>
+                                        <div class="small">${res.createdAt}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="small text-muted">Last Login</div>
+                                        <div class="small">${res.lastLoginAt}</div>
+                                    </div>
+                                </div>
+                                <hr />
+                                <h6 class="fw-bold mb-2">Recent Paid Bookings</h6>
+                                ${bookingsHtml}
+                            `);
+                })
+                .fail(function () {
+                    body.html('<div class="text-danger text-center py-3">Failed to load user details.</div>');
+                });
+        });
+
+        $('#createAdminForm').on('submit', function (e) {
+            e.preventDefault();
+            const form = $(this);
+            form.find('.field-error').text('');
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: form.serialize(),
+                success: function (res) {
+                    if (res.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('createAdminModal')).hide();
+                        form[0].reset();
+                        notify(res.message, 'success');
+                        loadUsers(1);
+                    }
+                },
+                error: function (xhr) {
+                    if (xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.errors) {
+                        const errors = xhr.responseJSON.errors;
+                        for (const key in errors) {
+                            form.find(`[data-error-for="${key}"]`).text(errors[key][0]);
+                        }
+                    } else {
+                        notify('Failed to create admin account.', 'error');
+                    }
+                }
+            });
+        });
+
+        $(document).on('click', '.btn-toggle-block', function () {
+            const btn = $(this);
+            const id = btn.data('id');
+            const actionText = btn.data('action');
+            const userName = btn.data('name');
+
+            if (!confirm(`Are you sure you want to ${actionText} "${userName}"?`)) {
+                return;
+            }
+
+            $.post('/AdminUM/ToggleBlock', { id: id })
+                .done(function (res) {
+                    if (res.success) {
+                        notify(res.message, 'success');
+                        loadUsers(currentPage);
+                    }
+                })
+                .fail(function (xhr) {
+                    const msg = xhr.responseJSON?.message || 'Action failed.';
+                    notify(msg, 'error');
+                });
+        });
+
+        $(function () {
+            loadUsers(1);
+        });
+    </script>
+}

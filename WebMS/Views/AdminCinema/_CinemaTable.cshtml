@@ -11,122 +11,140 @@
 @Html.Hidden("sort", "", new { form = "f" })
 @Html.Hidden("dir", "", new { form = "f" })
 
-<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
-    @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
-    <button>Search</button>
-    <img src="/images/loader.gif" id="loader" style="display: none">
-</form>
 
-<table class="table" id="cinemaTable">
-    <tr>
-        @foreach (var f in fields)
-        {
-            string d = "asc";
-            string c = "";
+<div class="um-panel">
+    <div class="um-panel-top">
+        <h2 class="um-panel-heading">
+            <span class="um-title-icon">🎞️</span> All Cinemas
+        </h2>
 
-            if (f == ViewBag.Sort)
-            {
-                d = ViewBag.Dir switch
+        <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f" class="um-search-group">
+            <div class="um-search-box">
+                <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
+                @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
+            </div>
+            <button class="btn-um-gold">Search</button>
+            <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
+        </form>
+
+    </div>
+
+
+    <div class="table-responsive">
+        <table class="um-table" id="cinemaTable">
+            <tr>
+                @foreach (var f in fields)
                 {
-                    "asc" => "des",
-                    "des" => "",
-                    _ => "asc"
-                };
+                    string d = "asc";
+                    string c = "";
 
-                c = ViewBag.Dir;
-            }
-
-            <th>
-                <a data-ajax="true"
-                   data-ajax-update="#target"
-                   data-ajax-loading="#loader"
-                   href="?search=@ViewBag.Search&sort=@f&dir=@d" class="@c">@f</a>
-            </th>
-        }
-
-        <th>Image</th>
-        <th>Actions</th>
-    </tr>
-
-    @if (!Model.Any())
-    {
-        <tr>
-            <td colspan="11" class="text-center text-muted py-4">
-                No cinema found.
-            </td>
-        </tr>
-    }
-    @foreach (var c in Model)
-    {
-        <tr>
-            <td class="to-popup-cell">
-                @c.DisplayId
-                <span class="popup">@c.Id</span>
-            </td>
-            <td>@c.Name</td>
-            <td>@c.PhoneNumber</td>
-            <td>@c.Email</td>
-            <td>@c.Address</td>
-            <td>@(c.MerchantName ?? defaultMerchant)</td>
-            <td>@c.CreatedAt</td>
-            <td>
-                @if (!string.IsNullOrEmpty(c.CreatedByUser))
-                {
-                    @c.CreatedByUser
-                }
-                else
-                {
-                    <span class="has-tip grey-out" title="The admin account that created this cinema has been deleted.">
-                        [none] <span aria-hidden="true">ⓘ</span>
-                    </span>
-                }
-            </td>
-            <td class="to-popup-cell">
-                @c.HallCount
-
-                <div class="popup">
-                    <ul>
-                        @if (c.HallCount <= 0)
+                    if (f == ViewBag.Sort)
+                    {
+                        d = ViewBag.Dir switch
                         {
-                            <li>[None]</li>
+                            "asc" => "des",
+                            "des" => "",
+                            _ => "asc"
+                        };
+
+                        c = ViewBag.Dir;
+                    }
+
+                    <th class="sortable">
+                        <a data-ajax="true"
+                           data-ajax-update="#target"
+                           data-ajax-loading="#loader"
+                           href="?search=@ViewBag.Search&sort=@f&dir=@d" 
+                           class="@c text-decoration-none d-inline-flex align-items-center justify-content-between w-100">
+                           @f
+                        </a>
+                    </th>
+                }
+
+                <th>IMAGE</th>
+                <th class="text-end" style="width: 110px;">ACTIONS</th>
+            </tr>
+           
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="11" class="text-center py-5 text-muted">
+                        No cinema found. Click <strong>+ Add New Cinema</strong> to create one.
+                    </td>
+                </tr>
+            }
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td class="to-popup-cell">
+                        <span class="fw-semibold">@c.DisplayId</span>
+                        <span class="popup">@c.Id</span>
+                    </td>
+                    <td class="fw-semibold">@c.Name</td>
+                    <td>@c.PhoneNumber</td>
+                    <td>@c.Email</td>
+                    <td>@c.Address</td>
+                    <td>@(c.MerchantName ?? defaultMerchant)</td>
+                    <td>@c.CreatedAt</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(c.CreatedByUser))
+                        {
+                            @c.CreatedByUser
                         }
                         else
                         {
-                            @for (int i = 0; i < c.Halls.Count; i++)
-                            {
-                                <li>@c.Halls[i].Name</li>
-                            }
+                            <span class="has-tip grey-out" title="The admin account that created this cinema has been deleted.">
+                                [none] <span aria-hidden="true">ⓘ</span>
+                            </span>
                         }
-                    </ul>
-                </div>
-            </td>
-            <td>
-                @if (c.MainImage != null)
-                {
-                    <img src="@c.MainImage.FilePath" alt="@c.MainImage.Name"
-                         style="width:80px;height:60px;object-fit:cover;cursor:zoom-in"
-                         data-zoom="@string.Join("|", c.Images.OrderBy(f => f.SortOrder).Select(f => f.FilePath))"
-                         data-start="@c.Images.OrderBy(f => f.SortOrder).ToList().IndexOf(c.MainImage)" />
-                }
-                else
-                {
+                    </td>
+                    <td class="to-popup-cell">
+                        <span class="fnb-category-badge">@c.HallCount</span>
+                        
+                        <div class="popup">
+                            <ul>
+                                @if (c.HallCount <= 0)
+                                {
+                                    <li>[None]</li>
+                                }
+                                else
+                                {
+                                    @for (int i = 0; i < c.Halls.Count; i++)
+                                    {
+                                        <li>@c.Halls[i].Name</li>
+                                    }
+                                }
+                            </ul>
+                        </div>
+                    </td>
+                    <td>
+                        @if (c.MainImage != null)
+                        {
+                            <img src="@c.MainImage.FilePath" alt="@c.MainImage.Name" class="cinema-thumb"
+                                 data-zoom="@string.Join("|", c.Images.OrderBy(f => f.SortOrder).Select(f => f.FilePath))"
+                                 data-start="@c.Images.OrderBy(f => f.SortOrder).ToList().IndexOf(c.MainImage)" />
+                        }
+                        else
+                        {
 
-                    <span>No Image</span>
-                }
-            </td>
-            <td>
-                <button type="button" data-popup="@Url.GetPopupUrl("AdminCinema", "Edit", c.Id)"
-                        data-popup-target="#cinemaModal" class="btn btn-primary" id="btnEditCinema">
-                    Edit
-                </button>
-                <button type="button" data-popup="@Url.GetPopupUrl("AdminCinema", "Delete", c.Id)"
-                        data-popup-target="#cinemaModal" class="btn btn-secondary" id="btnDeleteCinema">
-                    Delete
-                </button>
-            </td>
-        </tr>
-    }
-</table>
+                            <span class="text-muted small">No Image</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button type="button" data-popup="@Url.GetPopupUrl("AdminCinema", "Edit", c.Id)"
+                                data-popup-target="#cinemaModal" class="um-action-btn btn-edit-fnb" id="btnEditCinema" title="Edit">
+                            <i class="fa-regular fa-pen-to-square"></i>
+                        </button>
+                        <button type="button" data-popup="@Url.GetPopupUrl("AdminCinema", "Delete", c.Id)"
+                                data-popup-target="#cinemaModal" class="um-action-btn btn-ban btn-delete-fnb" id="btnDeleteCinema" title="Delete">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </table>
+    </div>
+</div>
 
 @{
     var options = PagedListRenderOptions.ClassicPlusFirstAndLast;

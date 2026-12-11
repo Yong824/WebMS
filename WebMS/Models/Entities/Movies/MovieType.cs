@@ -19,7 +19,7 @@ public class MovieType
     [MaxLength(1000)]
     public string? Description { get; set; }
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public List<Movie> Movies { get; set; } = [];
 

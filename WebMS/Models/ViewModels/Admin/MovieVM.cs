@@ -59,9 +59,17 @@ public class MovieFormVM
     [StringLength(255)]
     public string Director { get; set; }
 
+    // TODO: 
+    //[DataType(DataType.Date)]
+    //[DisplayName("Release Date")]
+    //public DateTime ReleaseAt { get; set; } = DateTime.Now.Date;
+
+    [DisplayName("Duration (minutes)")]
     [Range(0, int.MaxValue, ErrorMessage = "Invalid {0}.")]
     public int Duration { get; set; }
 
+    [MaxLength(500)]
+    [DisplayName("Trailer URL (optional)")]
     [Url(ErrorMessage = "Please enter a valid video URL.")]
     public string? TrailerPath { get; set; }
 

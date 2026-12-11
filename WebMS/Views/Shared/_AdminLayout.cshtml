@@ -2,6 +2,13 @@
 @{
     var theme = Context.Request.Cookies["theme"];
     if (theme != "dark" && theme != "light") theme = "light";
+
+    var adminName = User.Identity?.Name ?? "Admin";
+    var adminAvatar = User.FindFirst("Avatar")?.Value ?? "";
+    var avatarLetter = string.IsNullOrWhiteSpace(adminName) ? "A" : adminName.Substring(0, 1).ToUpper();
+    var avatarUrl = !string.IsNullOrWhiteSpace(adminAvatar)
+        ? "/" + adminAvatar.TrimStart('/') + "?v=" + Uri.EscapeDataString(adminAvatar)
+        : "";
 }
 
 <!DOCTYPE html>
@@ -19,6 +26,7 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
     
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <link rel="stylesheet" href="/css/admin-app.css" asp-append-version="true">
     @RenderSection("head", false)
 </head>
@@ -44,13 +52,22 @@
 
                 <div class="dropdown">
                     <button class="user-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="avatar">A</span>           @* TODO *@
-                        <span class="user-name">Admin</span>    @* TODO *@
+                        <span class="avatar">
+                            @if (!string.IsNullOrWhiteSpace(avatarUrl))
+                            {
+                                <img src="@avatarUrl" alt="@adminName" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />
+                            }
+                            else
+                            {
+                                @avatarLetter
+                            }
+                        </span>
+                        <span class="user-name">@adminName</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="#">Profile</a></li>  @*TODO*@
+                        <li><a class="dropdown-item" href="/Admin/Profile">Admin Profile</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="#">Logout</a></li>   @*TODO*@
+                        <li><a class="dropdown-item" href="/Account/Logout">Logout</a></li>
                     </ul>
                 </div>
             </div>
@@ -60,7 +77,7 @@
         <div class="admin-body">
 
             <aside class="sidebar" id="sidebar">
-                <nav class="sidebar-nav">
+                <nav class="sidebar-nav  d-flex flex-column h-100">
                     <ul class="nav flex-column">
                         <li class="nav-item">
                             <a class="nav-link" href="/Admin">📊 Dashboard</a>
@@ -74,13 +91,18 @@
 
                         <li class="nav-item">
                             <a class="nav-link has-sub" data-bs-toggle="collapse" href="#movieSub"
-                                role="button" aria-expanded="false" aria-controls="movieSub">
+                               role="button" aria-expanded="false" aria-controls="movieSub">
                                 🎞️ Movie <span class="caret">▾</span>
                             </a>
                             <ul class="nav flex-column collapse submenu" id="movieSub">
                                 <li><a class="nav-link" href="/AdminMovie/MovieTypes">Movie Type</a></li>
                                 <li><a class="nav-link" href="/AdminMovie">Movie List</a></li>
+                                <li></li>
                             </ul>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/AdminBanner">🗓️ Banner</a>
                         </li>
 
                         <li class="nav-item">
@@ -90,7 +112,23 @@
                         <li class="nav-item">
                             <a class="nav-link" href="/AdminSeatLayout">Seat Template</a>
                         </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/AdminFnb">🍿 F&amp;B</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/AdminVoucher">🎟️ Vouchers</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/AdminUM">👤 User Management</a>
+                        </li>
                     </ul>
+
+                    <div class="sidebar-bottom mt-auto pt-3">
+                        <a class="nav-link" href="/">🏠 Customer Home</a>
+                    </div>
                 </nav>
             </aside>
 
@@ -99,6 +137,8 @@
             </main>
         </div>
     </div>
+
+    @RenderSection("Modals", false)
 
     @* TODO: Footer *@
 

@@ -18,7 +18,7 @@ public class CreateMovieVM
 
     [DataType(DataType.Date)]
     [DisplayName("Release Date")]
-    public DateTime ReleaseAt { get; set; } = DateTime.UtcNow.Date;
+    public DateTime ReleaseAt { get; set; } = DateTime.Now.Date;
 
     [Range(1, 500)]
     [DisplayName("Duration (minutes)")]

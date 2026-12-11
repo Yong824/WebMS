@@ -151,6 +151,10 @@ main {
     }
 }
 
+.field-validation-error, .validation-summary-errors {
+    color: #ff8787;
+}
+
 /* Form ----------------------------------------------------------------------- */
 label > * {
     vertical-align: text-top;
@@ -207,9 +211,10 @@ label > * {
     text-align: center;
 }
 
+/* Header, Footer & Navigation ------------------------------------------------ */
 .bello-header-footer {
     background: linear-gradient(to right, #0A1526, #030610) !important;
-    border-bottom: 0px solid transparent !important;
+    border-bottom: 0 solid transparent !important;
     box-shadow: none !important;
 }
 
@@ -218,6 +223,47 @@ label > * {
     border-top: none !important;
 }
 
+.nav-link-custom {
+    background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    font-weight: 700 !important;
+    position: relative;
+    padding-bottom: 5px;
+    transition: all 0.3s ease;
+}
+
+    .nav-link-custom i {
+        background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        margin-right: 5px;
+        transition: all 0.3s ease;
+    }
+
+    .nav-link-custom::after {
+        content: '';
+        position: absolute;
+        width: 0;
+        height: 2px;
+        bottom: 0;
+        left: 50%;
+        background-color: #ffffff;
+        transition: all 0.3s ease-in-out;
+        transform: translateX(-50%);
+    }
+
+    .nav-link-custom:hover, .nav-link-custom:hover i {
+        background: #ffffff !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+    }
+
+        .nav-link-custom:hover::after {
+            width: 100%;
+        }
+
+/* Home Hero & Section Controls ----------------------------------------------- */
 .btn-buy-now {
     background: linear-gradient(135deg, #D4AF37, #FFDF73, #D4AF37) !important;
     color: #000000 !important;
@@ -267,46 +313,6 @@ label > * {
             color: #000000;
         }
 
-.nav-link-custom {
-    background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37) !important;
-    -webkit-background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    font-weight: 700 !important;
-    position: relative;
-    padding-bottom: 5px;
-    transition: all 0.3s ease;
-}
-
-    .nav-link-custom i {
-        background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37) !important;
-        -webkit-background-clip: text !important;
-        -webkit-text-fill-color: transparent !important;
-        margin-right: 5px;
-        transition: all 0.3s ease;
-    }
-
-    .nav-link-custom::after {
-        content: '';
-        position: absolute;
-        width: 0;
-        height: 2px;
-        bottom: 0;
-        left: 50%;
-        background-color: #ffffff;
-        transition: all 0.3s ease-in-out;
-        transform: translateX(-50%);
-    }
-
-    .nav-link-custom:hover, .nav-link-custom:hover i {
-        background: #ffffff !important;
-        -webkit-background-clip: text !important;
-        -webkit-text-fill-color: transparent !important;
-    }
-
-        .nav-link-custom:hover::after {
-            width: 100%;
-        }
-
 .section-title {
     background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37) !important;
     -webkit-background-clip: text !important;
@@ -327,55 +333,7 @@ label > * {
         color: #FFDF73;
     }
 
-.movie-card {
-    background-color: #0d1b2a;
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid rgba(212, 175, 55, 0.1);
-    transition: all 0.3s ease;
-}
-
-    .movie-card:hover {
-        transform: translateY(-10px);
-        border-color: rgba(212, 175, 55, 0.5);
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
-    }
-
-.movie-poster-wrapper {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 2/3;
-}
-
-    .movie-poster-wrapper img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform 0.5s ease;
-    }
-
-.movie-card:hover .movie-poster-wrapper img {
-    transform: scale(1.1);
-}
-
-.movie-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.7);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.movie-card:hover .movie-overlay {
-    opacity: 1;
-}
-
+/* Home Signature Combos Cards ------------------------------------------------ */
 .fnb-card {
     background-color: #0d1b2a;
     border-radius: 12px;
@@ -392,7 +350,23 @@ label > * {
     width: 120px;
     height: 120px;
     object-fit: cover;
-    border-radius: 8px;
+    background-color: #ffffff;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+.fnb-img-placeholder {
+    width: 120px;
+    height: 120px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    background: radial-gradient(circle at center, #1b365d 0%, #091322 100%);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    color: #FFDF73;
+    font-size: 2.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .fnb-add-btn {
@@ -408,3 +382,2248 @@ label > * {
         background-color: #D4AF37;
         color: #000000;
     }
+
+/* Login & Register Page ------------------------------------------------------ */
+body.auth-body,
+body.auth-body * {
+    box-sizing: border-box;
+}
+
+body.auth-body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh !important;
+    overflow-y: scroll;
+    background-color: #1A365D !important;
+    background-image: linear-gradient(135deg, #1A365D, #0A1526) !important;
+    background-attachment: fixed !important;
+    font-family: 'Roboto', sans-serif;
+    display: flex;
+    flex-direction: column;
+    color: #ffffff !important;
+}
+
+.auth-header {
+    position: relative;
+    width: 100%;
+}
+
+.auth-header-title {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 1.95rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.auth-main {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+}
+
+.auth-wrapper {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4rem;
+}
+
+.auth-brand {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+    .auth-brand img {
+        width: 100%;
+        max-width: 360px;
+        height: auto;
+        filter: drop-shadow(0 8px 28px rgba(212, 175, 55, 0.3));
+    }
+
+.auth-card {
+    width: 100%;
+    max-width: 540px;
+    background: rgba(13, 27, 42, 0.92);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 26px;
+    padding: 3rem 3.25rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+.auth-title {
+    text-align: center;
+    background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 2.45rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-top: 0;
+    margin-bottom: 1.75rem;
+}
+
+.auth-card .form-group {
+    margin-bottom: 1.25rem;
+}
+
+.auth-card .form-label {
+    display: block;
+    color: #FFDF73;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.auth-card .form-input {
+    width: 100%;
+    background-color: #eef4ff;
+    color: #0A1526;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 0.85rem 1.1rem;
+    font-size: 1.05rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+    .auth-card .form-input:focus {
+        border-color: #D4AF37;
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+    }
+
+.auth-card .btn-submit {
+    width: 100%;
+    margin-top: 0.85rem;
+    padding: 0.92rem;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #D4AF37);
+    color: #000000;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.45);
+    transition: all 0.25s ease;
+}
+
+    .auth-card .btn-submit:hover {
+        background: linear-gradient(135deg, #FFDF73, #FFF5B8, #FFDF73);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(212, 175, 55, 0.35);
+    }
+
+    .auth-card .btn-submit:active {
+        transform: scale(0.99);
+    }
+
+.btn-submit:disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.auth-alert {
+    padding: 0.8rem 1.05rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    margin-bottom: 1.25rem;
+    font-weight: 600;
+}
+
+.auth-alert-error {
+    background-color: rgba(220, 53, 69, 0.2);
+    border: 1px solid #ff6b6b;
+    color: #ff8787;
+}
+
+.auth-alert-success {
+    background-color: rgba(25, 135, 84, 0.25);
+    border: 1px solid #51cf66;
+    color: #8ce99a;
+}
+
+.auth-card .field-error {
+    display: block;
+    color: #ff8787;
+    font-size: 0.88rem;
+    margin-top: 0.35rem;
+}
+
+.auth-links {
+    margin-top: 1.4rem;
+    text-align: center;
+    font-size: 1rem;
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.auth-link {
+    color: #FFDF73;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.auth-link-underline {
+    color: #FFDF73;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+    .auth-link:hover,
+    .auth-link-underline:hover {
+        color: #ffffff;
+    }
+
+@media (max-width: 768px) {
+    .auth-header-title {
+        font-size: 1.5rem;
+    }
+
+    .auth-wrapper {
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    .auth-brand img {
+        max-width: 220px;
+    }
+
+    .auth-card {
+        padding: 2.25rem 1.75rem;
+    }
+}
+
+.auth-card .form-input--locked {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    cursor: not-allowed;
+}
+
+    .auth-card .form-input--locked:focus {
+        border-color: rgba(212, 175, 55, 0.45);
+        box-shadow: none;
+    }
+
+.btn-back-step {
+    background: rgba(212, 175, 55, 0.12);
+    color: #FFDF73;
+    border: 1.5px solid #D4AF37;
+    border-radius: 12px;
+    padding: 0.5rem 1.6rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .btn-back-step:hover {
+        background: rgba(212, 175, 55, 0.28);
+        color: #ffffff;
+    }
+
+/* Customer User Dropdown --------------------------------------------------- */
+.bello-user-dropdown {
+    position: relative;
+}
+
+@media (min-width: 992px) {
+    .bello-user-dropdown:hover > .bello-dropdown-menu {
+        display: block;
+        right: 0;
+        left: auto;
+    }
+}
+
+.bello-dropdown-menu {
+    min-width: 225px;
+    margin-top: 6px !important;
+    padding: 8px 0;
+    background-color: #0d1b2a !important;
+    border: 1px solid rgba(212, 175, 55, 0.35) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+.bello-dropdown-item {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px !important;
+    color: #f8fafc !important;
+    font-weight: 600 !important;
+    font-size: 0.96rem;
+    transition: all 0.2s ease;
+}
+
+    .bello-dropdown-item i {
+        width: 18px;
+        text-align: center;
+        color: #FFDF73;
+        transition: color 0.2s ease;
+    }
+
+    .bello-dropdown-item:hover,
+    .bello-dropdown-item:focus {
+        background: linear-gradient(135deg, #D4AF37, #FFDF73, #D4AF37) !important;
+        color: #0A1526 !important;
+    }
+
+        .bello-dropdown-item:hover i,
+        .bello-dropdown-item:focus i {
+            color: #0A1526 !important;
+        }
+
+.bello-dropdown-divider {
+    margin: 6px 0 !important;
+    border-top: 1px solid rgba(212, 175, 55, 0.25) !important;
+    opacity: 1 !important;
+}
+
+.bello-user-caret {
+    margin-left: 6px;
+    margin-right: 0 !important;
+    font-size: 0.85rem;
+    transition: transform 0.2s ease;
+}
+
+.bello-user-dropdown:hover .bello-user-caret,
+.nav-link-custom[aria-expanded="true"] .bello-user-caret {
+    transform: rotate(180deg);
+}
+
+/* Customer Movie, Cinema & FnB Hero Banner --------------------------------- */
+.bello-movie-hero,
+.bello-cinema-hero,
+.bello-fnb-hero {
+    width: 100%;
+    min-height: 186px;
+    margin: 0;
+    padding: 2.5rem 0;
+    display: flex;
+    align-items: center;
+    background: repeating-linear-gradient( -45deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 2px, transparent 2px, transparent 10px ), linear-gradient(120deg, #050b14 0%, #0e2240 50%, #071326 100%);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.bello-movie-eyebrow,
+.bello-cinema-eyebrow,
+.bello-fnb-eyebrow {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #FFDF73;
+    text-transform: uppercase;
+}
+
+.bello-movie-hero h1,
+.bello-cinema-hero h1 {
+    display: inline-block;
+}
+
+.btn-cinema-hero {
+    background: rgba(5, 11, 20, 0.65);
+    color: #f8fafc;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 10px;
+    padding: 0.6rem 1.15rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.22s ease;
+}
+
+    .btn-cinema-hero i {
+        color: #FFDF73;
+        transition: color 0.22s ease;
+    }
+
+    .btn-cinema-hero:hover {
+        background: linear-gradient(135deg, #D4AF37, #FFDF73, #D4AF37);
+        color: #050b14;
+        border-color: transparent;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(212, 175, 55, 0.28);
+    }
+
+        .btn-cinema-hero:hover i {
+            color: #050b14;
+        }
+
+/* Customer Movies & FnB Page Wrapper --------------------------------------- */
+.bello-movies-page,
+.bello-fnb-page {
+    background: transparent;
+    margin-top: -1.75rem;
+}
+
+.bello-movie-card {
+    background: linear-gradient(180deg, #10233f 0%, #0b192e 100%);
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 14px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+    .bello-movie-card:hover {
+        transform: translateY(-5px);
+        border-color: #D4AF37;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4), 0 0 14px rgba(212, 175, 55, 0.18);
+    }
+
+.bello-poster-box {
+    position: relative;
+    width: 100%;
+    height: 430px;
+    background-color: #060e1a;
+    overflow: hidden;
+}
+
+    .bello-poster-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+.bello-movie-card:hover .bello-poster-box img {
+    transform: scale(1.04);
+}
+
+.bello-poster-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #D4AF37;
+    background: radial-gradient(circle at center, #163056 0%, #081220 100%);
+}
+
+.bello-rating-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(10, 21, 38, 0.88);
+    color: #FFDF73;
+    border: 1px solid #D4AF37;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 3px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    backdrop-filter: blur(4px);
+}
+
+.bello-card-body {
+    padding: 1rem 1.15rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.bello-movie-title {
+    color: #ffffff;
+    font-size: 1.08rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+}
+
+.bello-movie-meta {
+    color: #cbd5e1;
+    font-size: 0.82rem;
+    margin-bottom: 0.65rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+    .bello-movie-meta i {
+        color: #D4AF37;
+    }
+
+.bello-movie-desc {
+    color: #94a3b8;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.5em;
+    margin-bottom: 0.9rem;
+}
+
+.bello-card-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+.bello-director {
+    color: #cbd5e1;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+    .bello-director i {
+        color: #D4AF37;
+        margin-right: 0.35rem;
+    }
+
+.btn-bello-book {
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #B8860B);
+    color: #0A1526 !important;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 0.38rem 1.05rem;
+    border-radius: 999px;
+    border: none;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(212, 175, 55, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+    .btn-bello-book:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 14px rgba(212, 175, 55, 0.45);
+        filter: brightness(1.06);
+    }
+
+/* Gold & Navy Pagination ----------------------------------------------------- */
+.bello-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 2.25rem;
+    flex-wrap: wrap;
+}
+
+.bello-page-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 0.75rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #10233f;
+    color: #e2e8f0;
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+    .bello-page-btn:hover:not(.disabled):not(.active) {
+        border-color: #D4AF37;
+        color: #FFDF73;
+        background-color: #163056;
+    }
+
+    .bello-page-btn.active {
+        background: linear-gradient(135deg, #D4AF37, #FFDF73, #B8860B);
+        color: #0A1526;
+        border-color: #FFDF73;
+        font-weight: 800;
+    }
+
+    .bello-page-btn.disabled {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+
+/* Customer Movie Details & Showtimes Page ---------------------------------- */
+.bello-movie-details-page {
+    margin-top: -2rem;
+    padding: 0 0 4rem;
+}
+
+.bello-back-link {
+    display: inline-flex;
+    align-items: center;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+    .bello-back-link:hover {
+        color: #FFDF73;
+    }
+
+.bello-details-hero {
+    background: linear-gradient(135deg, rgba(13, 27, 42, 0.92) 0%, rgba(8, 18, 34, 0.96) 100%);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 18px;
+    padding: 2rem;
+    margin-bottom: 2.5rem;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+.bello-details-poster {
+    width: 100%;
+    max-width: 260px;
+    aspect-ratio: 2 / 3;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+    background-color: #060e1a;
+}
+
+    .bello-details-poster img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.bello-details-title {
+    color: #ffffff;
+    font-size: 2.15rem;
+    font-weight: 800;
+    margin-bottom: 0.85rem;
+    line-height: 1.2;
+}
+
+.bello-details-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-bottom: 1.15rem;
+}
+
+.bello-badge-gold {
+    background: linear-gradient(135deg, #D4AF37, #FFDF73);
+    color: #0A1526;
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: 999px;
+}
+
+.bello-badge-dark {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #FFDF73;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 6px;
+}
+
+.bello-details-duration {
+    color: #cbd5e1;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+    .bello-details-duration i {
+        color: #D4AF37;
+    }
+
+.bello-details-synopsis {
+    color: #cbd5e1;
+    font-size: 0.96rem;
+    line-height: 1.65;
+    margin-bottom: 1.25rem;
+    max-width: 780px;
+}
+
+.bello-details-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.92rem;
+    color: #e2e8f0;
+}
+
+    .bello-details-meta-list i {
+        color: #D4AF37;
+        width: 20px;
+        margin-right: 0.35rem;
+    }
+
+    .bello-details-meta-list strong {
+        color: #ffffff;
+        margin-right: 0.35rem;
+    }
+
+.bello-details-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+}
+
+.btn-bello-primary-action {
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #B8860B);
+    color: #0A1526;
+    font-weight: 800;
+    font-size: 0.95rem;
+    padding: 0.7rem 1.65rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(212, 175, 55, 0.3);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+    .btn-bello-primary-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 22px rgba(212, 175, 55, 0.48);
+        filter: brightness(1.06);
+    }
+
+.btn-bello-outline-action {
+    background-color: rgba(5, 11, 20, 0.75);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 0.68rem 1.5rem;
+    border-radius: 999px;
+    border: 1.5px solid rgba(212, 175, 55, 0.55);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .btn-bello-outline-action i {
+        color: #FFDF73;
+    }
+
+    .btn-bello-outline-action:hover {
+        border-color: #FFDF73;
+        background-color: rgba(212, 175, 55, 0.15);
+    }
+
+/* Select Date Strip ---------------------------------------------------------- */
+.bello-showtime-section {
+    margin-bottom: 2.25rem;
+}
+
+.bello-section-heading {
+    color: #ffffff;
+    font-size: 1.3rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.15rem;
+}
+
+    .bello-section-heading i {
+        color: #FFDF73;
+    }
+
+.bello-date-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.bello-date-card {
+    min-width: 72px;
+    padding: 0.7rem 0.85rem;
+    border-radius: 12px;
+    background-color: #0d1b2a;
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .bello-date-card:hover:not(.active) {
+        border-color: rgba(212, 175, 55, 0.6);
+        background-color: #13273e;
+        color: #ffffff;
+    }
+
+    .bello-date-card.active {
+        background: linear-gradient(135deg, #D4AF37, #FFDF73);
+        border-color: #FFDF73;
+        color: #0A1526;
+        box-shadow: 0 6px 18px rgba(212, 175, 55, 0.35);
+    }
+
+.bello-date-day {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+}
+
+.bello-date-num {
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.bello-date-month {
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Select Cinema & Time Cards ------------------------------------------------- */
+.bello-cinema-box {
+    background-color: #0d1b2a;
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 14px;
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+}
+
+.bello-cinema-header {
+    padding: 1.2rem 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bello-cinema-name {
+    color: #ffffff;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+}
+
+    .bello-cinema-name i {
+        color: #FFDF73;
+    }
+
+.bello-cinema-address {
+    color: #94a3b8;
+    font-size: 0.86rem;
+}
+
+    .bello-cinema-address i {
+        color: #D4AF37;
+    }
+
+.bello-cinema-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.bello-circle-icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: rgba(5, 11, 20, 0.65);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    color: #FFDF73;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .bello-circle-icon-btn:hover,
+    .bello-circle-icon-btn.is-favorited {
+        background: linear-gradient(135deg, #D4AF37, #FFDF73);
+        color: #0A1526;
+        border-color: transparent;
+    }
+
+    .bello-circle-icon-btn.is-collapsed i {
+        transform: rotate(-90deg);
+    }
+
+.bello-cinema-slots {
+    padding: 1.25rem 1.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+}
+
+.bello-time-slot-card {
+    min-width: 145px;
+    padding: 0.85rem 1.15rem;
+    border-radius: 12px;
+    background-color: #081220;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    transition: all 0.2s ease;
+}
+
+    .bello-time-slot-card:hover {
+        transform: translateY(-2px);
+        border-color: #FFDF73;
+        background-color: #13273e;
+        box-shadow: 0 6px 16px rgba(212, 175, 55, 0.2);
+    }
+
+.bello-slot-time {
+    color: #FFDF73;
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+.bello-slot-hall {
+    color: #cbd5e1;
+    font-size: 0.8rem;
+}
+
+.bello-slot-price {
+    color: #34d399;
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+/* Cinema details -------------------------------------------------------------*/
+.cinema-details-page {
+    margin-top: -1.25rem;
+}
+
+.cinema-detail-fav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1.15rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #B8860B);
+    color: #0A1526;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+    .cinema-detail-fav-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(212, 175, 55, 0.48);
+        filter: brightness(1.06);
+    }
+
+    .cinema-detail-fav-btn.is-favorited {
+        background: linear-gradient(135deg, #FFDF73, #FFF5B8, #D4AF37);
+        box-shadow: 0 6px 20px rgba(255, 223, 115, 0.55);
+    }
+
+.cinema-detail-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    font-size: 2.15rem;
+    letter-spacing: 0.5px;
+    margin: 0.5rem 0 0;
+}
+
+    .cinema-detail-heading i {
+        background: linear-gradient(135deg, #B8860B, #FFDF73, #D4AF37);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-size: 1.85rem;
+    }
+
+.cinema-detail-subaddress {
+    color: #cbd5e1;
+    font-size: 0.95rem;
+    margin-top: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+    .cinema-detail-subaddress i {
+        color: #d4af37;
+    }
+
+.cinema-gallery-card {
+    background: #0a1526;
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 14px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.cinema-gallery-media {
+    width: 100%;
+    height: 320px;
+    background: #050b14;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    .cinema-gallery-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+.cinema-gallery-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    color: rgba(255, 223, 115, 0.45);
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+}
+
+    .cinema-gallery-placeholder i {
+        font-size: 2rem;
+        color: rgba(212, 175, 55, 0.4);
+    }
+
+.cinema-gallery-caption {
+    background: #07101f;
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+    color: #e2e8f0;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.7rem 1rem;
+}
+
+.cinema-detail-card {
+    background: #0a1526;
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 14px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.cinema-detail-card-head {
+    background: linear-gradient(90deg, #b88b1e 0%, #d4af37 55%, #f0cf65 100%);
+    color: #07101f;
+    font-weight: 700;
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.cinema-detail-card-body {
+    padding: 1.35rem;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    color: #e2e8f0;
+}
+
+.cinema-detail-label {
+    color: #ffdf73;
+    font-weight: 700;
+    font-size: 0.92rem;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.cinema-hall-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.92rem;
+}
+
+    .cinema-hall-row:last-child {
+        border-bottom: none;
+    }
+
+.cinema-seat-pill {
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #ffdf73;
+    border-radius: 999px;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.cinema-map-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+    .cinema-map-actions .btn-gold-outline,
+    .cinema-map-actions .btn-gold-solid {
+        width: 100%;
+        height: 46px;
+        white-space: nowrap;
+    }
+
+.btn-gold-solid {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.72rem 1rem;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #c69724 0%, #e5be4b 100%);
+    color: #07101f;
+    font-weight: 700;
+    text-decoration: none;
+    border: none;
+}
+
+    .btn-gold-solid:hover {
+        color: #07101f;
+        filter: brightness(1.06);
+    }
+
+.btn-gold-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.68rem 1rem;
+    border-radius: 10px;
+    background: transparent;
+    color: #ffdf73;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+}
+
+    .btn-gold-outline:hover {
+        background: rgba(212, 175, 55, 0.14);
+        color: #ffdf73;
+    }
+
+.cinema-map-frame-wrap {
+    flex: 1 1 auto;
+    min-height: 360px;
+    background: #050b14;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+    .cinema-map-frame-wrap iframe {
+        width: 100%;
+        height: 100%;
+        min-height: 360px;
+        border: 0;
+        display: block;
+    }
+
+.is-hidden {
+    display: none !important;
+}
+
+.cinema-detail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #ffdf73 !important;
+    text-decoration: none !important;
+    font-size: 0.92rem;
+    font-weight: 600;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+    .cinema-detail-back:hover {
+        color: #ffffff !important;
+    }
+
+/* Customer Food & Beverages Page ------------------------------------------- */
+.bello-fnb-note {
+    background: rgba(5, 11, 20, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    padding: 1.15rem 1.35rem;
+    color: #cbd5e1;
+}
+
+.bello-fnb-note-title {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 0.35rem;
+}
+
+.bello-fnb-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+.bello-fnb-pills {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    background: rgba(5, 11, 20, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 50px;
+    padding: 0.35rem;
+    backdrop-filter: blur(8px);
+}
+
+.bello-pill-btn {
+    background: transparent;
+    color: #94a3b8;
+    border: none;
+    border-radius: 50px;
+    padding: 0.45rem 1.05rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: all 0.22s ease;
+}
+
+    .bello-pill-btn:hover {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .bello-pill-btn.active {
+        background: linear-gradient(135deg, #FFDF73 0%, #D4AF37 100%);
+        color: #050b14;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.28);
+    }
+
+.bello-pill-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.1rem 0.48rem;
+    border-radius: 50px;
+    background: rgba(148, 163, 184, 0.16);
+    color: #cbd5e1;
+    transition: all 0.22s ease;
+}
+
+.bello-pill-btn.active .bello-pill-count {
+    background: #091526;
+    color: #FFDF73;
+}
+
+.bello-fnb-search {
+    display: flex;
+    align-items: center;
+    background: rgba(5, 11, 20, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 50px;
+    padding: 0.55rem 1.2rem;
+    min-width: 280px;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+    .bello-fnb-search:focus-within {
+        background: rgba(5, 11, 20, 0.9);
+        border-color: rgba(212, 175, 55, 0.55);
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+    }
+
+    .bello-fnb-search i {
+        color: #94a3b8;
+        margin-right: 0.6rem;
+        font-size: 0.9rem;
+        transition: color 0.25s ease;
+    }
+
+    .bello-fnb-search:focus-within i {
+        color: #FFDF73;
+    }
+
+    .bello-fnb-search input {
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #ffffff;
+        font-size: 0.9rem;
+        width: 100%;
+    }
+
+        .bello-fnb-search input::placeholder {
+            color: #64748b;
+        }
+
+.bello-fnb-sec-head {
+    border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.bello-fnb-cat-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #D4AF37, #FFDF73);
+    color: #0A1526;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+}
+
+.bello-fnb-count-badge {
+    background: rgba(212, 175, 55, 0.14);
+    color: #FFDF73;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 50px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.bello-fnb-item-card {
+    background-color: #0d1b2a;
+    border: 1px solid rgba(212, 175, 55, 0.18);
+    border-radius: 14px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+    .bello-fnb-item-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(212, 175, 55, 0.55);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+    }
+
+    .bello-fnb-item-card.is-sold-out {
+        opacity: 0.65;
+    }
+
+.bello-fnb-img-wrap {
+    position: relative;
+    height: 265px;
+    background: radial-gradient(circle at center, #1b365d 0%, #091322 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    .bello-fnb-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+.bello-fnb-item-card:hover .bello-fnb-img-wrap img {
+    transform: scale(1.06);
+}
+
+.bello-fnb-img-fallback {
+    font-size: 3.2rem;
+    color: rgba(255, 223, 115, 0.45);
+}
+
+.bello-stock-tag {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 0.22rem 0.65rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+    .bello-stock-tag.tag-limited {
+        background: rgba(245, 158, 11, 0.92);
+        color: #0A1526;
+    }
+
+    .bello-stock-tag.tag-soldout {
+        background: rgba(220, 38, 38, 0.92);
+        color: #ffffff;
+    }
+
+.bello-fnb-body {
+    padding: 1.15rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.bello-fnb-name {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.08rem;
+    margin-bottom: 0.4rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bello-fnb-desc {
+    color: #94a3b8;
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin-bottom: 1.15rem;
+    min-height: 4.44em;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bello-fnb-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(212, 175, 55, 0.15);
+}
+
+.bello-fnb-price {
+    color: #FFDF73;
+    font-weight: 800;
+    font-size: 1.12rem;
+}
+
+.bello-fnb-cat-tag {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 0.18rem 0.55rem;
+}
+
+.bello-fnb-empty {
+    background: rgba(13, 27, 42, 0.8);
+    border: 1px dashed rgba(212, 175, 55, 0.35);
+    border-radius: 16px;
+}
+
+/* Customer Cinemas Page ---------------------------------------------------- */
+.btn-cinema-hero.active {
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #D4AF37);
+    color: #050b14;
+    border-color: transparent;
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);
+}
+
+    .btn-cinema-hero.active i {
+        color: #050b14;
+    }
+
+.bello-cinemas-page {
+    background: transparent;
+    margin-top: -1.25rem;
+}
+
+.bello-cinema-card {
+    background: linear-gradient(180deg, #10233f 0%, #0b192e 100%);
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 16px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+    .bello-cinema-card:hover {
+        transform: translateY(-6px);
+        border-color: #D4AF37;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 16px rgba(212, 175, 55, 0.18);
+    }
+
+.bello-cinema-img-wrap {
+    position: relative;
+    width: 100%;
+    height: 225px;
+    background: radial-gradient(circle at center, #1b365d 0%, #081220 100%);
+    overflow: hidden;
+}
+
+    .bello-cinema-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.45s ease;
+    }
+
+.bello-cinema-card:hover .bello-cinema-img-wrap img {
+    transform: scale(1.06);
+}
+
+.bello-cinema-img-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    color: rgba(255, 223, 115, 0.7);
+}
+
+    .bello-cinema-img-fallback i {
+        font-size: 2.6rem;
+    }
+
+    .bello-cinema-img-fallback span {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+    }
+
+.bello-cinema-hover-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 11, 20, 0.52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.bello-cinema-img-wrap:hover .bello-cinema-hover-overlay {
+    opacity: 1;
+}
+
+.btn-bello-img-details {
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #B8860B);
+    color: #0A1526;
+    font-weight: 800;
+    font-size: 0.88rem;
+    padding: 0.55rem 1.35rem;
+    border-radius: 999px;
+    border: none;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+    .btn-bello-img-details:hover {
+        transform: scale(1.04);
+        filter: brightness(1.06);
+    }
+
+.bello-cinema-fav-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(10, 21, 38, 0.78);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    color: #FFDF73;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: all 0.2s ease;
+}
+
+    .bello-cinema-fav-btn:hover {
+        border-color: #FFDF73;
+        transform: scale(1.08);
+    }
+
+    .bello-cinema-fav-btn.is-favorited {
+        background: linear-gradient(135deg, #D4AF37, #FFDF73);
+        color: #0A1526;
+        border-color: transparent;
+        box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
+    }
+
+.bello-login-modal {
+    background-color: #0a1526;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 14px;
+    color: #f8fafc;
+}
+
+.bello-login-modal-header {
+    background: linear-gradient(90deg, #b88b1e 0%, #d4af37 55%, #f0cf65 100%);
+    color: #07101f;
+    border-bottom: none;
+    border-top-left-radius: 13px;
+    border-top-right-radius: 13px;
+}
+
+.bello-login-modal-icon {
+    color: #ffdf73;
+}
+
+.bello-login-modal-footer {
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.bello-cinema-card-body {
+    padding: 1.3rem 1.35rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.bello-cinema-card-title {
+    color: #ffffff;
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin-bottom: 0.85rem;
+}
+
+.bello-cinema-info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+    margin-bottom: 0.95rem;
+}
+
+.bello-cinema-info-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    color: #e2e8f0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+    .bello-cinema-info-row i {
+        color: #FFDF73;
+        width: 16px;
+        text-align: center;
+        margin-top: 3px;
+        flex-shrink: 0;
+    }
+
+.bello-cinema-card-desc {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    line-height: 1.52;
+    margin-bottom: 1.25rem;
+    min-height: 3.8em;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bello-cinema-card-actions {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.btn-bello-cinema-details {
+    background: transparent;
+    color: #FFDF73;
+    border: 1.5px solid rgba(212, 175, 55, 0.55);
+    border-radius: 999px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .btn-bello-cinema-details:hover {
+        background: rgba(212, 175, 55, 0.16);
+        border-color: #FFDF73;
+        color: #ffffff;
+    }
+
+.btn-bello-cinema-book {
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #B8860B);
+    color: #0A1526 !important;
+    border: none;
+    border-radius: 999px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.86rem;
+    font-weight: 800;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.28);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+    .btn-bello-cinema-book:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(212, 175, 55, 0.45);
+        filter: brightness(1.06);
+    }
+
+.bello-map-list-item {
+    width: 100%;
+    text-align: left;
+    background: rgba(13, 27, 42, 0.7);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.65rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .bello-map-list-item:hover,
+    .bello-map-list-item.active {
+        background: rgba(212, 175, 55, 0.16);
+        border-color: #FFDF73;
+    }
+
+/* Customer Profile Page ------------------------------------------------- */
+.bello-user-profile-page {
+    color: #ffffff;
+}
+
+.bello-up-card {
+    background: #091322;
+    border: 1px solid rgba(212, 175, 55, 0.24);
+    border-radius: 14px;
+    padding: 1.4rem;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.bello-up-avatar-wrap {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    padding: 3px;
+    background: linear-gradient(135deg, #b8860b, #ffdf73, #d4af37);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bello-up-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.bello-up-avatar-fallback {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a365d, #050c16);
+    color: #ffdf73;
+    font-size: 2.3rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bello-up-name {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.bello-up-email {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.bello-up-role-badge {
+    display: inline-block;
+    padding: 0.22rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+.bello-up-btn-gold {
+    background: linear-gradient(135deg, #d4af37, #ffdf73, #b8860b);
+    color: #07101f !important;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    padding: 0.62rem 1rem;
+    transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+    .bello-up-btn-gold:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+    }
+
+.bello-up-btn-dark {
+    background: #11223a;
+    color: #ffffff !important;
+    font-weight: 700;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 8px;
+    padding: 0.62rem 1rem;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+    .bello-up-btn-dark:hover {
+        background: #182e4d;
+        border-color: #d4af37;
+    }
+
+.bello-up-btn-danger {
+    background: transparent;
+    color: #f87171 !important;
+    font-weight: 700;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 8px;
+    padding: 0.58rem 1rem;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+    .bello-up-btn-danger:hover {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff !important;
+    }
+
+.bello-up-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+}
+
+.bello-up-stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #ffdf73;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.bello-up-stat-label {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.bello-up-stat-value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.bello-up-stat-link {
+    font-size: 0.8rem;
+    color: #ffdf73;
+    text-decoration: underline;
+}
+
+.bello-up-section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+    .bello-up-section-title i {
+        color: #ffdf73;
+    }
+
+.bello-up-action-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.5rem 1rem;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+    .bello-up-action-tile i {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .bello-up-action-tile.is-primary {
+        background: linear-gradient(135deg, #c69724, #ffdf73, #b8860b);
+        color: #07101f;
+    }
+
+    .bello-up-action-tile.is-secondary {
+        background: #0d1b2f;
+        border: 1px solid rgba(212, 175, 55, 0.5);
+        color: #ffdf73;
+    }
+
+    .bello-up-action-tile:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.05);
+    }
+
+.bello-up-booking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.bello-up-booking-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    background: #060d18;
+    border: 1px solid rgba(212, 175, 55, 0.14);
+}
+
+.bello-up-booking-movie {
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 0.25rem;
+}
+
+.bello-up-booking-meta {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.bello-up-booking-amount {
+    font-weight: 800;
+    color: #ffdf73;
+    font-size: 1rem;
+}
+
+.bello-up-booking-order {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.bello-up-modal {
+    background: #091322;
+    color: #ffffff;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 14px;
+}
+
+.bello-up-modal-header {
+    background: linear-gradient(90deg, #b88b1e 0%, #d4af37 55%, #f0cf65 100%);
+    color: #07101f;
+    border-bottom: none;
+    border-top-left-radius: 13px;
+    border-top-right-radius: 13px;
+}
+
+.bello-up-modal-footer {
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.bello-up-input {
+    background-color: #0e1c30;
+    border-color: rgba(212, 175, 55, 0.3);
+    color: #ffffff;
+}
+
+    .bello-up-input:focus {
+        background-color: #12243d;
+        border-color: #ffdf73;
+        color: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(255, 223, 115, 0.18);
+    }
+
+/* Voucher Shop & My Vouchers ------------------------------------------- */
+.bello-vouchers-page {
+    color: #ffffff;
+}
+
+.bello-vch-title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+    .bello-vch-title i {
+        color: #ffdf73;
+    }
+
+.bello-vch-subtitle {
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.92rem;
+}
+
+.bello-vch-points-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(29, 78, 216, 0.25);
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    color: #93c5fd;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.bello-vch-btn-gold {
+    background: linear-gradient(135deg, #c69724, #ffdf73, #b8860b);
+    color: #07101f !important;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    padding: 0.58rem 1rem;
+    transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+    .bello-vch-btn-gold:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+    }
+
+.bello-vch-btn-outline {
+    background: #0d1c32;
+    color: #ffdf73 !important;
+    font-weight: 700;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 8px;
+    padding: 0.58rem 1rem;
+}
+
+    .bello-vch-btn-outline:hover {
+        background: #142847;
+        border-color: #ffdf73;
+    }
+
+.bello-vch-btn-disabled {
+    background: #162438;
+    color: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 0.58rem 1rem;
+    font-weight: 700;
+}
+
+.bello-vch-filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+    padding-bottom: 0.65rem;
+}
+
+.bello-vch-filter-link {
+    color: rgba(255, 255, 255, 0.65);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.92rem;
+    padding-bottom: 0.65rem;
+    margin-bottom: -0.7rem;
+    border-bottom: 2px solid transparent;
+}
+
+    .bello-vch-filter-link:hover,
+    .bello-vch-filter-link.is-active {
+        color: #ffffff;
+        border-bottom-color: #ffdf73;
+    }
+
+.bello-vch-card {
+    background: #091322;
+    border: 1px solid rgba(212, 175, 55, 0.24);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.bello-vch-banner {
+    position: relative;
+    background: linear-gradient(135deg, #102442 0%, #1c3d6e 55%, #b88b1e 100%);
+    padding: 1.6rem 1.25rem 1.35rem;
+    text-align: center;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.bello-vch-status-badge {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: #07101f;
+    color: #ffdf73;
+    border: 1px solid rgba(255, 223, 115, 0.45);
+    border-radius: 999px;
+    padding: 0.18rem 0.65rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.bello-vch-discount {
+    font-size: 2.1rem;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.1;
+}
+
+.bello-vch-off-text {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ffdf73;
+    margin-top: 0.2rem;
+}
+
+.bello-vch-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.bello-vch-card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.bello-vch-code-box {
+    background: #ffffff;
+    color: #0a1526;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+}
+
+.bello-vch-code-label {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.bello-vch-code-value {
+    font-family: Consolas, monospace;
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #0a1526;
+}
+
+.bello-vch-copy-btn {
+    background: transparent;
+    border: none;
+    color: #334155;
+    padding: 0.2rem 0.4rem;
+    cursor: pointer;
+}
+
+    .bello-vch-copy-btn:hover {
+        color: #0a1526;
+    }
+
+.bello-vch-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.84rem;
+    color: rgba(255, 255, 255, 0.72);
+    margin-top: auto;
+}
+
+.bello-vch-empty {
+    background: #091322;
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 12px;
+    color: rgba(255, 255, 255, 0.65);
+}

@@ -1,0 +1,73 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+
+namespace WebMS.Models.ViewModels.Admin;
+
+#nullable disable warnings
+
+public class AdminProfilePageVM
+{
+    public Guid Id { get; set; }
+    public string ShortId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string PhoneNumber { get; set; } = "";
+    public DateOnly Birthday { get; set; }
+    public string RoleName { get; set; } = "Admin";
+    public string StatusLabel { get; set; } = "Active";
+    public bool IsActive { get; set; } = true;
+    public string AvatarUrl { get; set; } = "";
+    public string AvatarLetter { get; set; } = "A";
+    public int TotalUsers { get; set; }
+    public int TotalBookings { get; set; }
+    public int TotalMovies { get; set; }
+    public string? OpenModal { get; set; }
+    public AdminProfileEditVM EditForm { get; set; } = new();
+    public AdminChangePasswordVM PasswordForm { get; set; } = new();
+}
+
+public class AdminProfileEditVM
+{
+    [DisplayName("Full Name")]
+    [Required]
+    [StringLength(100)]
+    public string Name { get; set; } = "";
+
+    [DisplayName("Email Address")]
+    [Required]
+    [EmailAddress]
+    [StringLength(255)]
+    public string Email { get; set; } = "";
+
+    [DisplayName("Phone Number")]
+    [StringLength(20)]
+    public string PhoneNumber { get; set; } = "";
+
+    [DisplayName("Birthday")]
+    [DataType(DataType.Date)]
+    public DateOnly Birthday { get; set; } = new DateOnly(2000, 1, 1);
+
+    [DisplayName("Profile Avatar")]
+    public IFormFile? AvatarFile { get; set; }
+}
+
+public class AdminChangePasswordVM
+{
+    [DisplayName("Current Password")]
+    [Required]
+    [DataType(DataType.Password)]
+    public string CurrentPassword { get; set; } = "";
+
+    [DisplayName("New Password")]
+    [Required]
+    [StringLength(100, MinimumLength = 6)]
+    [DataType(DataType.Password)]
+    public string NewPassword { get; set; } = "";
+
+    [DisplayName("Confirm Password")]
+    [Required]
+    [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match.")]
+    [DataType(DataType.Password)]
+    public string ConfirmPassword { get; set; } = "";
+}

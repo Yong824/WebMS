@@ -31,7 +31,7 @@ public class MovieTicket
 
     public MovieTicketStatus Status { get; set; } = MovieTicketStatus.Valid;
 
-    public DateTime IssuedAt { get; set; } = DateTime.UtcNow;
+    public DateTime IssuedAt { get; set; } = DateTime.Now;
 
     public DateTime? UsedAt { get; set; }                   // when QR was scanned
 

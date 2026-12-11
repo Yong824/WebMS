@@ -136,6 +136,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
                 PhoneNumber = vm.PhoneNumber,
                 Email = vm.Email,
                 Address = vm.Address,
+                GoogleMapsUrl = vm.GoogleMapsUrl,
                 CreatedAt = DateTime.Now
                 // TODO: created by
             });
@@ -221,6 +222,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
             PhoneNumber = cinema.PhoneNumber,
             Email = cinema.Email,
             Address = cinema.Address,
+            GoogleMapsUrl = cinema.GoogleMapsUrl,
             ExistingImages = cinema.Images
                 .OrderBy(i => i.SortOrder)
                 .Select(i => new CinemaImageVM
@@ -298,6 +300,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
             cinema.PhoneNumber = vm.PhoneNumber;
             cinema.Email = vm.Email;
             cinema.Address = vm.Address;
+            cinema.GoogleMapsUrl = vm.GoogleMapsUrl;
 
             // Remove Cinema Image
             db.CinemaImages.RemoveRange(removed);
@@ -438,37 +441,5 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
             page = vm.TbParameter?.Page
         });
     }
-
-
-    // TODO: move to helper
-    //private string ValidateMail(string email)
-    //{
-    //    email = email.Trim();
-
-    //    if (string.IsNullOrWhiteSpace(email) || email.Length > 255)
-    //        return "";
-
-    //    try
-    //    {
-    //        var address = new MailAddress(email);
-    //        if (address.Address.Equals(email, StringComparison.OrdinalIgnoreCase))
-    //            return email;
-    //        else
-    //            return "";
-    //    }
-    //    catch (FormatException)
-    //    {
-    //        return "";
-    //    }
-    //}
-
-    //private string ValidatePhone(string phone)
-    //{
-    //    phone = phone.Replace(" ", "");
-    //    if (!string.IsNullOrWhiteSpace(phone) && Regex.IsMatch(phone, @"03-\d{8}|01\d-\d{7,8}"))
-    //        return phone;
-    //    else
-    //        return "";
-    //}
 
 }

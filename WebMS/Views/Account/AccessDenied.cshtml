@@ -1,0 +1,15 @@
+﻿@inject IConfiguration Cf
+@{
+    var support = Cf["Bello:SupportNum"] ?? "";   // Default Merchant Name in appsettings.json
+}
+<div class="auth-wrapper">
+    <div class="auth-brand">
+        <img src="/images/general/bello_logo.png" alt="BELLO Cinemas" />
+    </div>
+
+    <div class="auth-card">
+        <h1 class="auth-title">Access Denied</h1>
+        <p>You don't have permission to view this page</p>
+        <p>Your current account doesn't have access to this resource. If you think this is a mistake, contact support (@support) for further help.</p>
+    </div>
+</div>

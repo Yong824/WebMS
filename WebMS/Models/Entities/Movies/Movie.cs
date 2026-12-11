@@ -25,7 +25,7 @@ public class Movie
     [MaxLength(255)]
     public string Director { get; set; }
 
-    public DateTime ReleaseAt { get; set; } = DateTime.UtcNow;
+    public DateTime ReleaseAt { get; set; } = DateTime.Now;
 
     public int Duration { get; set; } = 120;
 
@@ -41,7 +41,7 @@ public class Movie
 
     // TODO: Status (IsPublished, IsDown); DownAt (DateTime)
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public DateTime? UpdatedAt { get; set; }
 

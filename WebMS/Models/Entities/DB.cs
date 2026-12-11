@@ -44,4 +44,8 @@ public class DB(DbContextOptions<DB> options) : DbContext(options)
     public DbSet<CartItem> CartItems { get; set; }
     public DbSet<FnbOrderItem> FnbOrderItems { get; set; }
 
+    // ─── Voucher ───
+    public DbSet<VoucherCatalogEntry> VoucherCatalogEntrys { get; set; }
+    public DbSet<RedeemedVoucherRecord> RedeemedVoucherRecords { get; set; }
+
 }

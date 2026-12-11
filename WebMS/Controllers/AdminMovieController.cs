@@ -9,7 +9,7 @@ using X.PagedList.Extensions;
 
 namespace WebMS.Controllers;
 
-public class AdminMovieController (DB db, IWebHostEnvironment env) : Controller
+public class AdminMovieController (DB db) : Controller
 {
 
     // Allowed image extensions
@@ -91,7 +91,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env) : Controller
     }
 
 
-    ////TODO: [Authorize]
+    //TODO: [Authorize]
     //public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
     //{
     //    var vm = new CinemaFormVM

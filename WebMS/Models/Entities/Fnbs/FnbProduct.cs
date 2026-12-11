@@ -15,10 +15,19 @@ public class FnbProduct
     [MaxLength(255)]
     public string Name { get; set; }
 
+    [MaxLength(50)]
+    public string? Category { get; set; }
+
     [Precision(4,2)]
     public decimal Price { get; set; }
 
     public int Stock { get; set; }
+
+    [MaxLength(500)]
+    public string? Description { get; set; }
+
+    [MaxLength(255)]
+    public string? ImagePath { get; set; }
 
     public List<CartItem> CartItems { get; set; } = [];
     public List<FnbOrderItem> FnbOrderItems { get; set; } = [];

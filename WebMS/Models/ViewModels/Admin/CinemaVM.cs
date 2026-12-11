@@ -21,6 +21,8 @@ public class CinemaVM
 
     public string Address { get; set; }
 
+    public string? GoogleMapsUrl { get; set; }
+
     public string? MerchantName { get; set; }
 
     public DateTime CreatedAt { get; set; }
@@ -57,6 +59,11 @@ public class CinemaFormVM
 
     [StringLength(255)]
     public string Address { get; set; }
+
+    [StringLength(2048)]
+    [Url(ErrorMessage = "Invalid {0} format.")]
+    [DisplayName("Google Maps Link")]
+    public string? GoogleMapsUrl { get; set; }
 
     public List<IFormFile> Images { get; set; } = [];
     public int MainImageIndex { get; set; } = -1;

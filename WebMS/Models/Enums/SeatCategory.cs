@@ -1,6 +1,4 @@
-﻿using WebMS.Models.Entities.Seating;
-
-namespace WebMS.Models.Enums;
+﻿namespace WebMS.Models.Enums;
 
 public enum SeatCategory
 {

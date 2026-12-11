@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using WebMS.Models.Entities.Movies;
 
 #nullable disable warnings
 
@@ -27,4 +28,7 @@ public class Banner
 
     public DateOnly? EndDate { get; set; }   // null = never expires
 
+    public Guid? MovieId { get; set; }
+    [DeleteBehavior(DeleteBehavior.Cascade)]
+    public Movie? Movie { get; set; }
 }

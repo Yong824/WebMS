@@ -29,7 +29,7 @@ public class Schedule
 
     public MovieFormat Format { get; set; } = MovieFormat.Format2D;
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public Guid? CreatedByUserId { get; set; }
     [DeleteBehavior(DeleteBehavior.SetNull)]

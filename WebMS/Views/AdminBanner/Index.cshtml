@@ -1,0 +1,435 @@
+﻿@model List<WebMS.Models.Entities.Commerce.Banner>
+@{
+    ViewBag.Title = "Home Banners";
+    int nextOrder = Model.Any() ? Model.Max(b => b.SortOrder) + 1 : 1;
+    var trailerMapJson = System.Text.Json.JsonSerializer.Serialize(
+        ViewBag.MovieTrailers ?? new Dictionary<string, string>());
+}
+
+<div class="um-page">
+    <!-- Top Header -->
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <span class="um-title-icon fs-3">🖼️</span>
+            <h1 class="um-title">Home Banner Management</h1>
+        </div>
+        <button type="button"
+                id="btnOpenAddBanner"
+                class="btn-um-gold"
+                data-bs-toggle="modal"
+                data-bs-target="#bannerModal">
+            <i class="fa-solid fa-plus"></i> Add New Banner
+        </button>
+    </div>
+
+    <!-- Main Panel -->
+    <div class="um-panel">
+        <!-- Panel Title & Search -->
+        <div class="um-panel-top">
+            <h2 class="um-panel-heading">
+                <span class="um-title-icon">🎞️</span> All Home Banners
+            </h2>
+
+            <div class="um-search-group">
+                <div class="um-search-box">
+                    <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
+                    <input type="text" id="bannerSearchInput" placeholder="Search movie banner..." />
+                </div>
+                <button type="button" id="btnBannerSearch" class="btn-um-gold">Search</button>
+                <button type="button" id="btnBannerReset" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-2" style="display: none;">Reset</button>
+            </div>
+        </div>
+
+        <!-- Filter Bar & Counter -->
+        <div class="um-filter-bar">
+            <div class="um-filter-controls">
+                <select id="bannerStatusFilter" class="um-select">
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-3">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back to Movies
+                </a>
+            </div>
+
+            <div class="um-summary">
+                <i class="fa-solid fa-circle-info"></i>
+                <span id="bannerCountText">Showing @Model.Count of @Model.Count banners</span>
+            </div>
+        </div>
+
+        <!-- Banners Table -->
+        <div class="table-responsive">
+            <table class="um-table" id="bannersTable">
+                <thead>
+                    <tr>
+                        <th style="width: 170px;">BANNER PREVIEW</th>
+                        <th>MOVIE</th>
+                        <th>SORT ORDER</th>
+                        <th>DISPLAY PERIOD</th>
+                        <th>TRAILER</th>
+                        <th>STATUS</th>
+                        <th class="text-end" style="width: 140px;">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                No home banners yet. Click <strong>+ Add New Banner</strong> to upload one.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var b in Model)
+                        {
+                            var movieTitle = b.Movie?.Name ?? b.Title ?? "";
+                            <tr class="banner-row"
+                                data-search="@movieTitle.ToLower()"
+                                data-status="@(b.IsActive ? "active" : "inactive")">
+                                <td>
+                                    <img src="@b.FilePath" alt="@movieTitle"
+                                         style="width: 145px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--um-card-border);" />
+                                </td>
+                                <td class="fw-semibold">@movieTitle</td>
+                                <td><span class="fnb-category-badge">#@b.SortOrder</span></td>
+                                <td class="fnb-desc">
+                                    @if (b.StartDate == null && b.EndDate == null)
+                                    {
+                                        <span>Always</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@(b.StartDate?.ToString("dd MMM yyyy") ?? "Now") - @(b.EndDate?.ToString("dd MMM yyyy") ?? "No End")</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(b.Movie?.TrailerPath))
+                                    {
+                                        <a href="@b.Movie.TrailerPath" target="_blank" class="um-action-btn btn-edit-fnb text-decoration-none" title="Watch Trailer">
+                                            <i class="fa-solid fa-play"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (b.IsActive)
+                                    {
+                                        <span class="fnb-stock-badge stock-ok">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="fnb-stock-badge stock-out">Inactive</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button"
+                                            class="um-action-btn btn-edit-fnb btn-edit-banner"
+                                            title="Edit Banner"
+                                            data-id="@b.Id"
+                                            data-movie-id="@b.MovieId"
+                                            data-sort-order="@b.SortOrder"
+                                            data-start-date="@(b.StartDate?.ToString("yyyy-MM-dd") ?? "")"
+                                            data-end-date="@(b.EndDate?.ToString("yyyy-MM-dd") ?? "")"
+                                            data-is-active="@(b.IsActive ? "true" : "false")"
+                                            data-image="@b.FilePath"
+                                            data-trailer="@(b.Movie?.TrailerPath ?? "")"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#bannerModal">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+
+                                    <form asp-action="ToggleBannerStatus" asp-route-id="@b.Id" method="post" class="d-inline m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="um-action-btn @(b.IsActive ? "btn-edit-fnb" : "btn-unban")"
+                                                title="@(b.IsActive ? "Disable Banner" : "Enable Banner")">
+                                            <i class="fa-solid @(b.IsActive ? "fa-eye-slash" : "fa-eye")"></i>
+                                        </button>
+                                    </form>
+
+                                    <button type="button"
+                                            class="um-action-btn btn-ban btn-delete-fnb btn-delete-banner"
+                                            title="Delete Banner"
+                                            data-id="@b.Id"
+                                            data-name="@movieTitle"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#deleteBannerModal">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="um-footer">
+            <div class="um-summary">
+                Total: @Model.Count banners
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add / Edit Home Banner Modal -->
+<div class="modal fade" id="bannerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-action="SaveBanner" asp-controller="AdminMovie" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="bannerFormId" value="" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="bannerModalTitle">Add Home Banner</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Select Movie</label>
+                            <select name="MovieId" id="bannerFormMovieId" asp-items="ViewBag.Movies" class="form-select" required>
+                                <option value="">-- Select Movie --</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Sort Order</label>
+                            <input type="number" name="SortOrder" id="bannerFormSortOrder" min="1" value="@nextOrder" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" id="bannerFileLabel">Banner Image (Widescreen)</label>
+                        <input type="file" name="bannerFile" id="bannerFormFileInput" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp" required />
+                        <small class="text-muted d-block mt-1">
+                            Recommended wide landscape ratio (e.g. 1920 x 600 px). Max size: 5 MB.
+                        </small>
+                        <img id="bannerFormPreview"
+                             src=""
+                             alt="Banner Preview"
+                             class="mt-2"
+                             style="display: none; width: 100%; max-height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--um-card-border);" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Trailer URL (Optional)</label>
+                        <input type="url"
+                               name="trailerUrl"
+                               id="bannerFormTrailerUrl"
+                               class="form-control"
+                               placeholder="https://www.youtube.com/watch?v=..." />
+                        <small class="text-muted">Paste a YouTube link to show the Watch Trailer button on the Home Page.</small>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Start Date (Optional)</label>
+                            <input type="date" name="StartDate" id="bannerFormStartDate" class="form-control" />
+                            <small class="text-muted">Leave blank to show immediately.</small>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">End Date (Optional)</label>
+                            <input type="date" name="EndDate" id="bannerFormEndDate" class="form-control" />
+                            <small class="text-muted">Leave blank for no expiry.</small>
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-center">
+                            <div class="form-check mt-3">
+                                <input type="checkbox" name="IsActive" id="bannerFormIsActive" value="true" class="form-check-input" checked />
+                                <input type="hidden" name="IsActive" value="false" />
+                                <label for="bannerFormIsActive" class="form-check-label fw-semibold">Active (Show on Home Page)</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-um-gold" id="bannerFormSubmitBtn">Save Banner</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Banner Confirmation Modal -->
+<div class="modal fade" id="deleteBannerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <form method="post" asp-action="DeleteBanner" asp-controller="AdminMovie">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteBannerId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Delete Banner</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    Are you sure you want to delete the banner for <strong id="deleteBannerName"></strong>?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script>
+        (function () {
+            const btnOpenAdd = document.getElementById('btnOpenAddBanner');
+            const modalTitle = document.getElementById('bannerModalTitle');
+            const submitBtn = document.getElementById('bannerFormSubmitBtn');
+            const fileLabel = document.getElementById('bannerFileLabel');
+            const idInput = document.getElementById('bannerFormId');
+            const movieSelect = document.getElementById('bannerFormMovieId');
+            const sortInput = document.getElementById('bannerFormSortOrder');
+            const fileInput = document.getElementById('bannerFormFileInput');
+            const previewImg = document.getElementById('bannerFormPreview');
+            const trailerInput = document.getElementById('bannerFormTrailerUrl');
+            const startInput = document.getElementById('bannerFormStartDate');
+            const endInput = document.getElementById('bannerFormEndDate');
+            const activeCheck = document.getElementById('bannerFormIsActive');
+            const defaultSortOrder = @nextOrder;
+            const trailerMap = @Html.Raw(trailerMapJson);
+
+            // Auto-fill trailer URL when movie changes
+            if (movieSelect) {
+                movieSelect.addEventListener('change', function () {
+                    trailerInput.value = trailerMap[this.value] || '';
+                });
+            }
+
+            // Live Image Preview
+            if (fileInput) {
+                fileInput.addEventListener('change', function () {
+                    if (this.files && this.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = function (e) {
+                            previewImg.src = e.target.result;
+                            previewImg.style.display = 'block';
+                        };
+                        reader.readAsDataURL(this.files[0]);
+                    }
+                });
+            }
+
+            // Add Mode
+            if (btnOpenAdd) {
+                btnOpenAdd.addEventListener('click', function () {
+                    idInput.value = '';
+                    movieSelect.value = '';
+                    sortInput.value = defaultSortOrder;
+                    fileInput.value = '';
+                    fileInput.required = true;
+                    previewImg.src = '';
+                    previewImg.style.display = 'none';
+                    trailerInput.value = '';
+                    startInput.value = '';
+                    endInput.value = '';
+                    activeCheck.checked = true;
+
+                    modalTitle.textContent = 'Add Home Banner';
+                    fileLabel.textContent = 'Banner Image (Widescreen)';
+                    submitBtn.textContent = 'Save Banner';
+                });
+            }
+
+            // Edit Mode
+            document.querySelectorAll('.btn-edit-banner').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    idInput.value = this.dataset.id;
+                    movieSelect.value = this.dataset.movieId || '';
+                    sortInput.value = this.dataset.sortOrder || 1;
+                    fileInput.value = '';
+                    fileInput.required = false;
+                    trailerInput.value = this.dataset.trailer || '';
+                    startInput.value = this.dataset.startDate || '';
+                    endInput.value = this.dataset.endDate || '';
+                    activeCheck.checked = this.dataset.isActive === 'true';
+
+                    if (this.dataset.image) {
+                        previewImg.src = this.dataset.image;
+                        previewImg.style.display = 'block';
+                    } else {
+                        previewImg.src = '';
+                        previewImg.style.display = 'none';
+                    }
+
+                    modalTitle.textContent = 'Edit Home Banner';
+                    fileLabel.textContent = 'Replace Banner Image (Optional)';
+                    submitBtn.textContent = 'Save Changes';
+                });
+            });
+
+            // Delete Modal
+            document.querySelectorAll('.btn-delete-banner').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.getElementById('deleteBannerId').value = this.dataset.id;
+                    document.getElementById('deleteBannerName').textContent = this.dataset.name;
+                });
+            });
+
+            // Search & Status Filter
+            const searchInput = document.getElementById('bannerSearchInput');
+            const statusFilter = document.getElementById('bannerStatusFilter');
+            const btnSearch = document.getElementById('btnBannerSearch');
+            const btnReset = document.getElementById('btnBannerReset');
+            const rows = document.querySelectorAll('#bannersTable tbody tr.banner-row');
+            const countText = document.getElementById('bannerCountText');
+            const total = rows.length;
+
+            function filterBanners() {
+                const q = (searchInput.value || '').trim().toLowerCase();
+                const status = (statusFilter.value || '').toLowerCase();
+                let visible = 0;
+
+                rows.forEach(row => {
+                    const matchText = !q || row.dataset.search.includes(q);
+                    const matchStatus = !status || row.dataset.status === status;
+                    const show = matchText && matchStatus;
+                    row.style.display = show ? '' : 'none';
+                    if (show) visible++;
+                });
+
+                if (countText) countText.textContent = `Showing ${visible} of ${total} banners`;
+                if (btnReset) btnReset.style.display = (q || status) ? 'inline-block' : 'none';
+            }
+
+            if (btnSearch) btnSearch.addEventListener('click', filterBanners);
+            if (statusFilter) statusFilter.addEventListener('change', filterBanners);
+            if (searchInput) {
+                searchInput.addEventListener('input', filterBanners);
+                searchInput.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        filterBanners();
+                    }
+                });
+            }
+            if (btnReset) {
+                btnReset.addEventListener('click', () => {
+                    searchInput.value = '';
+                    statusFilter.value = '';
+                    filterBanners();
+                });
+            }
+        })();
+    </script>
+}

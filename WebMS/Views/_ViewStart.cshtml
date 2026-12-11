@@ -1,15 +1,17 @@
 ﻿@{
-    // TODO: Based on user role, set the corresponding layout
-
-    
     // ↓↓↓ TODO: This block of code to be delete, because need to do based on user role dynamically set the correcponding layout ↓↓↓
-        var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-
-        Layout = controller.StartsWith("Admin", StringComparison.OrdinalIgnoreCase)
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    Layout = controller.StartsWith("Admin", StringComparison.OrdinalIgnoreCase)
             ? "_AdminLayout"
             : "_Layout";
     // ↑↑↑ TODO: This block of code to be delete, because need to do based on user role dynamically set the correcponding layout ↑↑↑
 
-    // Layout = "_Layout";
+    /* IMPORTANT TODO: TO DO: Enable back this to display layout using identity instead of file name
+    Layout = User.Identity?.IsAuthenticated == true
+             && User.IsInRole("Admin")
+        ? "_AdminLayout"
+        : "_Layout";
+    */
+
     ViewBag.Title = "Untitled";
 }

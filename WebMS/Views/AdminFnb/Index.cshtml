@@ -1,0 +1,386 @@
+﻿@model WebMS.Models.ViewModels.Admin.FnbIndexVM
+@{
+    ViewBag.Title = "F&B Management";
+
+    string NextSortDir(string column) =>
+        Model.SortBy == column && Model.SortDir == "asc" ? "desc" : "asc";
+
+    string SortIcon(string column) =>
+        Model.SortBy != column ? "⇅" : (Model.SortDir == "asc" ? "▲" : "▼");
+}
+
+<div class="um-page">
+    <!-- Top Header -->
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <span class="um-title-icon fs-3">🍔</span>
+            <h1 class="um-title">F&amp;B Management</h1>
+        </div>
+        <button type="button" class="btn-um-gold" data-bs-toggle="modal" data-bs-target="#addFnbModal">
+            <i class="fa-solid fa-plus"></i> Add New Item
+        </button>
+    </div>
+
+    <!-- Main Panel -->
+    <div class="um-panel">
+        <!-- Panel Title & Search -->
+        <div class="um-panel-top">
+            <h2 class="um-panel-heading">
+                <span class="um-title-icon">🍿</span> All F&amp;B Items
+            </h2>
+
+            <form method="get" asp-action="Index" class="um-search-group">
+                <input type="hidden" name="category" value="@Model.SelectedCategory" />
+                <input type="hidden" name="sortBy" value="@Model.SortBy" />
+                <input type="hidden" name="sortDir" value="@Model.SortDir" />
+
+                <div class="um-search-box">
+                    <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
+                    <input type="text" name="search" value="@Model.Search" placeholder="Search items..." />
+                </div>
+                <button type="submit" class="btn-um-gold">Search</button>
+                @if (!string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.SelectedCategory))
+                {
+                    <a href="/AdminFnb" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-2">Reset</a>
+                }
+            </form>
+        </div>
+
+        <!-- Category Filter & Counter -->
+        <div class="um-filter-bar">
+            <form method="get" asp-action="Index" class="um-filter-controls">
+                <input type="hidden" name="search" value="@Model.Search" />
+                <input type="hidden" name="sortBy" value="@Model.SortBy" />
+                <input type="hidden" name="sortDir" value="@Model.SortDir" />
+
+                <select name="category" class="um-select" onchange="this.form.submit()">
+                    <option value="">All Categories</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@cat" selected="@(Model.SelectedCategory == cat)">@cat</option>
+                    }
+                    <option value="Uncategorized" selected="@(Model.SelectedCategory == "Uncategorized")">Uncategorized</option>
+                </select>
+            </form>
+
+            <div class="um-summary">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>Showing @Model.Items.Count of @Model.TotalCount items</span>
+            </div>
+        </div>
+
+        <!-- F&B Table -->
+        <div class="table-responsive">
+            <table class="um-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">IMAGE</th>
+                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "name", sortDir = NextSortDir("name"), page = 1 })'">
+                            NAME @SortIcon("name")
+                        </th>
+                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "price", sortDir = NextSortDir("price"), page = 1 })'">
+                            PRICE @SortIcon("price")
+                        </th>
+                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "category", sortDir = NextSortDir("category"), page = 1 })'">
+                            CATEGORY @SortIcon("category")
+                        </th>
+                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "stock", sortDir = NextSortDir("stock"), page = 1 })'">
+                            STOCK @SortIcon("stock")
+                        </th>
+                        <th>DESCRIPTION</th>
+                        <th class="text-end" style="width: 110px;">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                No F&amp;B items found. Click <strong>+ Add New Item</strong> to create one.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.ImagePath))
+                                    {
+                                        <img src="@item.ImagePath" alt="@item.Name" class="fnb-thumb" />
+                                    }
+                                    else
+                                    {
+                                        <div class="fnb-thumb-placeholder">🍿</div>
+                                    }
+                                </td>
+                                <td class="fw-semibold">@item.Name</td>
+                                <td class="fnb-price">RM @item.Price.ToString("0.00")</td>
+                                <td>
+                                    <span class="fnb-category-badge">@(string.IsNullOrEmpty(item.Category) ? "Uncategorized" : item.Category)</span>
+                                </td>
+                                <td>
+                                    @if (item.Stock <= 0)
+                                    {
+                                        <span class="fnb-stock-badge stock-out">Out of stock</span>
+                                    }
+                                    else if (item.Stock <= 10)
+                                    {
+                                        <span class="fnb-stock-badge stock-low">@item.Stock left</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="fnb-stock-badge stock-ok">@item.Stock</span>
+                                    }
+                                </td>
+                                <td class="fnb-desc">@(string.IsNullOrEmpty(item.Description) ? "-" : item.Description)</td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button"
+                                            class="um-action-btn btn-edit-fnb"
+                                            title="Edit"
+                                            data-id="@item.Id"
+                                            data-name="@item.Name"
+                                            data-category="@(string.IsNullOrEmpty(item.Category) ? "Snacks" : item.Category)"
+                                            data-price="@item.Price.ToString("0.00")"
+                                            data-stock="@item.Stock"
+                                            data-description="@item.Description"
+                                            data-image="@item.ImagePath"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editFnbModal">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="um-action-btn btn-ban btn-delete-fnb"
+                                            title="Delete"
+                                            data-id="@item.Id"
+                                            data-name="@item.Name"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#deleteFnbModal">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer & Pagination -->
+        <div class="um-footer">
+            <div class="um-summary">
+                Showing page <strong>@Model.CurrentPage</strong> of <strong>@Model.TotalPages</strong> (@Model.TotalCount items)
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="um-gold-pager" aria-label="F&B Pagination">
+                    <a class="um-pager-btn @(Model.CurrentPage <= 1 ? "is-disabled" : "")"
+                       href="@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = Model.SortBy, sortDir = Model.SortDir, page = Model.CurrentPage - 1 })">
+                        <i class="fa-solid fa-chevron-left"></i>
+                        <span>Prev</span>
+                    </a>
+
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <a class="um-pager-btn @(i == Model.CurrentPage ? "is-active" : "")"
+                           href="@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = Model.SortBy, sortDir = Model.SortDir, page = i })">
+                            @i
+                        </a>
+                    }
+
+                    <a class="um-pager-btn @(Model.CurrentPage >= Model.TotalPages ? "is-disabled" : "")"
+                       href="@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = Model.SortBy, sortDir = Model.SortDir, page = Model.CurrentPage + 1 })">
+                        <span>Next</span>
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                </nav>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Add F&B Modal -->
+<div class="modal fade" id="addFnbModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-action="Create" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Add New F&amp;B Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Large Popcorn" required maxlength="255" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Category</label>
+                            <select name="category" class="form-select" required>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Price (RM)</label>
+                            <input type="number" name="price" class="form-control" step="0.01" min="0.10" max="99.99" placeholder="0.00" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Stock</label>
+                            <input type="number" name="stock" class="form-control" min="0" value="50" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea name="description" class="form-control" rows="2" maxlength="500" placeholder="Short item description..."></textarea>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Image</label>
+                        <input type="file" name="imageFile" id="addFnbImageInput" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" />
+                        <img id="addFnbImagePreview" src="" alt="Preview" class="fnb-modal-preview mt-2" style="display: none;" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-um-gold">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit F&B Modal -->
+<div class="modal fade" id="editFnbModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-action="Edit" enctype="multipart/form-data">
+                <input type="hidden" name="id" id="editFnbId" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Edit F&amp;B Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Name</label>
+                        <input type="text" name="name" id="editFnbName" class="form-control" required maxlength="255" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Category</label>
+                            <select name="category" id="editFnbCategory" class="form-select" required>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Price (RM)</label>
+                            <input type="number" name="price" id="editFnbPrice" class="form-control" step="0.01" min="0.10" max="99.99" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Stock</label>
+                            <input type="number" name="stock" id="editFnbStock" class="form-control" min="0" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea name="description" id="editFnbDescription" class="form-control" rows="2" maxlength="500"></textarea>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Replace Image (Optional)</label>
+                        <input type="file" name="imageFile" id="editFnbImageInput" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" />
+                        <img id="editFnbImagePreview" src="" alt="Preview" class="fnb-modal-preview mt-2" style="display: none;" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-um-gold">Update Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteFnbModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <form method="post" asp-action="Delete">
+                <input type="hidden" name="id" id="deleteFnbId" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Delete Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to delete <strong id="deleteFnbName"></strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script>
+        function bindFnbImagePreview(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            input.addEventListener('change', function () {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                    };
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+        }
+
+        bindFnbImagePreview('addFnbImageInput', 'addFnbImagePreview');
+        bindFnbImagePreview('editFnbImageInput', 'editFnbImagePreview');
+
+        document.querySelectorAll('.btn-edit-fnb').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('editFnbId').value = this.dataset.id;
+                document.getElementById('editFnbName').value = this.dataset.name;
+                document.getElementById('editFnbCategory').value = this.dataset.category;
+                document.getElementById('editFnbPrice').value = this.dataset.price;
+                document.getElementById('editFnbStock').value = this.dataset.stock;
+                document.getElementById('editFnbDescription').value = this.dataset.description || '';
+                document.getElementById('editFnbImageInput').value = '';
+
+                const preview = document.getElementById('editFnbImagePreview');
+                if (this.dataset.image) {
+                    preview.src = this.dataset.image;
+                    preview.style.display = 'block';
+                } else {
+                    preview.src = '';
+                    preview.style.display = 'none';
+                }
+            });
+        });
+
+        document.querySelectorAll('.btn-delete-fnb').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('deleteFnbId').value = this.dataset.id;
+                document.getElementById('deleteFnbName').textContent = this.dataset.name;
+            });
+        });
+    </script>
+}

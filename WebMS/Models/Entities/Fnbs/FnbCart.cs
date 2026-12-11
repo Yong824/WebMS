@@ -19,7 +19,7 @@ public class FnbCart
     [MaxLength(255)]
     public string? SessionKey { get; set; } // For guest carts
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public DateTime? UpdatedAt { get; set; }
 

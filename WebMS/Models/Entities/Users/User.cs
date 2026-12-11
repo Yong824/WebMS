@@ -41,14 +41,26 @@ public class User
 
     public UserStatus Status { get; set; } = UserStatus.Normal;
 
+    public int LoyaltyPoints { get; set; } = 0;
+
+    [MaxLength(255)]
+    public string? ProfileImage { get; set; }
+
     // When the freeze/block started. 
     public DateTime? FrozenAt { get; set; }
 
     // When the freeze ends. 
     public DateTime? FrozenUntil { get; set; }
 
+    // ─── Password Reset ───
+    [MaxLength(100)]
+    [JsonIgnore]
+    public string? ResetPasswordToken { get; set; }
+
+    public DateTime? ResetPasswordTokenExpiresAt { get; set; }
+
     // ─── Audit ───
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? UpdatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
 
@@ -67,7 +79,7 @@ public class User
     [NotMapped]
     public bool IsActive =>
         Status == UserStatus.Normal ||
-        (Status == UserStatus.Frozen && FrozenUntil.HasValue && FrozenUntil.Value <= DateTime.UtcNow);
+        (Status == UserStatus.Frozen && FrozenUntil.HasValue && FrozenUntil.Value <= DateTime.Now);
 
     [NotMapped]
     public bool IsAdmin => Role == UserRole.Admin;

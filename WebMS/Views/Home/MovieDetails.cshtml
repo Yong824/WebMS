@@ -1,0 +1,350 @@
+﻿@model WebMS.Models.Entities.Movies.Movie
+@using System.Globalization
+@{
+    ViewBag.Title = Model.Name;
+    Layout = "_Layout";
+
+    var cover = Model.Images.FirstOrDefault(i => i.IsMain)
+                ?? Model.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
+
+    var today = DateTime.Today;
+    var dateOptions = Enumerable.Range(0, 8)
+        .Select(offset => today.AddDays(offset))
+        .ToList();
+
+    var activeSchedules = Model.Schedules
+        .Where(s => s.Showtime.Date >= today)
+        .OrderBy(s => s.Showtime)
+        .ToList();
+
+    var defaultDate = activeSchedules.Any(s => s.Showtime.Date == today)
+        ? today
+        : (activeSchedules.FirstOrDefault()?.Showtime.Date ?? today);
+}
+
+<div class="bello-movie-details-page">
+    <div class="container">
+        <!-- Back Navigation -->
+        <div class="mb-3">
+            <a asp-controller="Home" asp-action="Movies" class="bello-back-link">
+                <i class="fa-solid fa-arrow-left me-2"></i>Back to Movies
+            </a>
+        </div>
+
+        <!-- Movie Info Header -->
+        <div class="bello-details-hero">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-3 col-md-4">
+                    <div class="bello-details-poster">
+                        @if (cover != null)
+                        {
+                            <img src="@cover.FilePath" alt="@Model.Name" />
+                        }
+                        else
+                        {
+                            <div class="bello-poster-placeholder">
+                                <i class="fa-solid fa-clapperboard fa-3x mb-2"></i>
+                                <span class="small text-white-50">No Poster</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-lg-9 col-md-8">
+                    <h1 class="bello-details-title">@Model.Name</h1>
+
+                    <div class="bello-details-badges">
+                        <span class="bello-badge-gold">
+                            <ul>
+                            @foreach (var t in Model.Types)
+                            {
+                                <li>@t.Name</li>
+                            }
+                            </ul>
+                        </span>
+                        <span class="bello-badge-dark">@Model.Rating</span>
+                        <span class="bello-details-duration">
+                            <i class="fa-regular fa-clock me-1"></i>@Model.Duration min
+                        </span>
+                    </div>
+
+                    <p class="bello-details-synopsis">@Model.Description</p>
+
+                    <div class="bello-details-meta-list">
+                        <div>
+                            <i class="fa-solid fa-user"></i>
+                            <strong>Director:</strong>
+                            <span>@Model.Director</span>
+                        </div>
+                        <div>
+                            <i class="fa-regular fa-calendar"></i>
+                            <strong>Release Date:</strong>
+                            <span>@Model.ReleaseAt.ToString("MMMM dd, yyyy", CultureInfo.InvariantCulture)</span>
+                        </div>
+                    </div>
+
+                    <div class="bello-details-actions">
+                        <button type="button" id="btnScrollShowtimes" class="btn-bello-primary-action">
+                            <i class="fa-solid fa-ticket me-2"></i>View Showtimes
+                        </button>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.TrailerPath))
+                        {
+                            <button type="button"
+                                    id="btnDetailsWatchTrailer"
+                                    class="btn-bello-outline-action"
+                                    data-trailer-url="@Model.TrailerPath"
+                                    data-movie-title="@Model.Name">
+                                <i class="fa-solid fa-play me-2"></i>Watch Trailer
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Select Date Section -->
+        <div id="showtimesSection" class="bello-showtime-section">
+            <h2 class="bello-section-heading">
+                <i class="fa-regular fa-calendar-days"></i>
+                <span>Select Date</span>
+            </h2>
+
+            <div class="bello-date-strip" id="dateSelectorStrip">
+                @foreach (var d in dateOptions)
+                {
+                    var dateKey = d.ToString("yyyy-MM-dd");
+                    var isDefault = d.Date == defaultDate;
+                    var dayLabel = d.Date == today
+                        ? "TODAY"
+                        : d.ToString("ddd", CultureInfo.InvariantCulture).ToUpperInvariant();
+
+                    <button type="button"
+                            class="bello-date-card @(isDefault ? "active" : "")"
+                            data-date="@dateKey">
+                        <span class="bello-date-day">@dayLabel</span>
+                        <span class="bello-date-num">@d.ToString("dd")</span>
+                        <span class="bello-date-month">@d.ToString("MMM", CultureInfo.InvariantCulture)</span>
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- Select Cinema & Time Section -->
+        <div class="bello-showtime-section">
+            <h2 class="bello-section-heading">
+                <i class="fa-solid fa-building"></i>
+                <span>Select Cinema &amp; Time</span>
+            </h2>
+
+            <div id="cinemaScheduleList">
+                @{
+                    var groupedByDate = activeSchedules
+                        .GroupBy(s => s.Showtime.ToString("yyyy-MM-dd"))
+                        .ToList();
+                }
+
+                @foreach (var dateGroup in groupedByDate)
+                {
+                    var dateKey = dateGroup.Key;
+                    var isVisible = dateKey == defaultDate.ToString("yyyy-MM-dd");
+                    var cinemaGroups = dateGroup
+                        .Where(s => s.Hall?.Cinema != null)
+                        .GroupBy(s => s.Hall!.Cinema!)
+                        .OrderBy(g => g.Key.Name)
+                        .ToList();
+
+                    <div class="bello-date-schedules"
+                         data-schedule-date="@dateKey"
+                         style="display: @(isVisible ? "block" : "none");">
+                        @foreach (var cinemaGroup in cinemaGroups)
+                        {
+                            var cinema = cinemaGroup.Key;
+                            <div class="bello-cinema-box">
+                                <div class="bello-cinema-header">
+                                    <div>
+                                        <h3 class="bello-cinema-name">
+                                            <i class="fa-solid fa-building me-2"></i>@cinema.Name
+                                        </h3>
+                                        <p class="bello-cinema-address mb-0">
+                                            <i class="fa-solid fa-location-dot me-1"></i>@cinema.Address
+                                        </p>
+                                    </div>
+
+                                    <div class="bello-cinema-tools">
+                                        <button type="button"
+                                                class="bello-circle-icon-btn btn-toggle-fav-cinema"
+                                                title="Favorite Cinema">
+                                            <i class="fa-regular fa-heart"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="bello-circle-icon-btn btn-collapse-cinema"
+                                                title="Toggle Showtimes">
+                                            <i class="fa-solid fa-chevron-down"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="bello-cinema-slots">
+                                    @foreach (var slot in cinemaGroup.OrderBy(s => s.Showtime))
+                                    {
+                                        var slotPrice = Model.BasePrice * slot.TimeMultiplier;
+                                        <a href="/Booking/SelectSeat?scheduleId=@slot.Id" class="bello-time-slot-card">
+                                            <span class="bello-slot-time">@slot.Showtime.ToString("HH:mm")</span>
+                                            <span class="bello-slot-hall">@(slot.Hall?.Name ?? "Hall 1")</span>
+                                            <span class="bello-slot-price">RM @slotPrice.ToString("0.00")</span>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div id="noShowtimesBox"
+                     class="bello-fnb-empty text-center py-5"
+                     style="display: @(activeSchedules.Any(s => s.Showtime.Date == defaultDate) ? "none" : "block");">
+                    <i class="fa-regular fa-calendar-xmark fs-1 text-warning mb-3 d-block"></i>
+                    <h5 class="text-white">No Showtimes Available for This Date</h5>
+                    <p class="text-white-50 mb-0">Please select another date above to view available cinema showtimes.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trailer Video Modal -->
+<div class="modal fade" id="detailsTrailerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content text-white" style="background-color: #0A1526; border: 1px solid #D4AF37;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(212, 175, 55, 0.25);">
+                <h5 class="modal-title fw-bold" id="detailsTrailerTitle" style="color: #FFDF73;">Watch Trailer</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 bg-black">
+                <div class="ratio ratio-16x9">
+                    <iframe id="detailsTrailerIframe"
+                            src=""
+                            title="Movie Trailer"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Smooth scroll to showtimes
+            const btnScroll = document.getElementById('btnScrollShowtimes');
+            const showtimesSection = document.getElementById('showtimesSection');
+            if (btnScroll && showtimesSection) {
+                btnScroll.addEventListener('click', function () {
+                    showtimesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
+
+            // Date switcher
+            const dateButtons = document.querySelectorAll('#dateSelectorStrip .bello-date-card');
+            const dateContainers = document.querySelectorAll('.bello-date-schedules');
+            const noShowtimesBox = document.getElementById('noShowtimesBox');
+
+            dateButtons.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    dateButtons.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+
+                    const selectedDate = this.dataset.date;
+                    let hasMatch = false;
+
+                    dateContainers.forEach(box => {
+                        const match = box.dataset.scheduleDate === selectedDate;
+                        box.style.display = match ? 'block' : 'none';
+                        if (match) hasMatch = true;
+                    });
+
+                    if (noShowtimesBox) {
+                        noShowtimesBox.style.display = hasMatch ? 'none' : 'block';
+                    }
+                });
+            });
+
+            // Collapse or expand cinema showtimes
+            document.querySelectorAll('.btn-collapse-cinema').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const box = this.closest('.bello-cinema-box');
+                    const slots = box ? box.querySelector('.bello-cinema-slots') : null;
+                    if (!slots) return;
+
+                    const isCollapsed = slots.style.display === 'none';
+                    slots.style.display = isCollapsed ? 'flex' : 'none';
+                    this.classList.toggle('is-collapsed', !isCollapsed);
+                });
+            });
+
+            // Favorite heart toggle
+            document.querySelectorAll('.btn-toggle-fav-cinema').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    this.classList.toggle('is-favorited');
+                    const icon = this.querySelector('i');
+                    if (icon) {
+                        icon.classList.toggle('fa-regular');
+                        icon.classList.toggle('fa-solid');
+                    }
+                });
+            });
+
+            // Trailer modal
+            const btnTrailer = document.getElementById('btnDetailsWatchTrailer');
+            const modalEl = document.getElementById('detailsTrailerModal');
+            const iframe = document.getElementById('detailsTrailerIframe');
+            const titleEl = document.getElementById('detailsTrailerTitle');
+
+            function toYouTubeEmbedUrl(rawUrl) {
+                try {
+                    const url = new URL(rawUrl);
+                    let videoId = '';
+                    if (url.hostname.includes('youtu.be')) {
+                        videoId = url.pathname.replace('/', '').split('/')[0];
+                    } else if (url.hostname.includes('youtube.com')) {
+                        if (url.pathname.startsWith('/embed/')) {
+                            videoId = url.pathname.split('/embed/')[1].split('/')[0];
+                        } else if (url.pathname.startsWith('/shorts/')) {
+                            videoId = url.pathname.split('/shorts/')[1].split('/')[0];
+                        } else {
+                            videoId = url.searchParams.get('v') || '';
+                        }
+                    }
+                    return videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0` : null;
+                } catch {
+                    return null;
+                }
+            }
+
+            if (btnTrailer && modalEl && iframe && typeof bootstrap !== 'undefined') {
+                const trailerModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+                btnTrailer.addEventListener('click', function () {
+                    const rawUrl = (this.dataset.trailerUrl || '').trim();
+                    const movieTitle = this.dataset.movieTitle || 'Watch Trailer';
+                    const embedUrl = toYouTubeEmbedUrl(rawUrl);
+
+                    if (!embedUrl) {
+                        if (rawUrl) window.open(rawUrl, '_blank', 'noopener');
+                        return;
+                    }
+
+                    titleEl.textContent = movieTitle + ' - Official Trailer';
+                    iframe.src = embedUrl;
+                    trailerModal.show();
+                });
+
+                modalEl.addEventListener('hidden.bs.modal', function () {
+                    iframe.src = '';
+                });
+            }
+        });
+    </script>
+}

@@ -59,7 +59,7 @@ public class ScheduleService (DB db)
             Format = dto.Format,
             ShowtimeTier = tier,
             TimeMultiplier = multiplier,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.Now
         };
 
         db.Schedules.Add(schedule);

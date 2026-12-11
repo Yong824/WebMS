@@ -1,0 +1,185 @@
+﻿@model List<WebMS.Models.Entities.Movies.Movie>
+@using WebMS.Models.Entities.Movies
+@{
+    ViewBag.Title = "Movies";
+    Layout = "_Layout";
+
+    var movieTypes = ViewBag.MovieTypes as List<MovieType> ?? new List<MovieType>();
+    int allMoviesCount = ViewBag.AllMoviesCount ?? 0;
+    Guid? selectedTypeId = ViewBag.SelectedTypeId as Guid?;
+    string searchQuery = ViewBag.SearchQuery as string ?? "";
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalMovies = ViewBag.TotalMovies ?? 0;
+
+    string GetTypeIcon(string typeName) => (typeName ?? "").Trim().ToLowerInvariant() switch
+    {
+        "action" => "fa-fire",
+        "comedy" => "fa-face-laugh",
+        "horror" => "fa-ghost",
+        "romance" => "fa-heart",
+        "sci-fi" or "science fiction" => "fa-rocket",
+        "drama" => "fa-masks-theater",
+        "animation" => "fa-wand-magic-sparkles",
+        "thriller" => "fa-bolt",
+        _ => "fa-film"
+    };
+}
+
+@section Hero {
+    <div class="bello-movie-hero">
+        <div class="container">
+            <div class="bello-movie-eyebrow mb-2">
+                <i class="fa-solid fa-crown me-1"></i> BELLO THEATRES
+            </div>
+            <h1 class="section-title mb-2">
+                <i class="fa-solid fa-film me-2"></i>NOW SHOWING
+            </h1>
+            <p class="text-white-50 mb-0">Discover the latest and hottest blockbuster movies</p>
+        </div>
+    </div>
+}
+
+<div class="bello-movies-page mb-5">
+    <!-- Category Filter & Search Toolbar (Shared with F&B) -->
+    <div class="bello-fnb-toolbar mb-4">
+        <div class="bello-fnb-pills">
+            <a asp-action="Movies"
+               asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
+               class="bello-pill-btn @(selectedTypeId == null ? "active" : "")">
+                All Movies <span class="bello-pill-count">@allMoviesCount</span>
+            </a>
+
+            @foreach (var t in movieTypes)
+            {
+                bool isActive = selectedTypeId == t.Id;
+                <a asp-action="Movies"
+                   asp-route-typeId="@t.Id"
+                   asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
+                   class="bello-pill-btn @(isActive ? "active" : "")">
+                    <i class="fa-solid @GetTypeIcon(t.Name) me-1"></i>
+                    @t.Name
+                    <span class="bello-pill-count">@t.Movies.Count</span>
+                </a>
+            }
+        </div>
+
+        <form method="get" asp-action="Movies" class="bello-fnb-search">
+            @if (selectedTypeId.HasValue)
+            {
+                <input type="hidden" name="typeId" value="@selectedTypeId" />
+            }
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text"
+                   name="q"
+                   value="@searchQuery"
+                   placeholder="Search movies or directors..." />
+        </form>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="bello-fnb-empty text-center py-5">
+            <i class="fa-solid fa-film fs-1 text-warning mb-3 d-block"></i>
+            <h4 class="text-white">No Movies Found</h4>
+            <p class="text-white-50 mb-3">No movies match your current filter or search.</p>
+            @if (selectedTypeId != null || !string.IsNullOrWhiteSpace(searchQuery))
+            {
+                <a asp-action="Movies" class="btn-bello-book">Show All Movies</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var movie in Model)
+            {
+                var cover = movie.Images.FirstOrDefault(i => i.IsMain)
+                            ?? movie.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
+
+                <div class="col-lg-4 col-md-6">
+                    <div class="bello-movie-card">
+                        <div class="bello-poster-box">
+                            @if (cover != null)
+                            {
+                                <img src="@cover.FilePath" alt="@movie.Name" />
+                            }
+                            else
+                            {
+                                <div class="bello-poster-placeholder">
+                                    <i class="fa-solid fa-clapperboard fa-2x mb-2"></i>
+                                    <span class="small text-white-50">No Poster</span>
+                                </div>
+                            }
+                            <span class="bello-rating-badge">@movie.Rating</span>
+                        </div>
+
+                        <div class="bello-card-body">
+                            <h3 class="bello-movie-title text-truncate" title="@movie.Name">@movie.Name</h3>
+
+                            <div class="bello-movie-meta">
+                                <span>
+                                    <i class="fa-solid fa-tag me-1"></i>
+                                    <ul>
+                                        @foreach (var t in movie.Types)
+                                        {
+                                            <li>@t.Name</li>
+                                        }
+                                    </ul>
+                                </span>
+                                <span>•</span>
+                                <span><i class="fa-regular fa-clock me-1"></i>@movie.Duration min</span>
+                            </div>
+
+                            <p class="bello-movie-desc">@movie.Description</p>
+
+                            <div class="bello-card-footer">
+                                <span class="bello-director" title="@movie.Director">
+                                    <i class="fa-solid fa-user"></i>@movie.Director
+                                </span>
+                                <a asp-controller="Home" asp-action="MovieDetails" asp-route-id="@movie.Id" class="btn-bello-book">Book Now</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <nav class="bello-pagination" aria-label="Movies Pagination">
+                <a asp-action="Movies"
+                   asp-route-typeId="@selectedTypeId"
+                   asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
+                   asp-route-page="@(currentPage - 1)"
+                   class="bello-page-btn @(currentPage <= 1 ? "disabled" : "")">
+                    <i class="fa-solid fa-chevron-left me-1"></i> Prev
+                </a>
+
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a asp-action="Movies"
+                       asp-route-typeId="@selectedTypeId"
+                       asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
+                       asp-route-page="@p"
+                       class="bello-page-btn @(p == currentPage ? "active" : "")">
+                        @p
+                    </a>
+                }
+
+                <a asp-action="Movies"
+                   asp-route-typeId="@selectedTypeId"
+                   asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
+                   asp-route-page="@(currentPage + 1)"
+                   class="bello-page-btn @(currentPage >= totalPages ? "disabled" : "")">
+                    Next <i class="fa-solid fa-chevron-right ms-1"></i>
+                </a>
+            </nav>
+        }
+
+        <div class="text-center mt-3">
+            <small class="text-white-50">Showing @Model.Count of @totalMovies movies</small>
+        </div>
+    }
+</div>

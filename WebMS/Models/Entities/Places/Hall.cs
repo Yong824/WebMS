@@ -26,7 +26,7 @@ public class Hall
     public SeatLayout? SeatLayout { get; set; }
 
     // ─── Audit ───
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     // Nullable, in case creator admin is been deleted, hall still exists
     public Guid? CreatedByUserId { get; set; }
@@ -35,9 +35,4 @@ public class Hall
 
     public List<Schedule> Schedules { get; set; } = [];
 
-    /**
-     * TODO: When creating hall, manually check for seat layout
-     * if (await _db.SeatLayouts.FindAsync(dto.SeatLayoutId) is null)
-     *     return BadRequest("Seat layout does not exist");
-     */
 }

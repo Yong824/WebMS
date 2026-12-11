@@ -1,0 +1,63 @@
+﻿@model WebMS.Models.ViewModels.LoginVM
+
+@{
+    ViewBag.Title = "Login";
+}
+<div class="auth-wrapper">
+    <div class="auth-brand">
+        <img src="/images/general/bello_logo.png" alt="BELLO Cinemas" />
+    </div>
+
+    <div class="auth-card">
+        <h1 class="auth-title">Login</h1>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="auth-alert auth-alert-success">@TempData["Success"]</div>
+        }
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="auth-alert auth-alert-error">@ViewBag.Error</div>
+        }
+
+        
+        <form method="post">
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="form-group">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-input" placeholder="user@gmail.com" autofocus>
+                <span asp-validation-for="Email"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-input" placeholder="••••••">
+                <span asp-validation-for="Password"></span>
+            </div>
+
+            <br>
+            <label>
+                <input asp-for="RememberMe">Remember Me
+            </label>
+            <br>
+
+            <button type="submit" class="btn-submit">LOGIN</button>
+
+            <div class="mt-2 text-start">
+                <a href="/Account/ForgotPassword" class="auth-link">Forgot Password?</a>
+            </div>
+        </form>
+
+        <div class="auth-links">
+            <div>
+                Don't have an account?
+                <a href="/Account/Register" class="auth-link-underline">Register here</a>
+            </div>
+            <div>
+                <a href="/" class="auth-link">&larr; Back to Home</a>
+            </div>
+        </div>
+    </div>
+</div>

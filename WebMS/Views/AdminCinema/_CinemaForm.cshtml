@@ -34,6 +34,11 @@
             <span asp-validation-for="Address" class="text-danger"></span>
         </div>
         <div class="mb-3">
+            <label asp-for="GoogleMapsUrl" class="form-label fw-semibold">Google Maps Link (Optional)</label>
+            <input asp-for="GoogleMapsUrl" type="url" class="form-control" placeholder="https://maps.google.com/?q=..." />
+            <span asp-validation-for="GoogleMapsUrl" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
             <label class="form-label">Images</label>
 
             <div id="imagePreviewList" class="image-preview-list">

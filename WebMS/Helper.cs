@@ -1,11 +1,13 @@
-﻿using SixLabors.ImageSharp;
+﻿using Microsoft.AspNetCore.Identity;
+using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
-using System.Text.RegularExpressions;
+using System.Net;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 
 namespace WebMS;
 
-public class Helper(IWebHostEnvironment en)
+public class Helper(IWebHostEnvironment en, IConfiguration config)
 {
 
     // ------------------------------------------------------------------------
@@ -88,4 +90,42 @@ public class Helper(IWebHostEnvironment en)
         var path = Path.Combine(en.WebRootPath, folder, file);
         File.Delete(path);
     }
+
+    // ------------------------------------------------------------------------
+    // Email Sender
+    // ------------------------------------------------------------------------
+
+    public async Task SendEmailAsync(string toEmail, string subject, string htmlBody)
+    {
+        var host = config["Email:Host"] ?? "smtp.gmail.com";
+        var port = int.TryParse(config["Email:Port"], out var p) ? p : 587;
+        var senderName = config["Email:SenderName"] ?? "BELLO Cinemas";
+        var senderEmail = config["Email:SenderEmail"]?.Trim();
+        var appPassword = config["Email:AppPassword"]?.Replace(" ", "").Trim();
+
+        if (string.IsNullOrWhiteSpace(senderEmail) || string.IsNullOrWhiteSpace(appPassword))
+        {
+            throw new InvalidOperationException("SMTP email settings are not configured in appsettings.json.");
+        }
+
+        using var message = new MailMessage
+        {
+            From = new MailAddress(senderEmail, senderName),
+            Subject = subject,
+            Body = htmlBody,
+            IsBodyHtml = true
+        };
+        message.To.Add(toEmail);
+
+        using var smtp = new SmtpClient(host, port)
+        {
+            EnableSsl = true,
+            DeliveryMethod = SmtpDeliveryMethod.Network,
+            UseDefaultCredentials = false,
+            Credentials = new NetworkCredential(senderEmail, appPassword)
+        };
+
+        await smtp.SendMailAsync(message);
+    }
+
 }

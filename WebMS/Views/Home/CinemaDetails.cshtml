@@ -1,0 +1,248 @@
+﻿@model WebMS.Models.Entities.Places.Cinema
+@using Microsoft.AspNetCore.Http
+@{
+    ViewBag.Title = Model.Name;
+    Layout = "_Layout";
+
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var loginUrl = Url.Action("Login", "Home", new { returnUrl = Context.Request.Path + Context.Request.QueryString });
+
+    var orderedImages = Model.Images?.OrderBy(i => i.SortOrder).ToList() ?? [];
+    var cover = orderedImages.FirstOrDefault(i => i.IsMain) ?? orderedImages.FirstOrDefault();
+    var interior = orderedImages.FirstOrDefault(i => cover == null || i.Id != cover.Id);
+
+    var coverUrl = cover != null && !string.IsNullOrWhiteSpace(cover.FilePath)
+        ? "/" + cover.FilePath.TrimStart('/')
+        : "";
+
+    var interiorUrl = interior != null && !string.IsNullOrWhiteSpace(interior.FilePath)
+        ? "/" + interior.FilePath.TrimStart('/')
+        : "";
+
+    var mapQueryText = $"{Model.Name} {Model.Address}".Trim();
+    var encodedQuery = Uri.EscapeDataString(mapQueryText);
+
+    var googleMapsViewUrl = !string.IsNullOrWhiteSpace(Model.GoogleMapsUrl)
+        ? Model.GoogleMapsUrl
+        : $"https://www.google.com/maps/search/?api=1&query={encodedQuery}";
+
+    var googleMapsDirectionsUrl = $"https://www.google.com/maps/dir/?api=1&destination={encodedQuery}";
+    var embedMapUrl = $"https://maps.google.com/maps?q={encodedQuery}&output=embed";
+
+    var halls = Model.Halls?.OrderBy(h => h.Name).ToList() ?? [];
+}
+
+<div class="container cinema-details-page mb-5 pb-3"
+     data-authenticated="@(isAuthenticated ? "true" : "false")"
+     data-login-url="@loginUrl">
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <div class="mb-2">
+                    <a asp-controller="Home" asp-action="Cinemas" class="cinema-detail-back">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Back to Cinemas</span>
+                    </a>
+                </div>
+
+                <h1 class="cinema-detail-heading">
+                    <i class="fa-solid fa-building"></i>
+                    <span>@Model.Name</span>
+                </h1>
+
+                <div class="cinema-detail-subaddress">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <span>@Model.Address</span>
+                </div>
+            </div>
+
+            <button type="button"
+                    class="cinema-detail-fav-btn btn-toggle-cinema-fav"
+                    data-cinema-id="@Model.Id"
+                    title="Favorite">
+                <i class="fa-regular fa-heart"></i>
+                <span>Favorite</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="cinema-gallery-card">
+                <div class="cinema-gallery-media">
+                    @if (!string.IsNullOrWhiteSpace(coverUrl))
+                    {
+                        <img src="@coverUrl" alt="@Model.Name Exterior View" />
+                    }
+                    else
+                    {
+                        <div class="cinema-gallery-placeholder">
+                            <i class="fa-solid fa-building"></i>
+                            <span>BELLO CINEMAS</span>
+                        </div>
+                    }
+                </div>
+                <div class="cinema-gallery-caption">Exterior View</div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="cinema-gallery-card">
+                <div class="cinema-gallery-media">
+                    @if (!string.IsNullOrWhiteSpace(interiorUrl))
+                    {
+                        <img src="@interiorUrl" alt="@Model.Name Interior View" />
+                    }
+                    else
+                    {
+                        <div class="cinema-gallery-placeholder">
+                            <i class="fa-solid fa-couch"></i>
+                            <span>Coming Soon</span>
+                        </div>
+                    }
+                </div>
+                <div class="cinema-gallery-caption">Interior View</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-6">
+            <div class="cinema-detail-card">
+                <div class="cinema-detail-card-head">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Cinema Information</span>
+                </div>
+                <div class="cinema-detail-card-body">
+                    <div class="mb-3">
+                        <div class="cinema-detail-label">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <span>Location</span>
+                        </div>
+                        <div class="text-white">@Model.Address</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
+                        {
+                            <div class="text-white-50 small mt-1">
+                                <i class="fa-solid fa-phone me-1 text-warning"></i>@Model.PhoneNumber
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.Email))
+                        {
+                            <div class="text-white-50 small mt-1">
+                                <i class="fa-solid fa-envelope me-1 text-warning"></i>@Model.Email
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="cinema-detail-label">
+                            <i class="fa-solid fa-align-left"></i>
+                            <span>About</span>
+                        </div>
+                        <div class="text-white-50 small">
+                            @Model.Name offers comfortable seating, clear projection, and convenient access for moviegoers.
+                        </div>
+                    </div>
+
+                    <div class="mb-4 flex-grow-1">
+                        <div class="cinema-detail-label">
+                            <i class="fa-solid fa-door-open"></i>
+                            <span>Auditoriums (@halls.Count)</span>
+                        </div>
+                        @if (!halls.Any())
+                        {
+                            <div class="text-white-50 small">No auditoriums available yet.</div>
+                        }
+                        else
+                        {
+                            <div>
+                                @foreach (var h in halls)
+                                {
+                                    var seatCount = h.SeatLayout?.Seats?.Count ?? 0;
+
+                                    <div class="cinema-hall-row">
+                                        <span class="text-white fw-semibold">@h.Name</span>
+                                        <span class="cinema-seat-pill">@seatCount seats</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mt-auto">
+                        <a asp-controller="Home"
+                           asp-action="Movies"
+                           class="btn-gold-solid">
+                            <i class="fa-solid fa-ticket"></i>
+                            <span>View Showtimes &amp; Book Tickets</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="cinema-detail-card">
+                <div class="cinema-detail-card-head">
+                    <i class="fa-solid fa-map"></i>
+                    <span>Location Map</span>
+                </div>
+                <div class="cinema-detail-card-body">
+                    <div class="cinema-map-frame-wrap mb-3">
+                        <iframe src="@embedMapUrl"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                allowfullscreen></iframe>
+                    </div>
+
+                    <div class="cinema-map-actions">
+                        <a href="@googleMapsViewUrl"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn-gold-outline">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>Open in Google Maps</span>
+                        </a>
+
+                        <a href="@googleMapsDirectionsUrl"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn-gold-solid">
+                            <i class="fa-solid fa-diamond-turn-right"></i>
+                            <span>Get Directions</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Login Required Modal -->
+<div class="modal fade" id="belloLoginRequiredModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bello-login-modal">
+            <div class="modal-header bello-login-modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-circle-info me-2"></i>Sign In Required
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4 text-center">
+                <i class="fa-regular fa-heart fs-1 mb-3 d-block bello-login-modal-icon"></i>
+                <p class="mb-0 text-white">Please log in first to add or manage your favorite cinemas.</p>
+            </div>
+            <div class="modal-footer bello-login-modal-footer justify-content-center gap-2">
+                <button type="button" class="btn-gold-outline" data-bs-dismiss="modal">Cancel</button>
+                <a id="belloLoginRedirectBtn" href="#" class="btn-gold-solid w-auto px-4">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Login First</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="~/js/cinema-details.js" asp-append-version="true"></script>
+}

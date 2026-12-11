@@ -19,7 +19,7 @@ public class FavoriteMovie
     [MaxLength(255)]
     public string MovieTitleSnapshot { get; set; }
 
-    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+    public DateTime AddedAt { get; set; } = DateTime.Now;
 
     public Guid? MovieId { get; set; }
     [DeleteBehavior(DeleteBehavior.SetNull)]

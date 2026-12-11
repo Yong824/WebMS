@@ -1,0 +1,76 @@
+﻿@model WebMS.Models.ViewModels.RegisterVM
+@{
+    ViewBag.Title = "Register";
+    var startStep2 = (ViewBag.RegisterStep ?? 1) == 2;
+}
+
+<div class="auth-wrapper">
+    <div class="auth-brand">
+        <img src="/images/general/bello_logo.png" alt="BELLO Cinemas" />
+    </div>
+    <div class="auth-card">
+        <h1 class="auth-title" id="registerCardTitle">@(startStep2 ? "Create Account" : "Register")</h1>
+
+        <div id="registerStep1" style="display: @(startStep2 ? "none" : "block");">
+            <div class="form-group">
+                <label class="form-label">Email:</label>
+                <input type="email" id="step1Email" value="@Model?.Email" class="form-input" placeholder="Email" />
+                <span id="step1EmailError" class="field-error">
+                    @Html.ValidationMessage("Email")
+                </span>
+            </div>
+
+            <button type="button" id="btnNextStep" class="btn-submit">NEXT</button>
+        </div>
+        
+        <form id="registerStep2Form" action="/Account/Register" method="post" style="display: @(startStep2 ? "block" : "none");">
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="form-group">
+                <label asp-for="Email" class="form-label">Email:</label>
+                <input asp-for="Email" id="step2Email" class="form-input form-input--locked" readonly />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Name" class="form-label">Full Name:</label>
+                <input asp-for="Name" id="step2Name" class="form-input" placeholder="Full Name" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Password" class="form-label">Password:</label>
+                <input asp-for="Password" class="form-input" placeholder="Password (min 6 characters)" >
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="ConfirmPassword" class="form-label">Confirm Password:</label>
+                <input asp-for="ConfirmPassword" class="form-input" placeholder="Confirm Password" />
+                <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+            </div>
+
+            <button type="submit" class="btn-submit">REGISTER</button>
+
+            <div class="text-center mt-3">
+                <button type="button" id="btnBackStep" class="btn-back-step">&larr; BACK</button>
+            </div>
+        </form>
+
+        <div class="auth-links">
+            <div>
+                Already have an account?
+                <a href="/Account/Login" class="auth-link-underline">Login here</a>
+            </div>
+            <div>
+                <a href="/" class="auth-link">&larr; Back to Home</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section foot {
+    <script src="~/js/account.js" asp-append-version="true"></script>
+
+}

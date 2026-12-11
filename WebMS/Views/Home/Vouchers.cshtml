@@ -1,0 +1,199 @@
+﻿@model WebMS.Models.ViewModels.CustomerVoucherPageVM
+@{
+    ViewBag.Title = "Voucher Shop";
+    Layout = "_Layout";
+    var isShop = Model.ActiveTab == "shop";
+}
+
+<div class="bello-vouchers-page pb-5">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="bello-vch-title mb-1">
+                <i class="fa-solid fa-ticket me-2"></i>@(isShop ? "Voucher Shop" : "My Vouchers")
+            </h1>
+            <p class="bello-vch-subtitle mb-0">
+                @(isShop ? "Redeem loyalty points for cinema and F&B vouchers" : "View and manage your redeemed vouchers")
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <span class="bello-vch-points-pill">
+                <i class="fa-solid fa-coins me-1"></i>@Model.LoyaltyPoints Points
+            </span>
+
+            @if (isShop)
+            {
+                <a asp-controller="Home" asp-action="Vouchers" asp-route-tab="wallet" class="btn bello-vch-btn-outline">
+                    <i class="fa-solid fa-wallet me-2"></i>My Vouchers
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Home" asp-action="Vouchers" asp-route-tab="shop" class="btn bello-vch-btn-gold">
+                    <i class="fa-solid fa-store me-2"></i>Browse Shop
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (!isShop)
+    {
+        <div class="bello-vch-filter-tabs mb-4">
+            <a asp-controller="Home"
+               asp-action="Vouchers"
+               asp-route-tab="wallet"
+               asp-route-status="available"
+               class="bello-vch-filter-link @(Model.ActiveStatus == "available" ? "is-active" : "")">
+                <i class="fa-regular fa-circle-check me-1"></i>Available (@Model.AvailableCount)
+            </a>
+            <a asp-controller="Home"
+               asp-action="Vouchers"
+               asp-route-tab="wallet"
+               asp-route-status="used"
+               class="bello-vch-filter-link @(Model.ActiveStatus == "used" ? "is-active" : "")">
+                <i class="fa-solid fa-check-double me-1"></i>Used (@Model.UsedCount)
+            </a>
+            <a asp-controller="Home"
+               asp-action="Vouchers"
+               asp-route-tab="wallet"
+               asp-route-status="expired"
+               class="bello-vch-filter-link @(Model.ActiveStatus == "expired" ? "is-active" : "")">
+                <i class="fa-regular fa-clock me-1"></i>Expired (@Model.ExpiredCount)
+            </a>
+        </div>
+
+        @if (!Model.UserVouchers.Any())
+        {
+            <div class="bello-vch-empty text-center py-5">
+                <i class="fa-solid fa-ticket fs-1 mb-2 d-block text-warning"></i>
+                <div>No vouchers in this status.</div>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var v in Model.UserVouchers)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <div class="bello-vch-card">
+                            <div class="bello-vch-banner">
+                                <span class="bello-vch-status-badge">@v.Status</span>
+                                <div class="bello-vch-discount">@v.DiscountLabel</div>
+                                <div class="bello-vch-off-text">OFF</div>
+                            </div>
+
+                            <div class="bello-vch-body">
+                                <div class="bello-vch-card-title mb-3">@v.Title</div>
+
+                                <div class="bello-vch-code-box mb-3">
+                                    <div class="bello-vch-code-label">Voucher Code</div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="bello-vch-code-value">@v.VoucherCode</span>
+                                        <button type="button"
+                                                class="bello-vch-copy-btn"
+                                                onclick="copyVoucherCode('@v.VoucherCode', this)"
+                                                title="Copy code">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="bello-vch-meta-list mb-3">
+                                    <div><i class="fa-solid fa-tag me-2 text-info"></i>Min. spend: RM @v.MinSpend.ToString("0.00")</div>
+                                    <div><i class="fa-solid fa-percent me-2 text-warning"></i>Max. discount: RM @v.MaxDiscount.ToString("0.00")</div>
+                                    <div><i class="fa-regular fa-calendar-plus me-2 text-primary"></i>Redeemed: @v.RedeemedAt.ToLocalTime().ToString("MMM dd, yyyy")</div>
+                                    <div><i class="fa-regular fa-calendar-xmark me-2 text-warning"></i>Expires: @v.ExpiresAt.ToLocalTime().ToString("MMM dd, yyyy")</div>
+                                </div>
+
+                                @if (v.Status == WebMS.Models.Enums.VoucherRecordStatus.Available)
+                                {
+                                    <form asp-action="UseVoucher" asp-controller="Home" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="recordId" value="@v.Id" />
+                                        <button type="submit" class="btn bello-vch-btn-gold w-100">
+                                            <i class="fa-solid fa-ticket me-2"></i>Use Now
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn bello-vch-btn-disabled w-100" disabled>
+                                        @v.Status
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var pkg in Model.ShopItems)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="bello-vch-card">
+                        <div class="bello-vch-banner">
+                            <span class="bello-vch-status-badge">@pkg.PointsCost pts</span>
+                            <div class="bello-vch-discount">@pkg.DiscountPercent.ToString("0.00")%</div>
+                            <div class="bello-vch-off-text">OFF</div>
+                        </div>
+
+                        <div class="bello-vch-body">
+                            <div class="bello-vch-card-title mb-3">@pkg.Name</div>
+
+                            <div class="bello-vch-meta-list mb-4">
+                                <div><i class="fa-solid fa-coins me-2 text-warning"></i>Cost: @pkg.PointsCost Points</div>
+                                <div><i class="fa-solid fa-tag me-2 text-info"></i>Min. spend: RM @pkg.MinSpend.ToString("0.00")</div>
+                                <div><i class="fa-solid fa-percent me-2 text-warning"></i>Max. discount: RM @pkg.MaxDiscount.ToString("0.00")</div>
+                                <div><i class="fa-solid fa-box-open me-2 text-info"></i>Stock: @pkg.Stock left</div>
+                            </div>
+
+                            <form asp-action="RedeemVoucher" asp-controller="Home" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="voucherId" value="@pkg.Id" />
+                                <button type="submit" class="btn bello-vch-btn-gold w-100">
+                                    <i class="fa-solid fa-gift me-2"></i>Redeem (@pkg.PointsCost pts)
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function copyVoucherCode(code, btn) {
+            if (!navigator.clipboard) return;
+            navigator.clipboard.writeText(code).then(function () {
+                var icon = btn.querySelector("i");
+                if (icon) {
+                    icon.className = "fa-solid fa-check";
+                    setTimeout(function () {
+                        icon.className = "fa-regular fa-copy";
+                    }, 1500);
+                }
+            });
+        }
+    </script>
+}
