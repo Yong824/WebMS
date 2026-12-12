@@ -1,13 +1,13 @@
-﻿@model WebMS.Models.ViewModels.Admin.CinemaFormVM
+﻿@model WebMS.Models.ViewModels.Admin.MovieFormVM
 
-<form class="form" id="createCinemaForm" asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-controller="AdminCinema" method="post" data-ajax-form>
+<form class="form" id="createMovieForm" asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-controller="AdminMovie" method="post" enctype="multipart/form-data" data-ajax-form>
 
     <div class="form-loading" aria-hidden="true">
         <img src="/images/loader.gif" alt="Saving...">
     </div>
 
     <div class="modal-header">
-        <h5 class="modal-title">@(Model.IsEdit ? "Edit Cinema" : "Add New Cinema")</h5>
+        <h5 class="modal-title">@(Model.IsEdit ? "Edit Movie" : "Add New Movie")</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body">
@@ -19,19 +19,54 @@
             <span asp-validation-for="Name" class="text-danger"></span>
         </div>
         <div class="mb-3">
-            <label asp-for="PhoneNumber" class="form-label"></label>
-            <input asp-for="PhoneNumber" class="form-control" placeholder="011-23456789" />
-            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+            <label asp-for="Director" class="form-label"></label>
+            <input asp-for="Director" class="form-control" />
+            <span asp-validation-for="Director" class="text-danger"></span>
         </div>
         <div class="mb-3">
-            <label asp-for="Email" class="form-label"></label>
-            <input asp-for="Email" class="form-control" placeholder="bello@gmail.com" />
-            <span asp-validation-for="Email" class="text-danger"></span>
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
         </div>
         <div class="mb-3">
-            <label asp-for="Address" class="form-label"></label>
-            <textarea asp-for="Address" class="form-control" rows="3"></textarea>
-            <span asp-validation-for="Address" class="text-danger"></span>
+            <label asp-for="Duration" class="form-label" ></label>
+            <input asp-for="Duration" class="form-control" min="30" max="1440" step="1"/>
+            <span asp-validation-for="Duration" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="BasePrice" class="form-label"></label>
+            <input asp-for="BasePrice" class="form-control" min="0.00" step="0.01" />
+            <span asp-validation-for="BasePrice" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="TrailerPath" class="form-label"></label>
+            <input asp-for="TrailerPath" class="form-control" />
+            <span asp-validation-for="TrailerPath" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="TypeIds" class="form-label"></label>
+            <select asp-for="TypeIds" asp-items="ViewBag.MovieTypes" class="form-select" multiple size="6"></select>
+            <span asp-validation-for="TypeIds" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Status" class="form-label"></label>
+            <select asp-for="Status" asp-items="ViewBag.MovieStatuses" class="form-select"></select>
+            <span asp-validation-for="Status" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Rating" class="form-label"></label>
+            <select asp-for="Rating" asp-items="ViewBag.MovieRatings" class="form-select"></select>
+            <span asp-validation-for="Rating" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ReleaseAt" class="form-label"></label>
+            <input asp-for="ReleaseAt" class="form-control" />
+            <span asp-validation-for="ReleaseAt" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="RunEndAt" class="form-label"></label>
+            <input asp-for="RunEndAt" class="form-control" min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+            <span asp-validation-for="RunEndAt" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label class="form-label">Images</label>
@@ -71,7 +106,7 @@
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
         <button type="submit" class="btn btn-primary">
-            @(Model.IsEdit ? "Update Cinema" : "Save Cinema")
+            @(Model.IsEdit ? "Update Movie" : "Save Movie")
         </button>
     </div>
 </form>

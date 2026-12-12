@@ -89,7 +89,7 @@
                 <td>@m.Rating</td>
                 <td>
                     <ul>
-                        @if (m.Types.Count <= 0)
+                        @if (m.Types == null || m.Types.Count == 0)
                         {
                             <li>[None]</li>
                         }

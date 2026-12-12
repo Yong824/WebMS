@@ -3,6 +3,8 @@
 }
 
 @section head {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2/dist/css/tom-select.bootstrap5.min.css">
+
     <style>
         .movie-thumb {
             width: 80px;
@@ -202,34 +204,35 @@
 
 <div id="target">
     <partial name="_MovieTable">
-    </div>
+</div>
 
-    <div id="zoom">
-        <button type="button" data-lb="prev" class="lb-btn lb-prev">‹</button>
-        <img id="zoomImg" alt="">
-        <button type="button" data-lb="next" class="lb-btn lb-next">›</button>
-    </div>
+<div id="zoom">
+    <button type="button" data-lb="prev" class="lb-btn lb-prev">‹</button>
+    <img id="zoomImg" alt="">
+    <button type="button" data-lb="next" class="lb-btn lb-next">›</button>
+</div>
 
-    <!-- Bootstrap Modal Shell -->
-    <div class="modal fade" id="movieModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content" id="movieModalContent">
-                <!-- Form will be loaded here via AJAX -->
-            </div>
+<!-- Bootstrap Modal Shell -->
+<div class="modal fade" id="movieModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" id="movieModalContent">
+            <!-- Form will be loaded here via AJAX -->
         </div>
     </div>
+</div>
 
-    @section foot {
-        <script src="/js/admin-movie.js" asp-append-version="true"></script>
+@section foot {
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2/dist/js/tom-select.complete.min.js"></script>
+    <script src="/js/admin-movie.js" asp-append-version="true"></script>
 
-        <script>
-            let timer = null;
+    <script>
+        let timer = null;
 
-            $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
-                clearTimeout(timer);
-                const form = this.form;
-                timer = setTimeout(function () { $(form).submit(); }, 500);
-            });
-        </script>
+        $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
+            clearTimeout(timer);
+            const form = this.form;
+            timer = setTimeout(function () { $(form).submit(); }, 500);
+        });
+    </script>
 
-    }
+}

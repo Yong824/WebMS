@@ -461,8 +461,8 @@ namespace WebMS.Migrations
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("ReleaseAt")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly>("ReleaseAt")
+                        .HasColumnType("date");
 
                     b.Property<DateTime?>("RunEndAt")
                         .HasColumnType("datetime2");

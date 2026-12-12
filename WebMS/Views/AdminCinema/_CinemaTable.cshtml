@@ -4,8 +4,18 @@
 @model IPagedList<WebMS.Models.ViewModels.Admin.CinemaVM>
 
 @{
-    string[] fields = ["Id", "Name", "PhoneNumber", "Email", "Address", "Merchant", "CreatedAt", "CreateBy", "Halls"];
+    string[] fields = ["Id", "Name", "Phone Number", "Email", "Address", "Merchant", "Created At", "Create By", "Halls"];
     var defaultMerchant = Cf["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
+
+    string currentSort = ViewBag.Sort as string ?? "";
+    string currentDir = ViewBag.Dir as string ?? "";
+
+    string SortArrow(string fieldKey)
+    {
+        if (currentSort != fieldKey) return "⇅";
+        if (string.IsNullOrEmpty(currentDir)) return "⇅";
+        return currentDir == "des" ? "▼" : "▲";
+    }
 }
 
 @Html.Hidden("sort", "", new { form = "f" })
@@ -21,7 +31,7 @@
         <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f" class="um-search-group">
             <div class="um-search-box">
                 <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
-                @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
+                @Html.TextBox("search", "", new { type = "search", placeholder = "Search cinemas...", autofocus = "", data_trim = "" })
             </div>
             <button class="btn-um-gold">Search</button>
             <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
@@ -56,7 +66,8 @@
                            data-ajax-loading="#loader"
                            href="?search=@ViewBag.Search&sort=@f&dir=@d" 
                            class="@c text-decoration-none d-inline-flex align-items-center justify-content-between w-100">
-                           @f
+                            @f
+                            <span class="ms-1">@SortArrow(f)</span>
                         </a>
                     </th>
                 }
@@ -146,23 +157,34 @@
     </div>
 </div>
 
-@{
-    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
-    options.LinkToFirstPageFormat = "First";
-    options.LinkToLastPageFormat = "Last";
-    options.LinkToPreviousPageFormat = "Previous";
-    options.LinkToNextPageFormat = "Next";
 
-    var ajaxOptions = new AjaxOptions
-    {
-        HttpMethod = "get",
-        UpdateTargetId = "target",
-        LoadingElementId = "#loader",
-    };
-}
+<div class="um-footer">
+    <div class="um-summary">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>
+            Showing @Model.Count of @Model.TotalItemCount halls
+            (Page @Model.PageNumber of @(Model.PageCount == 0 ? 1 : Model.PageCount))
+        </span>
+    </div>
 
-@Html.PagedListPager(
-    Model,
-    p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
-    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
-)
+    @{
+        var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+        options.LinkToFirstPageFormat = "First";
+        options.LinkToLastPageFormat = "Last";
+        options.LinkToPreviousPageFormat = "Previous";
+        options.LinkToNextPageFormat = "Next";
+
+        var ajaxOptions = new AjaxOptions
+        {
+            HttpMethod = "get",
+            UpdateTargetId = "target",
+            LoadingElementId = "#loader",
+        };
+    }
+
+    @Html.PagedListPager(
+        Model,
+        p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+    )
+</div>

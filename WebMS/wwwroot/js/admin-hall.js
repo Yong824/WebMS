@@ -133,7 +133,7 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
         });
 });
 
-$(document).on('mouseenter', '.table .seat-layout', function () {
+$(document).on('mouseenter', '.um-table .seat-layout', function () {
     // get the data-layout-id value
     const layoutId = $(this).data('layout-id');
 

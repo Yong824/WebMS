@@ -1,0 +1,46 @@
+﻿@{
+    ViewBag.Title = "Movie Types";
+}
+
+@section head {
+}
+
+<div class="um-page">
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <span class="um-title-icon fs-3">🎬</span>
+            <h1 class="um-title">Manage Movie Types</h1>
+        </div>
+        <button type="button" data-popup-mt="@Url.Action("CreateMovieType", "AdminMovie")" data-popup-target="#movieTypeModal" class="btn-um-gold" id="btnAddMovieType">
+            <i class="fa-solid fa-plus"></i> Add New Movie Type
+        </button>
+    </div>
+
+    <div id="target">
+        <partial name="_MovieTypeTable">
+    </div>
+
+    <!-- Modal Shell for Create Hall -->
+    <div class="modal fade" id="movieTypeModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content" id="movieTypeModalContent">
+                <!-- Form will be loaded here via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/admin-movie.js" asp-append-version="true"></script>
+
+    <script>
+        let timer = null;
+
+        $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
+            clearTimeout(timer);
+            const form = this.form;
+            timer = setTimeout(function () { $(form).submit(); }, 500);
+        });
+    </script>
+
+}

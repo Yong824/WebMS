@@ -133,21 +133,13 @@
             <h1 class="um-title">Manage Cinemas</h1>
         </div>
         <button type="button"
-                data-popup="/AdminCinema/Create"
+                data-popup="@Url.Action("Create", "AdminCinema")"
                 data-popup-target="#cinemaModal"
                 class="btn-um-gold"
                 id="btnAddCinema">
             <i class="fa-solid fa-plus"></i> Add New Cinema
         </button>
     </div>
-
-
-@* <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Manage Cinemas</h2>
-        <button type="button" data-popup="@Url.Action("Create", "AdminCinema")" data-popup-target="#cinemaModal" class="btn-um-gold" id="btnAddCinema">
-            <i class="fa-solid fa-plus"></i> Add New Cinema
-    </button>
-</div> *@
 
     <div id="target">
         <partial name="_CinemaTable">

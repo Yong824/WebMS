@@ -21,7 +21,7 @@ public class MovieVM
     public string Description { get; set; }
     public string Director { get; set; }
 
-    public DateTime ReleaseAt { get; set; }
+    public DateOnly ReleaseAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public User? UpdatedByUser { get; set; }
@@ -59,17 +59,20 @@ public class MovieFormVM
     [StringLength(255)]
     public string Director { get; set; }
 
-    // TODO: 
-    //[DataType(DataType.Date)]
-    //[DisplayName("Release Date")]
-    //public DateTime ReleaseAt { get; set; } = DateTime.Now.Date;
+    [DataType(DataType.Date)]
+    [DisplayName("Release Date")]
+    public DateOnly ReleaseAt { get; set; } = DateTime.Now.ToDateOnly();
+
+    [DisplayName("Run End Date")]
+    public DateTime? RunEndAt { get; set; } = DateTime.Now.Date;
 
     [DisplayName("Duration (minutes)")]
-    [Range(0, int.MaxValue, ErrorMessage = "Invalid {0}.")]
+    [Range(30, 14440, ErrorMessage = "Invalid {0}.")]
     public int Duration { get; set; }
 
     [MaxLength(500)]
     [DisplayName("Trailer URL (optional)")]
+    [Remote("CheckUrl", "AdminMovie", ErrorMessage = "Invalid {0}.")]
     [Url(ErrorMessage = "Please enter a valid video URL.")]
     public string? TrailerPath { get; set; }
 
@@ -86,13 +89,23 @@ public class MovieFormVM
     public List<IFormFile> Images { get; set; } = [];
     public int MainImageIndex { get; set; } = -1;
 
-    public List<CinemaImageVM> ExistingImages { get; set; } = [];
+    public List<MovieImageVM> ExistingImages { get; set; } = [];
     public List<Guid> RemoveImageIds { get; set; } = [];   // ids the user marked for removal
 
-    public List<MovieType> Types { get; set; } = [];
+    [Display(Name = "Movie Types")]
+    [MinLength(1, ErrorMessage = "Select at least one movie type.")]
+    public List<Guid> TypeIds { get; set; } = [];
 
     public TableParameterVM? TbParameter { get; set; }
 
+}
+
+public class MovieImageVM
+{
+    public Guid Id { get; set; }
+    public string FilePath { get; set; } = "";
+    public bool IsMain { get; set; }
+    public int SortOrder { get; set; }
 }
 
 public class MovieDeleteVM

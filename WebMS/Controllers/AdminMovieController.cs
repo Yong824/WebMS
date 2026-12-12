@@ -1,15 +1,17 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Net.NetworkInformation;
 using WebMS.Models.Entities.Movies;
 using WebMS.Models.Entities.Places;
 using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using X.PagedList.Extensions;
+using static System.Net.WebRequestMethods;
 
 namespace WebMS.Controllers;
 
-public class AdminMovieController (DB db) : Controller
+public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : Controller
 {
 
     // Allowed image extensions
@@ -22,7 +24,12 @@ public class AdminMovieController (DB db) : Controller
     {
         // Search
         ViewBag.Search = search = search?.Trim() ?? "";
-        var searched = db.Movies.Where(m => m.Name.Contains(search));
+        var searched = db.Movies
+            .Include(m => m.Images)
+            .Include(m => m.Types)
+            .Include(m => m.FavoriteMovies)
+            .Include(m => m.UpdatedByUser)
+            .Where(m => m.Name.Contains(search));
 
         // Sort
         ViewBag.Sort = sort;
@@ -90,393 +97,351 @@ public class AdminMovieController (DB db) : Controller
         return View(vm);
     }
 
-
-    //TODO: [Authorize]
-    //public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
-    //{
-    //    var vm = new CinemaFormVM
-    //    {
-    //        TbParameter = new TableParameterVM
-    //        {
-    //            Search = search,
-    //            Sort = sort,
-    //            Dir = dir,
-    //            Page = page
-    //        }
-    //    };
-    //    return PartialView("_CinemaForm", vm);
-    //}
-
-    ////TODO: [Authorize]
-    //[HttpPost]
-    //public async Task<IActionResult> Create(CinemaFormVM vm)
-    //{
-    //    vm.Id = Guid.NewGuid();
-    //    vm.Name = vm.Name.Trim();
-    //    vm.Address = vm.Address.Trim();
-    //    vm.Email = hp.GetMail(vm.Email);                // validation
-    //    vm.PhoneNumber = hp.GetPhone(vm.PhoneNumber);   // validation
-
-    //    if (string.IsNullOrEmpty(vm.Email))
-    //    {
-    //        ModelState.AddModelError("Email", "Invalid email address.");
-    //    }
-
-    //    if (string.IsNullOrEmpty(vm.PhoneNumber))
-    //    {
-    //        ModelState.AddModelError("PhoneNumber", "Invalid phone number.");
-    //    }
-
-    //    if (vm.Images is { Count: > 0 })
-    //    {
-    //        if (vm.MainImageIndex < -1 || vm.MainImageIndex >= vm.Images.Count)
-    //            ModelState.AddModelError("MainImageIndex", "Invalid main image selection.");
-
-    //        foreach (var f in vm.Images)
-    //        {
-    //            var err = hp.ValidatePhoto(f);
-    //            if (!string.IsNullOrEmpty(err))
-    //            {
-    //                ModelState.AddModelError("Images", err);
-    //            }
-    //        }
-    //    }
-
-    //    if (ModelState.IsValid)
-    //    {
-    //        db.Cinemas.Add(new()
-    //        {
-    //            Id = vm.Id,
-    //            Name = vm.Name,
-    //            PhoneNumber = vm.PhoneNumber,
-    //            Email = vm.Email,
-    //            Address = vm.Address,
-    //            CreatedAt = DateTime.Now
-    //            // TODO: created by
-    //        });
-
-    //        var saved = new List<string>();
-    //        try
-    //        {
-    //            int nextOrder = vm.MainImageIndex == 0 ? 1 : 0;
-
-    //            for (int i = 0; i < vm.Images?.Count; i++)
-    //            {
-    //                if (i > 20) break;
-    //                var f = hp.SavePhoto(vm.Images[i], "images/cinemas");
-    //                saved.Add(f);
-
-    //                bool isMain = (i == vm.MainImageIndex);
-
-    //                db.CinemaImages.Add(new CinemaImage
-    //                {
-    //                    CinemaId = vm.Id,
-    //                    FilePath = $"images/cinemas/{f}",
-    //                    Name = f,
-    //                    IsMain = isMain,
-    //                    SortOrder = isMain ? 0 : nextOrder++
-    //                });
-    //            }
-
-    //            await db.SaveChangesAsync();
-
-    //            return Json(new
-    //            {
-    //                success = true,
-    //                message = "Cinema added successfully!",
-    //                search = vm.TbParameter?.Search,
-    //                sort = vm.TbParameter?.Sort,
-    //                dir = vm.TbParameter?.Dir,
-    //                page = vm.TbParameter?.Page
-    //            });
-    //        }
-    //        catch
-    //        {
-    //            // delete the saved file in case failed to insert to database record
-    //            foreach (var f in saved)
-    //            {
-    //                hp.DeletePhoto(f, "images/cinemas");
-    //            }
-
-    //            throw;
-    //        }
-
-    //    }
-    //    else
-    //    {
-    //        var errors = ModelState
-    //            .Where(x => x.Value!.Errors.Count > 0)
-    //            .ToDictionary(
-    //                x => x.Key,
-    //                x => x.Value!.Errors
-    //                    .Select(e => e.ErrorMessage)
-    //                    .ToArray()
-    //            );
-
-    //        return BadRequest(new
-    //        {
-    //            success = false,
-    //            errors
-    //        });
-    //    }
-
-    //}
-
-    ////TODO: [Authorize]
-    //public IActionResult Edit(Guid id, string? search, string? sort, string? dir, int page = 1)
-    //{
-    //    var cinema = db.Cinemas.Include(c => c.Images).FirstOrDefault(c => c.Id == id);
-
-    //    if (cinema == null)
-    //        return NotFound(new { message = $"Cinema not found, id: {id}" });
-
-    //    var vm = new CinemaFormVM
-    //    {
-    //        Id = cinema.Id,
-    //        Name = cinema.Name,
-    //        PhoneNumber = cinema.PhoneNumber,
-    //        Email = cinema.Email,
-    //        Address = cinema.Address,
-    //        ExistingImages = cinema.Images
-    //            .OrderBy(i => i.SortOrder)
-    //            .Select(i => new CinemaImageVM
-    //            {
-    //                Id = i.Id,
-    //                FilePath = i.FilePath,
-    //                IsMain = i.IsMain,
-    //                SortOrder = i.SortOrder,
-    //            })
-    //            .ToList(),
-    //        TbParameter = new TableParameterVM
-    //        {
-    //            Search = search,
-    //            Sort = sort,
-    //            Dir = dir,
-    //            Page = page
-    //        }
-    //    };
-
-    //    return PartialView("_CinemaForm", vm);
-    //}
-
-    ////TODO: [Authorize]
-    //[HttpPost]
-    //public async Task<IActionResult> Edit(CinemaFormVM vm)
-    //{
-    //    vm.Name = vm.Name.Trim();
-    //    vm.Address = vm.Address.Trim();
-    //    vm.Email = hp.GetMail(vm.Email);
-    //    vm.PhoneNumber = hp.GetPhone(vm.PhoneNumber);
-
-    //    if (string.IsNullOrEmpty(vm.Email))
-    //    {
-    //        ModelState.AddModelError("Email", "Invalid email address.");
-    //    }
-
-    //    if (string.IsNullOrEmpty(vm.PhoneNumber))
-    //    {
-    //        ModelState.AddModelError("PhoneNumber", "Invalid phone number.");
-    //    }
-
-    //    var cinema = db.Cinemas.Include(c => c.Images).FirstOrDefault(c => c.Id == vm.Id);
-    //    if (cinema == null)
-    //        return NotFound(new { message = $"Cinema not found, id: {vm.Id}" });
-
-    //    // Find images belonging to this cinema only
-    //    var removed = cinema.Images
-    //        .Where(i => vm.RemoveImageIds.Contains(i.Id))
-    //        .ToList();
-    //    var remaining = cinema.Images.Except(removed).ToList();
-
-    //    int totalImages = remaining.Count + (vm.Images?.Count ?? 0);
-
-    //    if (totalImages > 20)
-    //        ModelState.AddModelError("Images", "Maximum 20 images.");
-
-    //    if (vm.Images is { Count: > 0 })
-    //    {
-    //        if (vm.MainImageIndex < -1 || vm.MainImageIndex >= totalImages)
-    //            ModelState.AddModelError("MainImageIndex", "Invalid main image selection.");
-
-    //        foreach (var f in vm.Images)
-    //        {
-    //            var err = hp.ValidatePhoto(f);  // only validate new image, skip old/existed image
-    //            if (!string.IsNullOrEmpty(err))
-    //            {
-    //                ModelState.AddModelError("Images", err);
-    //            }
-    //        }
-    //    }
-
-    //    if (ModelState.IsValid)
-    //    {
-    //        cinema.Name = vm.Name;
-    //        cinema.PhoneNumber = vm.PhoneNumber;
-    //        cinema.Email = vm.Email;
-    //        cinema.Address = vm.Address;
-
-    //        // Remove Cinema Image
-    //        db.CinemaImages.RemoveRange(removed);
-
-    //        var saved = new List<string>();
-
-    //        try
-    //        {
-    //            int nextOrder = remaining.Count > 0
-    //                ? remaining.Max(i => i.SortOrder) + 1
-    //                : 0;
-
-    //            // Update existing images
-    //            for (int i = 0; i < remaining.Count; i++)
-    //                remaining[i].IsMain = i == vm.MainImageIndex;
-
-    //            // Insert new images
-    //            for (int i = 0; i < (vm.Images?.Count ?? 0); i++)
-    //            {
-    //                var f = hp.SavePhoto(vm.Images![i], "images/cinemas");
-    //                saved.Add(f);
-
-    //                db.CinemaImages.Add(new CinemaImage
-    //                {
-    //                    CinemaId = cinema.Id,
-    //                    FilePath = $"images/cinemas/{f}",
-    //                    Name = f,
-    //                    IsMain = (remaining.Count + i) == vm.MainImageIndex,
-    //                    SortOrder = nextOrder++
-    //                });
-    //            }
-
-    //            await db.SaveChangesAsync();
-
-    //            foreach (var img in removed)
-    //                hp.DeletePhoto(img.Name, "images/cinemas");
-
-    //            return Json(new
-    //            {
-    //                success = true,
-    //                message = "Cinema updated successfully!",
-    //                search = vm.TbParameter?.Search,
-    //                sort = vm.TbParameter?.Sort,
-    //                dir = vm.TbParameter?.Dir,
-    //                page = vm.TbParameter?.Page
-    //            });
-    //        }
-    //        catch
-    //        {
-    //            // delete the saved file in case failed to insert to database record
-    //            foreach (var f in saved)
-    //            {
-    //                hp.DeletePhoto(f, "images/cinemas");
-    //            }
-
-    //            throw;
-    //        }
-
-    //    }
-    //    else
-    //    {
-    //        var errors = ModelState
-    //            .Where(x => x.Value!.Errors.Count > 0)
-    //            .ToDictionary(
-    //                x => x.Key,
-    //                x => x.Value!.Errors
-    //                    .Select(e => e.ErrorMessage)
-    //                    .ToArray()
-    //            );
-
-    //        return BadRequest(new
-    //        {
-    //            success = false,
-    //            errors
-    //        });
-    //    }
-
-    //}
-
-
-
-    /*
-        public IActionResult Create()
+    public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
+    {
+        var vm = new MovieFormVM
         {
-            PopulateDropdowns();
-            return View(new CreateMovieVM());
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
+        };
+
+        PopulateDropdowns();
+        return PartialView("_MovieForm", vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(MovieFormVM vm)
+    {
+        vm.Id = Guid.NewGuid();
+
+        if (vm.RunEndAt < DateTime.Now)
+        {
+            ModelState.AddModelError("RunEndAt", "The time of run end at must be in the future.");
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(CreateMovieVM model)
+        if (!CheckStatusEnum(vm.Status))
         {
-            if (!ModelState.IsValid)
-            {
-                PopulateDropdowns();
-                return View(model);
-            }
+            ModelState.AddModelError("Status", "Invalid status selected.");
+        }
 
-            var movie = new Movie
-            {
-                Id = Guid.NewGuid(),
-                Name = model.Name,
-                Description = model.Description,
-                Director = model.Director,
-                ReleaseAt = model.ReleaseAt,
-                Duration = model.Duration,
-                TrailerPath = model.TrailerPath,
-                TypeId = model.MovieTypeId, // TODO: model.MovieTypeId change to model.TypeId (align with model)
-                Rating = model.Rating,
-                BasePrice = model.BasePrice,
-                CreatedAt = DateTime.UtcNow
-            };
+        if (!CheckRatingEnum(vm.Rating))
+        {
+            ModelState.AddModelError("Rating", "Invalid rating selected.");
+        }
 
-            // ─── Handle image uploads ───
-            if (model.Images != null && model.Images.Count > 0)
+        if (!vm.TypeIds.Any())
+        {
+            ModelState.AddModelError("TypeIds", "Please select a movie type.");
+        }
+        else
+        {
+            foreach (var id in vm.TypeIds)
             {
-                // Each movie gets its own folder: /uploads/movies/{movieId}/
-                var relativeDir = Path.Combine("images", "movies", movie.Id.ToString());
-                var absoluteDir = Path.Combine(env.WebRootPath, relativeDir);
-                Directory.CreateDirectory(absoluteDir);
-
-                var sortOrder = 0;  // TODO: movie image ordering
-                foreach (var file in model.Images)
+                if (CheckType(id))
                 {
-                    if (file == null || file.Length == 0) continue;
-
-                    // Validate extension
-                    var ext = Path.GetExtension(file.FileName);
-                    if (!AllowedExtensions.Contains(ext)) continue;
-
-                    // Optional: size limit (5 MB)
-                    if (file.Length > 5 * 1024 * 1024) continue;
-
-                    // Unique filename to prevent overwrites and path traversal
-                    var uniqueName = $"{Guid.NewGuid()}{ext.ToLowerInvariant()}";
-                    var absolutePath = Path.Combine(absoluteDir, uniqueName);
-
-                    using (var stream = System.IO.File.Create(absolutePath))
-                    {
-                        await file.CopyToAsync(stream);
-                    }
-
-                    movie.Images.Add(new MovieImage
-                    {
-                        Id = Guid.NewGuid(),
-                        MovieId = movie.Id,
-                        Name = Path.GetFileName(file.FileName),  // original name for display
-                        FilePath = $"/images/movies/{movie.Id}/{uniqueName}",   // file path of image
-                        SortOrder = sortOrder,
-                        IsPrimary = sortOrder == 0  // first uploaded = cover
-                    });
-                    sortOrder++;
+                    ModelState.AddModelError("TypeIds", "Invalid movie type selected.");
+                    break;
                 }
             }
-
-            db.Movies.Add(movie);
-            await db.SaveChangesAsync();
-
-            return RedirectToAction(nameof(Index));
         }
 
-    */
+        if (ModelState.IsValid)
+        {
+            db.Movies.Add(new()
+            {
+                Id = vm.Id,
+                Name = vm.Name,
+                Description = vm.Description,
+                Director = vm.Director,
+                ReleaseAt = vm.ReleaseAt,
+                Duration = vm.Duration,
+                TrailerPath = vm.TrailerPath,
+                BasePrice = vm.BasePrice,
+                Status = vm.Status,
+                RunEndAt = vm.RunEndAt,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now,
+                // TODO, updated by
+                Types = GetTypesSelected(vm.TypeIds),
+                Rating = vm.Rating,
+            });
 
+            
+
+            // ─── Handle image uploads ───
+            var saved = new List<string>();
+            string idStr = vm.Id.ToString();
+            var dir = Path.Combine("images", "movies", idStr);
+
+            var physicalDir = Path.Combine(env.WebRootPath, dir);   // or Path.Combine("wwwroot", dir)
+            Directory.CreateDirectory(physicalDir);
+            try
+            {
+                int nextOrder = vm.MainImageIndex == 0 ? 1 : 0;
+
+                for (int i = 0; i < vm.Images?.Count; i++)
+                {
+                    if (i > 20) break;
+                    var f = hp.SavePhoto(vm.Images[i], dir);
+                    saved.Add(f);
+
+                    bool isMain = (i == vm.MainImageIndex);
+
+                    db.MovieImages.Add(new MovieImage
+                    {
+                        MovieId = vm.Id,
+                        FilePath = $"images/movies/{idStr}/{f}",
+                        Name = f,
+                        IsMain = isMain,
+                        SortOrder = isMain ? 0 : nextOrder++
+                    });
+                }
+
+                await db.SaveChangesAsync();
+
+                return Json(new
+                {
+                    success = true,
+                    message = "Movie added successfully!",
+                    search = vm.TbParameter?.Search,
+                    sort = vm.TbParameter?.Sort,
+                    dir = vm.TbParameter?.Dir,
+                    page = vm.TbParameter?.Page
+                });
+            }
+            catch
+            {
+                // delete the saved file in case failed to insert to database record
+                foreach (var f in saved)
+                {
+                    hp.DeletePhoto(f, dir);
+                }
+
+                throw;
+            }
+        } 
+        else 
+        {
+            var errors = ModelState
+                .Where(x => x.Value!.Errors.Count > 0)
+                .ToDictionary(
+                    x => x.Key,
+                    x => x.Value!.Errors
+                        .Select(e => e.ErrorMessage)
+                        .ToArray()
+                );
+
+            return BadRequest(new
+            {
+                success = false,
+                errors
+            });
+        }
+    }
+
+    public IActionResult Edit(Guid id, string? search, string? sort, string? dir, int page = 1)
+    {
+        var m = db.Movies.Include(m => m.Images).Include(m => m.Types).FirstOrDefault(m => m.Id == id);
+
+        if (m == null)
+            return NotFound(new { message = $"Movie not found, id: {id}" });
+
+        var vm = new MovieFormVM
+        {
+            Id = m.Id,
+            Name = m.Name,
+            Description = m.Description,
+            Director = m.Director,
+            ReleaseAt = m.ReleaseAt,
+            Duration = m.Duration,
+            TrailerPath = m.TrailerPath,
+            BasePrice = m.BasePrice,
+            Status = m.Status,
+            RunEndAt = m.RunEndAt,
+            TypeIds = GetTypeIds(m.Types),
+            Rating = m.Rating,
+            TbParameter = new TableParameterVM
+            {
+                Search = search,
+                Sort = sort,
+                Dir = dir,
+                Page = page
+            }
+        };
+
+        PopulateDropdowns();
+        return PartialView("_MovieForm", vm);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(MovieFormVM vm)
+    {
+        var m = db.Movies.Include(m => m.Images).Include(m => m.Types).FirstOrDefault(m => m.Id == vm.Id);
+        if (m == null)
+            return NotFound(new { message = $"Movie not found, id: {vm.Id}" });
+
+        if (vm.RunEndAt < DateTime.Now)
+        {
+            ModelState.AddModelError("RunEndAt", "The time of run end at must be in the future.");
+        }
+
+        if (!CheckStatusEnum(vm.Status))
+        {
+            ModelState.AddModelError("Status", "Invalid status selected.");
+        }
+
+        if (!CheckRatingEnum(vm.Rating))
+        {
+            ModelState.AddModelError("Rating", "Invalid rating selected.");
+        }
+
+        if (!vm.TypeIds.Any())
+        {
+            ModelState.AddModelError("TypeIds", "Please select a movie type.");
+        }
+        else
+        {
+            foreach (var id in vm.TypeIds)
+            {
+                if (CheckType(id))
+                {
+                    ModelState.AddModelError("TypeIds", "Invalid movie type selected.");
+                    break;
+                }
+            }
+        }
+
+        // Find images belonging to this movie only
+        var removed = m.Images
+            .Where(i => vm.RemoveImageIds.Contains(i.Id))
+            .ToList();
+        var remaining = m.Images.Except(removed).ToList();
+
+        int totalImages = remaining.Count + (vm.Images?.Count ?? 0);
+
+        if (totalImages > 20)
+            ModelState.AddModelError("Images", "Maximum 20 images.");
+
+        if (vm.Images is { Count: > 0 })
+        {
+            if (vm.MainImageIndex < -1 || vm.MainImageIndex >= totalImages)
+                ModelState.AddModelError("MainImageIndex", "Invalid main image selection.");
+
+            foreach (var f in vm.Images)
+            {
+                var err = hp.ValidatePhoto(f);  // only validate new image, skip old/existed image
+                if (!string.IsNullOrEmpty(err))
+                {
+                    ModelState.AddModelError("Images", err);
+                }
+            }
+        }
+
+        if (ModelState.IsValid)
+        {
+            m.Name = vm.Name;
+            m.Description = vm.Description;
+            m.Director = vm.Director;
+            m.ReleaseAt = vm.ReleaseAt;
+            m.Duration = vm.Duration;
+            m.TrailerPath = vm.TrailerPath;
+            m.BasePrice = vm.BasePrice;
+            m.Status = vm.Status;
+            m.RunEndAt = vm.RunEndAt;
+            m.CreatedAt = DateTime.Now;
+            m.UpdatedAt = DateTime.Now;
+            // TODO, updated by
+            m.Types = GetTypesSelected(vm.TypeIds);
+            m.Rating = vm.Rating;
+
+            // Remove Movie Images
+            db.MovieImages.RemoveRange(removed);
+
+            var saved = new List<string>();
+            string idStr = vm.Id.ToString();
+            var dir = Path.Combine("images", "movies", idStr);
+
+            var physicalDir = Path.Combine(env.WebRootPath, dir);   // or Path.Combine("wwwroot", dir)
+            Directory.CreateDirectory(physicalDir);
+
+            try
+            {
+                int nextOrder = remaining.Count > 0
+                    ? remaining.Max(i => i.SortOrder) + 1
+                    : 0;
+
+                // Update existing images
+                for (int i = 0; i < remaining.Count; i++)
+                    remaining[i].IsMain = i == vm.MainImageIndex;
+
+                // Insert new images
+                for (int i = 0; i < (vm.Images?.Count ?? 0); i++)
+                {
+                    var f = hp.SavePhoto(vm.Images![i], dir);
+                    saved.Add(f);
+
+                    db.MovieImages.Add(new MovieImage
+                    {
+                        MovieId = m.Id,
+                        FilePath = $"images/movies/{idStr}/{f}",
+                        Name = f,
+                        IsMain = (remaining.Count + i) == vm.MainImageIndex,
+                        SortOrder = nextOrder++
+                    });
+                }
+
+                await db.SaveChangesAsync();
+
+                foreach (var img in removed)
+                    hp.DeletePhoto(img.Name, $"images/movies/{idStr}");
+
+                return Json(new
+                {
+                    success = true,
+                    message = "Movies updated successfully!",
+                    search = vm.TbParameter?.Search,
+                    sort = vm.TbParameter?.Sort,
+                    dir = vm.TbParameter?.Dir,
+                    page = vm.TbParameter?.Page
+                });
+            }
+            catch
+            {
+                // delete the saved file in case failed to insert to database record
+                foreach (var f in saved)
+                {
+                    hp.DeletePhoto(f, $"images/movies/{idStr}");
+                }
+
+                throw;
+            }
+
+        }
+        else
+        {
+            var errors = ModelState
+                .Where(x => x.Value!.Errors.Count > 0)
+                .ToDictionary(
+                    x => x.Key,
+                    x => x.Value!.Errors
+                        .Select(e => e.ErrorMessage)
+                        .ToArray()
+                );
+
+            return BadRequest(new
+            {
+                success = false,
+                errors
+            });
+        }
+
+    }
 
 
     //TODO: [Authorize]
@@ -511,9 +476,11 @@ public class AdminMovieController (DB db) : Controller
         if (m == null)
             return NotFound(new { message = $"Movie not found, id: {vm.Id}" });
 
+        string id = m.Id.ToString();
+
         var hasActiveSchedule = await db.Schedules.AnyAsync(s =>
             s.MovieId == vm.Id &&
-            s.EndTime > DateTime.Now
+            s.EndTime >= DateTime.Now
         );
 
         if (hasActiveSchedule)
@@ -528,7 +495,16 @@ public class AdminMovieController (DB db) : Controller
         if (ModelState.IsValid)
         {
             db.Movies.Remove(m);
-            await db.SaveChangesAsync();
+
+            try
+            {
+                await db.SaveChangesAsync();
+                DeleteMovieFolder(id);
+            }
+            catch (Exception)
+            {
+                return NotFound(new { message = "Failed to delete movie. Please try again." });
+            }
         }
 
         return RedirectToAction(nameof(Index), new
@@ -540,35 +516,81 @@ public class AdminMovieController (DB db) : Controller
         });
     }
 
-
-    public bool CheckStatus(MovieStatus status)
+    public bool CheckStatusEnum(MovieStatus status)
     {
         return Enum.IsDefined(status);
     }
-    public bool CheckRating(MovieRating rating)
+    public bool CheckRatingEnum(MovieRating rating)
     {
         return Enum.IsDefined(rating);
     }
-
+    public bool CheckStatus(string s)
+    {
+        return string.IsNullOrEmpty(s) || Enum.GetNames<MovieStatus>().Contains(s, StringComparer.Ordinal);
+    }
     public bool CheckRating(string s)
     {
-        return string.IsNullOrEmpty(s) || Enum.GetNames<SeatType>().Contains(s, StringComparer.Ordinal);
+        return string.IsNullOrEmpty(s) || Enum.GetNames<MovieRating>().Contains(s, StringComparer.Ordinal);
+    }
+    public bool CheckType(Guid id)
+    {
+        return !db.MovieTypes.Any(t => t.Id == id);
+    }
+    public bool CheckUrl(string? str)
+    {
+        var s = str?.ToString();
+        if (string.IsNullOrWhiteSpace(s)) return true;
+
+        return Uri.TryCreate(s, UriKind.Absolute, out var uri)
+               && uri.Scheme == Uri.UriSchemeHttps;
     }
 
-    public bool CheckCategory(string? s)
+    private List<MovieType> GetTypesSelected(List<Guid> ids)
     {
-        return string.IsNullOrEmpty(s) || Enum.GetNames<SeatCategory>().Contains(s, StringComparer.Ordinal);
+        if (ids.Count == 0) return [];
+
+        return db.MovieTypes
+                 .Where(t => ids.Contains(t.Id))
+                 .ToList();
+    }
+
+    private List<Guid> GetTypeIds(List<MovieType> types)
+    {
+        if (types == null || types.Count == 0)
+            return [];
+
+        return types
+            .Select(t => t.Id)
+            .ToList();
     }
 
     private void PopulateDropdowns()
     {
-        ViewBag.MovieTypes = new SelectList(
+        ViewBag.MovieTypes = new MultiSelectList(
             db.MovieTypes.OrderBy(t => t.Name).ToList(),
             "Id", "Name");
+        ViewBag.MovieStatuses = new SelectList(Enum.GetValues(typeof(MovieStatus)));
+        ViewBag.MovieRatings = new SelectList(Enum.GetValues(typeof(MovieRating)));
+
+    }
+
+    private void DeleteMovieFolder(string movieId)
+    {
+        var folder = Path.Combine(
+            env.WebRootPath,
+            "images",
+            "movies",
+            movieId
+        );
+
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     // ----- MOVIE TYPE -------------------------------------------------------------
-    public IActionResult MovieTypes(string? search, string? sort, string? dir, int page = 1)
+    public IActionResult MovieType(string? search, string? sort, string? dir, int page = 1)
     {
         // Search
         ViewBag.Search = search = search?.Trim() ?? "";
@@ -796,7 +818,7 @@ public class AdminMovieController (DB db) : Controller
             await db.SaveChangesAsync();
         }
 
-        return RedirectToAction(nameof(MovieTypes), new
+        return RedirectToAction(nameof(MovieType), new
         {
             name = vm.TbParameter?.Search,
             sort = vm.TbParameter?.Sort,

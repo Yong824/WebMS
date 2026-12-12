@@ -1713,8 +1713,11 @@ html[data-theme="dark"] .um-page {
             cursor: pointer;
             transition: color 0.15s;
         }
+            .um-table th.sortable a {
+                color: var(--um-muted);
+            }
 
-            .um-table th.sortable:hover {
+            .um-table th.sortable:hover, .um-table th.sortable a:hover {
                 color: var(--um-text);
             }
 

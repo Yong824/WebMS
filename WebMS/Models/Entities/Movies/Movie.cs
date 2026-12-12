@@ -25,7 +25,7 @@ public class Movie
     [MaxLength(255)]
     public string Director { get; set; }
 
-    public DateTime ReleaseAt { get; set; } = DateTime.Now;
+    public DateOnly ReleaseAt { get; set; }
 
     public int Duration { get; set; } = 120;
 
@@ -49,7 +49,7 @@ public class Movie
     [DeleteBehavior(DeleteBehavior.SetNull)]
     public User? UpdatedByUser { get; set; }
 
-    public List<MovieType> Types { get; set; }
+    public List<MovieType> Types { get; set; } = [];
 
     public MovieRating Rating { get; set; } = MovieRating.G;
 

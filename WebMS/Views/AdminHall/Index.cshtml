@@ -4,27 +4,56 @@
 
 @section head {
     <link rel="stylesheet" href="/css/seat-layout.css" asp-append-version="true">
+    <style>
+        .um-table .popup {
+            position: absolute;
+            z-index: 20;
+            white-space: nowrap;
+            top: 50%;
+            left: 100%;
+            transform: translate(6px, -50%);
+            display: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            background-color: var(--um-card-bg, #ffffff);
+            color: var(--um-text, #111827);
+            border: 1px solid var(--um-card-border, #e5e7eb);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .um-footer .pagination {
+            margin: 0;
+        }
+    </style>
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Manage Halls</h2>
-    <button type="button" class="btn btn-primary" data-popup="/AdminHall/Create" data-popup-target="#hallModal">
-        + Add New Hall
-    </button>
-</div>
+<div class="um-page">
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <span class="um-title-icon fs-3">🎬</span>
+            <h1 class="um-title">Manage Halls</h1>
+        </div>
+        <button type="button" class="btn-um-gold" data-popup="/AdminHall/Create" data-popup-target="#hallModal">
+            <i class="fa-solid fa-plus"></i> Add New Hall
+        </button>
+    </div>
 
-<div id="target">
-    <partial name="_HallTable">
-</div>
+    <div id="target">
+        <partial name="_HallTable">
+    </div>
 
-<!-- Modal Shell for Create Hall -->
-<div class="modal fade" id="hallModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content" id="hallModalContent">
-            <!-- Form will be loaded here via AJAX -->
+    <!-- Modal Shell for Create Hall -->
+    <div class="modal fade" id="hallModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content" id="hallModalContent">
+                <!-- Form will be loaded here via AJAX -->
+            </div>
         </div>
     </div>
+
 </div>
+
 
 @section foot {
     <script src="~/js/admin-hall.js" asp-append-version="true"></script>

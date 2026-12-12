@@ -44,4 +44,13 @@ public static class Extensions
         }) ?? string.Empty;
     }
 
+    public static DateOnly ToDateOnly(this DateTime dt)
+    {
+        return DateOnly.FromDateTime(dt);
+    }
+
+    public static TimeOnly ToTimeOnly(this DateTime dt)
+    {
+        return TimeOnly.FromDateTime(dt);
+    }
 }
