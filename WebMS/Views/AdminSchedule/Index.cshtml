@@ -1,112 +1,187 @@
-﻿@model WebMS.Models.ViewModels.Admin.WeeklyScheduleVM
+﻿@model WebMS.Models.ViewModels.Admin.ScheduleBoardVM
 @{
-    ViewBag.Title = "Schedule";
-    var days = Enumerable.Range(0, 7).Select(i => Model.StartOfWeek.AddDays(i)).ToList();
+    ViewBag.Title = "Schedule Board";
+
+    const double pxPerMin = 1.2;
+    var hourWidth = 60 * pxPerMin;
+    var dayStart = Model.SelectedDate.AddHours(Model.DayStartHour);
+    var dayEnd = Model.SelectedDate.AddHours(Model.DayEndHour);
+    var totalMinutes = (dayEnd - dayStart).TotalMinutes;
+    var totalWidth = totalMinutes * pxPerMin;
+    var hourCount = (int)(totalMinutes / 60);
+
+    var now = DateTime.Now;
+    var isToday = Model.SelectedDate.Date == now.Date;
+    var cutoff = now > dayEnd ? dayEnd : now;
+    var pastWidth = isToday ? Math.Max(0, (cutoff - dayStart).TotalMinutes * pxPerMin) : 0;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Schedule Timetable</h2>
 
-    <div class="btn-group">
-        <!-- Week Navigation -->
-        <a asp-action="Index" asp-route-weekOffset="@(Model.WeekOffset - 1)" asp-route-cinemaId="@Model.CinemaId" class="btn btn-outline-primary">
-            &laquo; Previous Week
-        </a>
-        <button class="btn btn-outline-secondary disabled">
-            @Model.StartOfWeek.ToString("MMM dd") - @Model.StartOfWeek.AddDays(6).ToString("MMM dd, yyyy")
-        </button>
-        <a asp-action="Index" asp-route-weekOffset="@(Model.WeekOffset + 1)" asp-route-cinemaId="@Model.CinemaId" class="btn btn-outline-primary">
-            Next Week &raquo;
-        </a>
+@section head {
+    <link rel="stylesheet" href="/css/schedule.css" asp-append-version="true">
+}
+
+<div class="schedule-board" data-schedule-board data-now-minute="@Model.BoardNowMinute" style="--px-per-min:@pxPerMin">
+    @Html.AntiForgeryToken()
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="mb-0">Schedule Board</h2>
+        <div class="btn-group">
+            <a asp-action="Index" asp-route-cinemaId="@Model.CinemaId"
+               asp-route-date="@Model.PrevDate.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-primary">&laquo; Prev</a>
+            <button class="btn btn-outline-secondary disabled">@Model.SelectedDate.ToString("ddd, dd MMM yyyy")</button>
+            <a asp-action="Index" asp-route-cinemaId="@Model.CinemaId"
+               asp-route-date="@Model.NextDate.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-primary">Next &raquo;</a>
+        </div>
+    </div>
+
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <input type="hidden" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+        <div class="col-auto">
+            <label class="form-label small mb-0">Cinema</label>
+            <select name="cinemaId" class="form-select" onchange="this.form.submit()">
+                <option value="">All cinemas</option>
+                @foreach (var c in Model.Cinemas)
+                {
+                    <option value="@c.Id" selected="@(Model.CinemaId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+    </form>
+
+    <div class="d-flex gap-3 small text-muted mb-2">
+        <span><span class="badge" style="background:#198754">&nbsp;</span> Matinee</span>
+        <span><span class="badge" style="background:#0d6efd">&nbsp;</span> Regular</span>
+        <span><span class="badge" style="background:#dc3545">&nbsp;</span> Prime</span>
+        <span class="ms-auto">Every block reserves 15 min MC before + 15 min cleaning after.</span>
+    </div>
+
+    <div class="row g-3">
+        <!-- Movie palette -->
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header bg-light fw-bold small">Drag a movie onto a hall</div>
+                <div class="card-body p-2" style="max-height:70vh;overflow-y:auto;">
+                    @foreach (var m in Model.Movies)
+                    {
+                        <div class="card mb-2 movie-card"
+                             draggable="true"
+                             data-movie-id="@m.Id"
+                             data-movie-name="@m.Name"
+                             data-duration="@m.Duration">
+                            <div class="card-body p-2">
+                                <div class="fw-bold small">@m.Name</div>
+                                <div class="text-muted" style="font-size:.72rem;">
+                                    @m.Duration min + 30 buffer = @m.TotalBlockMinutes min block
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Timeline grid -->
+        <div class="col-lg-9">
+            <div style="overflow-x:auto;">
+                <div style="min-width:@(totalWidth + 170)px;">
+
+                    <!-- Hour ruler -->
+                    <div class="d-flex mb-1">
+                        <div style="width:170px;flex-shrink:0;"></div>
+                        <div class="position-relative" style="height:22px;width:@(totalWidth)px;">
+                            @for (int h = 0; h < hourCount; h++)
+                            {
+                                var label = dayStart.AddHours(h);
+                                var suffix = label.Date > Model.SelectedDate.Date ? "+1d" : "";
+                                <span class="position-absolute text-muted"
+                                      style="left:@(h * hourWidth)px;font-size:.7rem;">
+                                    @label.ToString("HH:mm")@suffix
+                                </span>
+
+                                @if (Model.BoardNowMinute > 0 && Model.BoardNowMinute < totalMinutes)
+                                {
+                                    <div class="now-line" style="left:@(Model.BoardNowMinute * pxPerMin)px;height:22px;"></div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    @foreach (var hall in Model.Halls)
+                    {
+                        var dayStartIso = dayStart.ToString("yyyy-MM-ddTHH:mm:ss");
+                        <div class="d-flex align-items-center mb-2">
+                            <div style="width:170px;flex-shrink:0;">
+                                <div class="fw-bold small">@hall.Name</div>
+                                <div class="text-muted" style="font-size:.7rem;">@hall.CinemaName</div>
+                            </div>
+
+                            <div class="timeline-track"
+                                 data-hall-id="@hall.Id"
+                                 data-day-start="@dayStartIso"
+                                 style="width:@(totalWidth)px;height:68px;position:relative;background:#f8f9fa;border-radius:6px;overflow:hidden;">
+                                
+                                 @if (pastWidth > 0)
+                                {
+                                    <div class="past-overlay" style="left:0;width:@(pastWidth)px;"></div>
+                                }
+
+                                @if (Model.BoardNowMinute > 0 && Model.BoardNowMinute < totalMinutes)
+                                {
+                                    <div class="now-line" style="left:@(Model.BoardNowMinute * pxPerMin)px;"></div>
+                                }
+
+                                @for (int h = 0; h < hourCount; h++)
+                                {
+                                    <div class="hour-line" style="position:absolute;top:0;bottom:0;left:@(h * hourWidth)px;"></div>
+                                }
+
+                                @foreach (var s in hall.Schedules)
+                                {
+                                    var blockStart = s.PreShowStart;
+                                    var blockEnd = s.CleaningEnd;
+                                    if (blockEnd <= dayStart || blockStart >= dayEnd) { continue; }
+
+                                    var left = Math.Max(0, (blockStart - dayStart).TotalMinutes * pxPerMin);
+                                    var width = Math.Min(totalWidth - left, (blockEnd - blockStart).TotalMinutes * pxPerMin);
+                                    var tier = s.Tier.ToString().ToLower();
+                                    <div class="schedule-block @tier"
+                                         draggable="true"
+                                         data-schedule-id="@s.Id"
+                                         data-hall-id="@hall.Id"
+                                         data-showtime="@s.Showtime.ToString("yyyy-MM-ddTHH:mm:ss")"
+                                         data-duration="@s.Duration"
+                                         style="left:@(left)px;width:@(width)px;"
+                                         title="@s.MovieName &#10;@s.Showtime.ToString("HH:mm") - @s.EndTime.ToString("HH:mm") (Cleaning till @s.CleaningEnd.ToString("HH:mm"))">
+                                        <div class="fw-bold" style="font-size:.72rem;">@s.Showtime.ToString("HH:mm")</div>
+                                        <div class="movie-line">@s.MovieName</div>
+                                        <div style="font-size:.6rem;opacity:.85;">@s.Format</div>
+                                        <div class="pre-seg"></div>
+                                        <div class="post-seg"></div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-
-<!-- Cinema Filter -->
-<form method="get" class="mb-3 d-flex gap-2">
-    <input type="hidden" name="weekOffset" value="@Model.WeekOffset" />
-    <select name="cinemaId" class="form-select w-auto" onchange="this.form.submit()">
-        <option value="">All Cinemas</option>
-        @foreach (var cinema in Model.Cinemas)
-        {
-            <option value="@cinema.Id" selected="@(Model.CinemaId == cinema.Id)">@cinema.Name</option>
-        }
-    </select>
-</form>
-
-<div class="table-responsive">
-    <table class="table table-bordered table-sm text-center align-middle">
-        <thead class="table-dark">
-            <tr>
-                <th style="width: 150px;">Hall / Date</th>
-                @foreach (var day in days)
-                {
-                    <th class="@(day.Date == DateTime.Today ? "bg-primary" : "")">
-                        @day.ToString("ddd")<br />
-                        <small>@day.ToString("dd MMM")</small>
-                    </th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var hall in Model.Halls)
-            {
-                <tr>
-                    <td class="fw-bold bg-light text-start">
-                        @hall.Name <br />
-                        <small class="text-muted">@hall.Cinema.Name</small>
-                    </td>
-                    @foreach (var day in days)
-                    {
-                        var daySchedules = Model.Schedules
-                            .Where(s => s.HallId == hall.Id && s.Showtime.Date == day.Date)
-                            .OrderBy(s => s.Showtime)
-                            .ToList();
-
-                        <td class="p-1" style="vertical-align: top;">
-                            @if (!daySchedules.Any())
-                            {
-                                <a href="#" class="btn btn-sm btn-light w-100 text-muted"
-                                   style="border: 1px dashed #ccc;"
-                                   data-modal-url="/AdminSchedule/Create?hallId=@hall.Id&date=@day.ToString("yyyy-MM-dd")"
-                                   data-modal-target="#scheduleModal">
-                                    + Add
-                                </a>
-                            }
-                            @foreach (var schedule in daySchedules)
-                            {
-                                var endTime = schedule.Showtime.AddMinutes(schedule.Movie.Duration);
-                                var cleaningEnd = endTime.AddMinutes(30);
-
-                                <div class="card mb-1 border-0 shadow-sm" style="background-color: #e3f2fd;">
-                                    <div class="card-body p-1 text-start">
-                                        <div class="fw-bold text-primary" style="font-size: 0.85rem;">
-                                            @schedule.Showtime.ToString("HH:mm") - @endTime.ToString("HH:mm")
-                                        </div>
-                                        <div style="font-size: 0.75rem; line-height: 1.1;">
-                                            @schedule.Movie.Name
-                                        </div>
-                                        <div class="text-danger" style="font-size: 0.65rem;">
-                                            Cleaning till @cleaningEnd.ToString("HH:mm")
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                        </td>
-                    }
-                </tr>
-            }
-        </tbody>
-    </table>
+<div class="schedule-trash" data-schedule-trash>
+    <i class="bi bi-trash"></i>
+    <span>Drop to delete</span>
 </div>
 
 <div class="modal fade" id="scheduleModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
-            <!-- Form loads here -->
+            <!-- AJAX loads here -->
         </div>
     </div>
 </div>
 
 @section foot {
-    <script src="~/js/cinema-editor.js" asp-append-version="true"></script>
+    <script src="~/js/admin-schedule.js" asp-append-version="true"></script>
 }
