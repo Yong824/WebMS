@@ -6,148 +6,194 @@
 @{
     string[] fields = ["Id", "Name", "Description", "Director", "ReleaseAt", "CreatedAt", "UpdatedAt", "UpdatedByUser", "Duration", " TrailerPath", "BasePrice", "Status", "Rating", "Types", "Favorite By"];
     var defaultMerchant = Cf["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
+
+    string currentSort = ViewBag.Sort as string ?? "";
+    string currentDir = ViewBag.Dir as string ?? "";
+
+    string SortArrow(string fieldKey)
+    {
+        if (currentSort != fieldKey) return "⇅";
+        if (string.IsNullOrEmpty(currentDir)) return "⇅";
+        return currentDir == "des" ? "▼" : "▲";
+    }
 }
 
 @Html.Hidden("sort", "", new { form = "f" })
 @Html.Hidden("dir", "", new { form = "f" })
 
-<form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f">
-    @Html.TextBox("search", "", new { type = "search", autofocus = "", data_trim = "" })
-    <button>Search</button>
-    <img src="/images/loader.gif" id="loader" style="display: none">
-</form>
+<div class="um-panel">
+    <div class="um-panel-top">
+        <h2 class="um-panel-heading">
+            <span class="um-title-icon">🎬</span> All Movies
+        </h2>
 
-<div class="table-scroll">
-    <table class="table movie-table" id="movieTable">
-        <tr>
-            @foreach (var f in fields)
-            {
-                string d = "asc";
-                string c = "";
+        <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f" class="um-search-group">
+            <div class="um-search-box">
+                <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
+                @Html.TextBox("search", "", new { type = "search", placeholder = "Search cinemas...", autofocus = "", data_trim = "" })
+            </div>
+            <button class="btn-um-gold">Search</button>
+            <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
+        </form>
 
-                if (f == ViewBag.Sort)
+    </div>
+
+    <div class="table-responsive">
+        <table class="movie-table um-table" id="movieTable">
+            <tr>
+                @foreach (var f in fields)
                 {
-                    d = ViewBag.Dir switch
-                    {
-                        "asc" => "des",
-                        "des" => "",
-                        _ => "asc"
-                    };
+                    string d = "asc";
+                    string c = "";
 
-                    c = ViewBag.Dir;
+                    if (f == ViewBag.Sort)
+                    {
+                        d = ViewBag.Dir switch
+                        {
+                            "asc" => "des",
+                            "des" => "",
+                            _ => "asc"
+                        };
+
+                        c = ViewBag.Dir;
+                    }
+
+                    <th class="sortable">
+                        <a data-ajax="true"
+                           data-ajax-update="#target"
+                           data-ajax-loading="#loader"
+                           href="?search=@ViewBag.Search&sort=@f&dir=@d"
+                           class="@c text-decoration-none d-inline-flex align-items-center justify-content-between w-100">
+                            @f
+                            <span class="ms-1">@SortArrow(f)</span>
+                        </a>
+                    </th>
                 }
 
-                <th>
-                    <a data-ajax="true"
-                       data-ajax-update="#target"
-                       data-ajax-loading="#loader"
-                       href="?search=@ViewBag.Search&sort=@f&dir=@d" class="@c">@f</a>
-                </th>
-            }
-
-            <th>Image</th>
-            <th>Actions</th>
-        </tr>
-
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="17" class="text-center text-muted py-4">
-                    No movie found.
-                </td>
+                <th>IMAGE</th>
+                <th class="text-end" style="width: 110px;">ACTIONS</th>
             </tr>
-        }
-        @foreach (var m in Model)
-        {
-            <tr>
-                <td class="to-popup-cell">
-                    @m.DisplayId
-                    <span class="popup">@m.Id</span>
-                </td>
-                <td>@m.Name</td>
-                <td>@m.Description</td>
-                <td>@m.Director</td>
-                <td>@m.ReleaseAt</td>
-                <td>@m.CreatedAt</td>
-                <td>@m.UpdatedAt</td>
-                <td>
-                    @if (m.UpdatedByUser != null)
-                    {
-                        @m.UpdatedByUser.Name
-                    }
-                    else
-                    {
-                        <span class="has-tip grey-out" title="The admin account that created this movie has been deleted.">
-                            [none] <span aria-hidden="true">ⓘ</span>
-                        </span>
-                    }
-                </td>
-                <td>@m.Duration</td>
-                <td>@m.TrailerPath</td>
-                <td>@m.BasePrice</td>
-                <td>@m.Status</td>
-                <td>@m.Rating</td>
-                <td>
-                    <ul>
-                        @if (m.Types == null || m.Types.Count == 0)
+
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="17" class="text-center py-5 text-muted">
+                        No movie found. Click <strong>+ Add New Movie</strong> to create one.
+                    </td>
+                </tr>
+            }
+            @foreach (var m in Model)
+            {
+                <tr>
+                    <td class="to-popup-cell">
+                        <span class="fw-semibold">@m.DisplayId</span>
+                        <span class="popup">@m.Id</span>
+                    </td>
+                    <td class="fw-semibold">@m.Name</td>
+                    <td>@m.Description</td>
+                    <td>@m.Director</td>
+                    <td>@m.ReleaseAt</td>
+                    <td>@m.CreatedAt</td>
+                    <td>@m.UpdatedAt</td>
+                    <td>
+                        @if (m.UpdatedByUser != null)
                         {
-                            <li>[None]</li>
+                            @m.UpdatedByUser.Name
                         }
                         else
                         {
-                            @for (int i = 0; i < m.Types.Count; i++)
-                            {
-                                <li>@m.Types[i].Name</li>
-                            }
+                            <span class="has-tip grey-out" title="The admin account that created this movie has been deleted.">
+                                [none] <span aria-hidden="true">ⓘ</span>
+                            </span>
                         }
-                    </ul>
-                </td>
-                <td>@m.FavoriteBy</td>
-                <td>
-                    @if (m.MainImage != null)
-                    {
-                        <img src="@m.MainImage.FilePath" alt="@m.MainImage.Name"
-                             style="width:80px;height:60px;object-fit:cover;cursor:zoom-in"
-                             data-zoom="@string.Join("|", m.Images.OrderBy(f => f.SortOrder).Select(f => f.FilePath))"
-                             data-start="@m.Images.OrderBy(f => f.SortOrder).ToList().IndexOf(m.MainImage)" />
-                    }
-                    else
-                    {
-                        <span>No Image</span>
-                    }
-                </td>
-                <td>
-                    <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "Edit", m.Id)"
-                            data-popup-target="#movieModal" class="btn btn-primary" id="btnEditMovie">
-                        Edit
-                    </button>
-                    <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "Delete", m.Id)"
-                            data-popup-target="#movieModal" class="btn btn-secondary" id="btnDeleteMovie">
-                        Delete
-                    </button>
-                </td>
-            </tr>
-        }
-    </table>
+                    </td>
+                    <td>@m.Duration</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(m.TrailerPath))
+                        {
+                            <span>@m.TrailerPath</span>
+                        }
+                        else
+                        {
+                            <span class="grey-out">[none]</span>
+                        }
+                    </td>
+                    <td>@m.BasePrice</td>
+                    <td>@m.Status</td>
+                    <td>@m.Rating</td>
+                    <td>
+                        <ul>
+                            @if (m.Types == null || m.Types.Count == 0)
+                            {
+                                <li>[None]</li>
+                            }
+                            else
+                            {
+                                @for (int i = 0; i < m.Types.Count; i++)
+                                {
+                                    <li>@m.Types[i].Name</li>
+                                }
+                            }
+                        </ul>
+                    </td>
+                    <td>@m.FavoriteBy</td>
+                    <td>
+                        @if (m.MainImage != null)
+                        {
+                            <img src="@m.MainImage.FilePath" alt="@m.MainImage.Name"
+                                 style="width:80px;height:60px;object-fit:cover;cursor:zoom-in"
+                                 data-zoom="@string.Join("|", m.Images.OrderBy(f => f.SortOrder).Select(f => f.FilePath))"
+                                 data-start="@m.Images.OrderBy(f => f.SortOrder).ToList().IndexOf(m.MainImage)" />
+                        }
+                        else
+                        {
+                            <span>No Image</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "Edit", m.Id)"
+                                data-popup-target="#movieModal" class="btn btn-primary" id="btnEditMovie" title="Edit">
+                            <i class="fa-regular fa-pen-to-square"></i>
+                        </button>
+                        <button type="button" data-popup="@Url.GetPopupUrl("AdminMovie", "Delete", m.Id)"
+                                data-popup-target="#movieModal" class="btn btn-secondary" id="btnDeleteMovie" title="Delete">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </table>
+    </div>
 </div>
 
-@{
-    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
-    options.LinkToFirstPageFormat = "First";
-    options.LinkToLastPageFormat = "Last";
-    options.LinkToPreviousPageFormat = "Previous";
-    options.LinkToNextPageFormat = "Next";
 
-    var ajaxOptions = new AjaxOptions
-    {
-        HttpMethod = "get",
-        UpdateTargetId = "target",
-        LoadingElementId = "#loader",
-    };
-}
+<div class="um-footer">
+    <div class="um-summary">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>
+            Showing @Model.Count of @Model.TotalItemCount movies
+            (Page @Model.PageNumber of @(Model.PageCount == 0 ? 1 : Model.PageCount))
+        </span>
+    </div>
 
-@Html.PagedListPager(
-    Model,
-    p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
-    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
-)
+    @{
+        var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+        options.LinkToFirstPageFormat = "First";
+        options.LinkToLastPageFormat = "Last";
+        options.LinkToPreviousPageFormat = "Previous";
+        options.LinkToNextPageFormat = "Next";
+
+        var ajaxOptions = new AjaxOptions
+        {
+            HttpMethod = "get",
+            UpdateTargetId = "target",
+            LoadingElementId = "#loader",
+        };
+    }
+
+    @Html.PagedListPager(
+        Model,
+        p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+    )
+</div>

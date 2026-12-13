@@ -20,7 +20,7 @@ function loadLayoutPreview(layoutId) {
     });
 }
 
-$(document).on('mouseenter', '.table .seat-layout', function () {
+$(document).on('mouseenter', '.um-table .seat-layout', function () {
     // get the data-layout-id value
     const layoutId = $(this).data('layout-id');
 

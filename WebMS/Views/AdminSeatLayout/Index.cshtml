@@ -6,16 +6,24 @@
     <link rel="stylesheet" href="/css/seat-layout.css" asp-append-version="true">
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Manage Seat Layout</h2>
-    <a type="button" class="btn btn-primary" href="/AdminSeatLayout/CreateTemplate">
-        + Create New Template
-    </a>
+
+<div class="um-page">
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <span class="um-title-icon fs-3">💺</span>
+            <h1 class="um-title">Manage Seat Layouts</h1>
+        </div>
+        <a type="button" class="btn-um-gold" style="text-decoration: none;" href="/AdminSeatLayout/CreateTemplate">
+            <i class="fa-solid fa-plus"></i> Create New Template
+        </a>
+    </div>
+
+    <div id="target">
+        <partial name="_SeatLayoutTable">
+    </div>
+
 </div>
 
-<div id="target">
-    <partial name="_SeatLayoutTable">
-</div>
 
 <!-- Modal Shell for Create Hall -->
 <div class="modal fade" id="seatLayoutModal" tabindex="-1" aria-hidden="true">

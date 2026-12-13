@@ -195,16 +195,27 @@
     </style>
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Manage Movies</h2>
-    <button type="button" data-popup="@Url.Action("Create", "AdminMovie")" data-popup-target="#movieModal" class="btn btn-primary" id="btnAddMovie">
-        + Add New Movie
-    </button>
+<div class="um-page">
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <span class="um-title-icon fs-3">🎬</span>
+            <h1 class="um-title">Manage Movies</h1>
+        </div>
+        <button type="button"
+                data-popup="@Url.Action("Create", "AdminMovie")"
+                data-popup-target="#movieModal"
+                class="btn-um-gold"
+                id="btnAddMovie">
+            <i class="fa-solid fa-plus"></i> Add New Movie
+        </button>
+    </div>
+
+    <div id="target">
+        <partial name="_MovieTable">
+    </div>
+
 </div>
 
-<div id="target">
-    <partial name="_MovieTable">
-</div>
 
 <div id="zoom">
     <button type="button" data-lb="prev" class="lb-btn lb-prev">‹</button>
