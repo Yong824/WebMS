@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using WebMS.Models.Entities.Movies;
@@ -7,27 +8,28 @@ using WebMS.Models.Entities.Schedules;
 using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using WebMS.Services;
+using System.Security.Claims;
 
 namespace WebMS.Controllers;
 
-public class AdminScheduleController (DB db, ScheduleService scheduleService) : Controller
+public class AdminScheduleController (DB db) : Controller
 {
+    private Guid GetAdminId() => Guid.Parse(User.FindFirstValue("UserId")!);
+
     private const int PreShowMinutes = 15;
     private const int CleaningMinutes = 15;
     private const int DayStartHour = 6;
     private const int DayEndHour = 27;      // 03:00 next day
 
 
-    public async Task<IActionResult> Index(Guid? cinemaId, DateTime? date)
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Index(Guid? cinemaId, DateTime? date, bool isPartial = false)
     {
         var day = (date ?? DateTime.Today).Date;
         var dayStart = day.AddHours(DayStartHour);
         var dayEnd = day.AddHours(DayEndHour);
         var totalBoardMinutes = (dayEnd - dayStart).TotalMinutes;
-        var boardNowMinute = (int)Math.Clamp(
-            (DateTime.Now - dayStart).TotalMinutes,
-            0,
-            totalBoardMinutes);
+        var boardNowMinute = (int)Math.Clamp((DateTime.Now - dayStart).TotalMinutes, 0, totalBoardMinutes);
 
         var cinemas = await db.Cinemas.OrderBy(c => c.Name).ToListAsync();
 
@@ -38,6 +40,7 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
 
         var schedules = await db.Schedules
             .Include(s => s.Movie)
+            .Include(c => c.CreatedByUser)
             .Where(s => hallIds.Contains(s.HallId)
                      && s.Showtime < dayEnd.AddMinutes(PreShowMinutes)
                      && s.EndTime > dayStart.AddMinutes(-CleaningMinutes))
@@ -49,6 +52,8 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
         {
             CinemaId = cinemaId,
             SelectedDate = day,
+            DayStartHour = DayStartHour,
+            DayEndHour = DayEndHour,
             BoardNowMinute = boardNowMinute,
             Cinemas = cinemas,
             Halls = halls.Select(h => new HallBoardVM
@@ -70,17 +75,28 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
                         Tier = s.ShowtimeTier
                     }).ToList()
             }).ToList(),
-            Movies = movies.Select(m => new MoviePaletteVM
-            {
-                Id = m.Id,
-                Name = m.Name,
-                Duration = m.Duration
-            }).ToList()
+            Movies = movies
+                    .Where(m => m.Status != MovieStatus.Archived)
+                    .OrderBy(m => m.CreatedAt)
+                    .Select(m => new MoviePaletteVM
+                    {
+                        Id = m.Id,
+                        Name = m.Name,
+                        Duration = m.Duration
+                    }).ToList()
         };
 
-        return View(vm);
+        if (isPartial)
+        {
+            return PartialView("_Timeline", vm);
+        }
+        else
+        {
+            return View(vm);
+        }
     }
 
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetCreateForm(Guid hallId, Guid? movieId, DateTime showtime)
     {
         var hall = await db.Halls.Include(h => h.Cinema).FirstOrDefaultAsync(h => h.Id == hallId);
@@ -104,6 +120,7 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateScheduleDto dto)
     {
@@ -111,7 +128,17 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
         var movie = await db.Movies.FirstOrDefaultAsync(m => m.Id == dto.MovieId);
 
         if (hall == null) ModelState.AddModelError("", "Hall not found.");
-        if (movie == null) ModelState.AddModelError("", "Movie not found.");
+
+        if (movie != null)
+        {
+            var boundsError = ValidateBoardBounds(dto.Showtime, movie.Duration);
+            if (boundsError != null) 
+                ModelState.AddModelError("", boundsError);
+        }
+        else
+        {
+            ModelState.AddModelError("", "Movie not found.");
+        }
 
         if (dto.Showtime < DateTime.Now)
             ModelState.AddModelError(nameof(dto.Showtime), "Showtime cannot be in the past.");
@@ -156,18 +183,120 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
         return PartialView("_CreateScheduleForm", dto);   // 200 OK w/ HTML so AJAX can swap it in
     }
 
-    // ---------- GUARD ----------
-    private async Task<bool> ScheduleHasBookingsAsync(Guid scheduleId)
+    // ---------- EDIT ----------
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Edit(Guid id)
     {
-        // Reject when a ticket is sold OR any seat left the "Available" state
-        // (Reserved / Held / Sold / Attended …).
-        return await db.SeatSchedules.AnyAsync(ss =>
-            ss.ScheduleId == scheduleId &&
-            (ss.MovieTicketId != null || ss.Status != SeatScheduleStatus.Available));
+        var schedule = await db.Schedules
+                               .Include(s => s.Movie)
+                               .Include(s => s.Hall).ThenInclude(h => h.Cinema)
+                               .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (schedule == null) return NotFound();
+
+        var movies = await db.Movies.OrderBy(m => m.Name).ToListAsync();
+
+        var dto = new CreateScheduleDto
+        {
+            Id = schedule.Id,
+            HallId = schedule.HallId,
+            MovieId = schedule.MovieId,
+            Showtime = schedule.Showtime,
+            ShowtimeTier = schedule.ShowtimeTier,
+            Format = schedule.Format,
+            TimeMultiplier = schedule.TimeMultiplier,
+            MovieName = schedule.Movie.Name,
+            HallName = schedule.Hall.Name,
+            CinemaName = schedule.Hall.Cinema?.Name,
+            MovieDuration = schedule.Movie.Duration
+        };
+
+        PopulateFormBags(schedule.Hall, movies, dto);
+        return PartialView("_CreateScheduleForm", dto);
+    }
+
+    // ---------- SAVE EDIT ----------
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(CreateScheduleDto dto)
+    {
+        if (!dto.Id.HasValue)
+            return Json(new { success = false, message = "Missing schedule id." });
+
+        var schedule = await db.Schedules
+            .Include(s => s.Movie)
+            .FirstOrDefaultAsync(s => s.Id == dto.Id.Value);
+
+        if (schedule == null)
+            return Json(new { success = false, message = "Schedule not found." });
+
+        if (schedule.Showtime < DateTime.Now)
+            return Json(new { success = false, message = "Schedule has already started and cannot be modified." });
+
+        // Guard: cannot edit a schedule that already has bookings
+        if (await ScheduleHasBookingsAsync(schedule.Id))
+            return Json(new
+            {
+                success = false,
+                message = "This schedule already has seats / tickets assigned and cannot be edited."
+            });
+
+        if (dto.Showtime < DateTime.Now)
+            ModelState.AddModelError(nameof(dto.Showtime), "Showtime cannot be in the past.");
+
+        var movie = await db.Movies.FirstOrDefaultAsync(m => m.Id == dto.MovieId);
+        if (movie == null)
+        {
+            ModelState.AddModelError(nameof(dto.MovieId), "Movie not found.");
+        }
+        else
+        {
+            var boundsError = ValidateBoardBounds(dto.Showtime, movie.Duration);
+            if (boundsError != null) ModelState.AddModelError("", boundsError);
+        }
+
+        // Conflict check (exclude self)
+        if (ModelState.IsValid && movie != null)
+        {
+            var endTime = dto.Showtime.AddMinutes(movie.Duration);
+            var conflicts = await db.Schedules
+                .Where(s => s.HallId == dto.HallId && s.Id != schedule.Id)
+                .Select(s => new { s.Showtime, s.EndTime })
+                .ToListAsync();
+
+            bool overlap = conflicts.Any(s =>
+                dto.Showtime.AddMinutes(-PreShowMinutes) < s.EndTime.AddMinutes(CleaningMinutes) &&
+                endTime.AddMinutes(CleaningMinutes) > s.Showtime.AddMinutes(-PreShowMinutes));
+
+            if (overlap)
+                ModelState.AddModelError("", "That slot conflicts with another schedule in this hall.");
+        }
+
+        if (ModelState.IsValid && movie != null)
+        {
+            schedule.MovieId = dto.MovieId;
+            schedule.Showtime = dto.Showtime;
+            schedule.EndTime = dto.Showtime.AddMinutes(movie.Duration);
+            schedule.Format = dto.Format;
+            schedule.ShowtimeTier = dto.ShowtimeTier;
+            schedule.TimeMultiplier = dto.TimeMultiplier ?? dto.ShowtimeTier.GetDefaultMultiplier();
+
+            await db.SaveChangesAsync();
+            return Json(new { success = true });
+        }
+
+        // Re-render with errors — keeps the user's input
+        var hall = await db.Halls.Include(h => h.Cinema).FirstOrDefaultAsync(h => h.Id == dto.HallId);
+        var movies = await db.Movies.OrderBy(m => m.Name).ToListAsync();
+        PopulateFormBags(hall, movies, dto);
+
+        return PartialView("_CreateScheduleForm", dto);
     }
 
     // ---------- MOVE ----------
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Move(Guid id, Guid hallId, DateTime showtime)
     {
@@ -176,6 +305,9 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
             .FirstOrDefaultAsync(s => s.Id == id);
         if (schedule == null)
             return Json(new { success = false, message = "Schedule not found." });
+
+        if (schedule.Showtime < DateTime.Now)
+            return Json(new { success = false, message = "Schedule has already started and cannot be modified." });
 
         if (await ScheduleHasBookingsAsync(id))
             return Json(new
@@ -187,6 +319,10 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
         if (showtime < DateTime.Now)
             return Json(new { success = false, message = "Cannot move to a past time." });
 
+        var boundsError = ValidateBoardBounds(showtime, schedule.Movie.Duration);
+        if (boundsError != null)
+            return Json(new { success = false, message = boundsError });
+
         var endTime = showtime.AddMinutes(schedule.Movie.Duration);
 
         // Conflict check in the target hall (excluding itself)
@@ -196,8 +332,8 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
             .ToListAsync();
 
         bool overlap = conflicts.Any(s =>
-            showtime.AddMinutes(-15) < s.EndTime.AddMinutes(15) &&
-            endTime.AddMinutes(15) > s.Showtime.AddMinutes(-15));
+            showtime.AddMinutes(-15) < s.EndTime.AddMinutes(+15) &&
+            endTime.AddMinutes(+15) > s.Showtime.AddMinutes(-15));
 
         if (overlap)
             return Json(new
@@ -209,8 +345,6 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
         schedule.HallId = hallId;
         schedule.Showtime = showtime;
         schedule.EndTime = endTime;
-        schedule.ShowtimeTier = ShowtimeTierExtensions.FromDateTime(showtime);
-        // TimeMultiplier intentionally left alone — adjust here if you want it auto-refreshed.
 
         await db.SaveChangesAsync();
         return Json(new { success = true });
@@ -218,12 +352,15 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
 
     // ---------- DELETE ----------
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
         var schedule = await db.Schedules.FindAsync(id);
         if (schedule == null)
             return Json(new { success = false, message = "Schedule not found." });
+
+        // delete no need to validate to check ongoing schedule, ongoing also allowed to delete as long as no cust booked it. 
 
         if (await ScheduleHasBookingsAsync(id))
             return Json(new
@@ -237,6 +374,40 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
         return Json(new { success = true });
     }
 
+    // ---------- VALIDATION ----------
+    private async Task<bool> ScheduleHasBookingsAsync(Guid scheduleId)
+    {
+        // Reject when a ticket is sold OR any seat left the "Available" state
+        return await db.SeatSchedules.AnyAsync(ss =>
+            ss.ScheduleId == scheduleId &&
+            (ss.MovieTicketId != null || ss.Status != SeatScheduleStatus.Available));
+    }
+
+    private static string? ValidateBoardBounds(DateTime showtime, int duration)
+    {
+        var boardDay = TryGetBoardDay(showtime);
+        if (boardDay == null)
+            return "Showtime falls in the 03:00–06:00 gap between boards and cannot be scheduled.";
+
+        var boardStart = boardDay.Value.AddHours(DayStartHour);
+        var boardEnd = boardDay.Value.AddHours(DayEndHour);
+        var blockStart = showtime.AddMinutes(-PreShowMinutes);
+        var blockEnd = showtime.AddMinutes(duration + CleaningMinutes);
+
+        if (blockStart < boardStart)
+            return $"Pre-Show (15mins) cannot start before {boardStart:HH:mm}.";
+
+        if (blockEnd > boardEnd)
+        {
+            var latest = boardEnd.AddMinutes(-duration - CleaningMinutes);
+            return $"This {duration} mins movie plus 15 mins cleaning would run past {boardEnd:HH:mm}AM. " +
+                   $"Latest showtime is {latest:HH:mm}.";
+        }
+
+        return null;
+    }
+
+    // ---------- HELPER ----------
     private void PopulateFormBags(Hall? hall, List<Movie> movies, CreateScheduleDto dto)
     {
         ViewBag.HallName = hall?.Name;
@@ -258,95 +429,12 @@ public class AdminScheduleController (DB db, ScheduleService scheduleService) : 
             }).ToList();
     }
 
-
-    /*
-    public async Task<IActionResult> Index(int weekOffset = 0, Guid? cinemaId = null)
+    private static DateTime? TryGetBoardDay(DateTime showtime)
     {
-        // 1. Calculate the start of the week (Monday)
-        var today = DateTime.Today;
-        int diff = (7 + (today.DayOfWeek - DayOfWeek.Monday)) % 7;
-        var startOfWeek = today.AddDays(-1 * diff).AddDays(weekOffset * 7);
-        var endOfWeek = startOfWeek.AddDays(7);
-
-        // 2. Fetch Halls (Filter by cinema if selected)
-        var hallsQuery = db.Halls.Include(h => h.Cinema).AsQueryable();
-        if (cinemaId.HasValue)
-            hallsQuery = hallsQuery.Where(h => h.CinemaId == cinemaId.Value);
-
-        var halls = await hallsQuery.OrderBy(h => h.Name).ToListAsync();
-
-        // 3. Fetch Schedules for the week
-        var schedules = await db.Schedules
-            .Include(s => s.Movie)
-            .Where(s => s.Showtime >= startOfWeek && s.Showtime < endOfWeek)
-            .ToListAsync();
-
-        // 4. Build the ViewModel
-        var vm = new WeeklyScheduleVM
-        {
-            StartOfWeek = startOfWeek,
-            WeekOffset = weekOffset,
-            CinemaId = cinemaId,
-            Halls = halls,
-            Schedules = schedules,
-            Cinemas = await db.Cinemas.ToListAsync(),
-            Movies = await db.Movies.ToListAsync()
-        };
-
-        return View(vm);
+        var h = showtime.Hour;
+        if (h < DayEndHour - 24) return showtime.Date.AddDays(-1);  // past midnight → previous day's board
+        if (h < DayStartHour) return null;                          // gap (3 ~ 6AM)
+        return showtime.Date;
     }
 
-    public async Task<IActionResult> Create(Guid hallId, DateTime date)
-    {
-        var hall = await db.Halls.Include(h => h.Cinema).FirstOrDefaultAsync(h => h.Id == hallId);
-        if (hall == null) return NotFound();
-
-        // Pre-fill the time for the admin (e.g., 12:00 PM on the selected date)
-        var suggestedTime = date.Date.AddHours(12);
-
-        var dto = new CreateScheduleDto
-        {
-            HallId = hallId,
-            Showtime = suggestedTime
-        };
-
-        ViewBag.HallName = hall.Name;
-        ViewBag.CinemaName = hall.Cinema.Name;
-
-        // Populate Movie dropdown
-        var movies = await db.Movies.OrderBy(m => m.Name).ToListAsync();
-        ViewBag.Movies = new SelectList(movies, "Id", "Name");
-
-        return PartialView("_CreateSchedule", dto);
-    }
-
-    // POST: /AdminSchedule/Create
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateScheduleDto dto)
-    {
-        if (!ModelState.IsValid)
-        {
-            // Re-populate dropdowns if validation fails
-            var movies = await db.Movies.OrderBy(m => m.Name).ToListAsync();
-            ViewBag.Movies = new SelectList(movies, "Id", "Name");
-            return PartialView("_CreateSchedule", dto);
-        }
-
-        try
-        {
-            await scheduleService.CreateScheduleAsync(dto);
-            return Json(new { success = true });
-        }
-        catch (Exception ex)
-        {
-            // This catches the "Cleaning Buffer" exception from the Service
-            ModelState.AddModelError("", ex.Message);
-
-            var movies = await db.Movies.OrderBy(m => m.Name).ToListAsync();
-            ViewBag.Movies = new SelectList(movies, "Id", "Name");
-            return PartialView("_CreateSchedule", dto);
-        }
-    }
-    */
 }

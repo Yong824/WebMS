@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Net.NetworkInformation;
@@ -7,12 +8,14 @@ using WebMS.Models.Entities.Places;
 using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using X.PagedList.Extensions;
+using System.Security.Claims;
 using static System.Net.WebRequestMethods;
 
 namespace WebMS.Controllers;
 
 public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : Controller
 {
+    private Guid GetAdminId() => Guid.Parse(User.FindFirstValue("UserId")!);
 
     // Allowed image extensions
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -20,6 +23,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         ".jpg", ".jpeg", ".png", ".gif", ".webp"
     };
 
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Index(string? search, string? sort, string? dir, int page = 1)
     {
         // Search
@@ -97,6 +101,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         return View(vm);
     }
 
+    [Authorize(Roles = "Admin")]
     public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
     {
         var vm = new MovieFormVM
@@ -115,6 +120,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MovieFormVM vm)
     {
@@ -167,7 +173,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
                 RunEndAt = vm.RunEndAt,
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now,
-                // TODO, updated by
+                UpdatedByUserId = GetAdminId(),
                 Types = GetTypesSelected(vm.TypeIds),
                 Rating = vm.Rating,
             });
@@ -245,6 +251,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         }
     }
 
+    [Authorize(Roles = "Admin")]
     public IActionResult Edit(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var m = db.Movies.Include(m => m.Images).Include(m => m.Types).FirstOrDefault(m => m.Id == id);
@@ -280,6 +287,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(MovieFormVM vm)
     {
         var m = db.Movies.Include(m => m.Images).Include(m => m.Types).FirstOrDefault(m => m.Id == vm.Id);
@@ -287,18 +295,20 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
             return NotFound(new { message = $"Movie not found, id: {vm.Id}" });
 
         if (vm.RunEndAt < DateTime.Now)
-        {
             ModelState.AddModelError("RunEndAt", "The time of run end at must be in the future.");
-        }
 
         if (!CheckStatusEnum(vm.Status))
-        {
             ModelState.AddModelError("Status", "Invalid status selected.");
-        }
 
         if (!CheckRatingEnum(vm.Rating))
-        {
             ModelState.AddModelError("Rating", "Invalid rating selected.");
+
+        if (m.Duration != vm.Duration)
+        {
+            var scheduleError = await ValidateMovieSchedule(vm.Id,vm.Duration);
+
+            if (scheduleError != null)
+                ModelState.AddModelError("Duration", scheduleError);
         }
 
         if (!vm.TypeIds.Any())
@@ -356,7 +366,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
             m.RunEndAt = vm.RunEndAt;
             m.CreatedAt = DateTime.Now;
             m.UpdatedAt = DateTime.Now;
-            // TODO, updated by
+            m.UpdatedByUserId = GetAdminId();
             m.Types = GetTypesSelected(vm.TypeIds);
             m.Rating = vm.Rating;
 
@@ -444,7 +454,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
     }
 
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Delete(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var m = db.Movies.Find(id);
@@ -468,8 +478,8 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         return PartialView("_DeleteMovie", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(MovieDeleteVM vm)
     {
         var m = db.Movies.Find(vm.Id);
@@ -477,20 +487,6 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
             return NotFound(new { message = $"Movie not found, id: {vm.Id}" });
 
         string id = m.Id.ToString();
-
-        var hasActiveSchedule = await db.Schedules.AnyAsync(s =>
-            s.MovieId == vm.Id &&
-            s.EndTime >= DateTime.Now
-        );
-
-        if (hasActiveSchedule)
-        {
-            return BadRequest(new
-            {
-                success = false,
-                message = "Cannot delete this movie because it has ongoing or upcoming schedules."
-            });
-        }
 
         if (ModelState.IsValid)
         {
@@ -516,26 +512,32 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         });
     }
 
+    [Authorize(Roles = "Admin")]
     public bool CheckStatusEnum(MovieStatus status)
     {
         return Enum.IsDefined(status);
     }
+    [Authorize(Roles = "Admin")]
     public bool CheckRatingEnum(MovieRating rating)
     {
         return Enum.IsDefined(rating);
     }
+    [Authorize(Roles = "Admin")]
     public bool CheckStatus(string s)
     {
         return string.IsNullOrEmpty(s) || Enum.GetNames<MovieStatus>().Contains(s, StringComparer.Ordinal);
     }
+    [Authorize(Roles = "Admin")]
     public bool CheckRating(string s)
     {
         return string.IsNullOrEmpty(s) || Enum.GetNames<MovieRating>().Contains(s, StringComparer.Ordinal);
     }
+    [Authorize(Roles = "Admin")]
     public bool CheckType(Guid id)
     {
         return !db.MovieTypes.Any(t => t.Id == id);
     }
+    [Authorize(Roles = "Admin")]
     public bool CheckUrl(string? str)
     {
         var s = str?.ToString();
@@ -543,6 +545,12 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
 
         return Uri.TryCreate(s, UriKind.Absolute, out var uri)
                && uri.Scheme == Uri.UriSchemeHttps;
+    }
+    [Authorize(Roles = "Admin")]
+    public bool CheckDuration(int dur, Guid id, bool isEdit)
+    {
+        if (!isEdit) return true;
+        return ValidateMovieSchedule(id, dur) != null;
     }
 
     private List<MovieType> GetTypesSelected(List<Guid> ids)
@@ -589,7 +597,78 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         }
     }
 
+    private async Task<string?> ValidateMovieSchedule(Guid movieId, int newDuration)
+    {
+        const int cleaningMinutes = 15;
+
+        // Get all schedules belonging to this movie.
+        var affectedSchedules = await db.Schedules
+            .Include(s => s.Hall)
+            .Where(s => s.MovieId == movieId)
+            .ToListAsync();
+
+        if (affectedSchedules.Count == 0)
+            return null;
+
+        var hallIds = affectedSchedules
+            .Select(s => s.HallId)
+            .Distinct()     // remove duplicate hall id
+            .ToList();
+
+        // Get schedules belonging to other movies in the same halls.
+        var otherSchedules = await db.Schedules
+            .Where(s => hallIds.Contains(s.HallId) && s.MovieId != movieId)
+            .ToListAsync();
+
+        // Calculate proposed time intervals.
+        foreach (var current in affectedSchedules)
+        {
+            var newEndTime = current.Showtime.AddMinutes(newDuration);
+            var occupiedUntil = newEndTime.AddMinutes(cleaningMinutes);
+
+            // Check against schedules of other movies.
+            foreach (var other in otherSchedules.Where(s => s.HallId == current.HallId))
+            {
+                var otherOccupiedUntil = other.EndTime.AddMinutes(cleaningMinutes);
+
+                bool conflict = current.Showtime < otherOccupiedUntil && other.Showtime < occupiedUntil;
+
+                if (conflict)
+                {
+                    return $"Changing the movie duration will cause a schedule conflict in hall {current.Hall.Name}.";
+                }
+            }
+        }
+
+        // Also check schedules of the same movie against each other.
+        for (int i = 0; i < affectedSchedules.Count; i++)
+        {
+            for (int j = i + 1; j < affectedSchedules.Count; j++)
+            {
+                var first = affectedSchedules[i];
+                var second = affectedSchedules[j];
+
+                if (first.HallId != second.HallId)
+                    continue;
+
+                var firstEnd = first.Showtime.AddMinutes(newDuration).AddMinutes(cleaningMinutes);
+
+                var secondEnd = second.Showtime.AddMinutes(newDuration).AddMinutes(cleaningMinutes);
+
+                bool conflict = first.Showtime < secondEnd && second.Showtime < firstEnd;
+
+                if (conflict)
+                {
+                    return "Changing the movie duration will cause overlapping schedules in the same hall.";
+                }
+            }
+        }
+
+        return null;
+    }
+
     // ----- MOVIE TYPE -------------------------------------------------------------
+    [Authorize(Roles = "Admin")]
     public IActionResult MovieType(string? search, string? sort, string? dir, int page = 1)
     {
         // Search
@@ -644,6 +723,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
     }
 
 
+    [Authorize(Roles = "Admin")]
     public IActionResult CreateMovieType(string? search, string? sort, string? dir, int page = 1)
     {
         var vm = new MovieTypeFormVM
@@ -660,6 +740,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CreateMovieType(MovieTypeFormVM vm)
     {
         vm.Id = Guid.NewGuid();
@@ -708,6 +789,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         }
     }
 
+    [Authorize(Roles = "Admin")]
     public IActionResult EditMovieType(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var m = db.MovieTypes.Find(id);
@@ -732,8 +814,8 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         return PartialView("_MovieTypeForm", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> EditMovieType(MovieTypeFormVM vm)
     {
         vm.Name = vm.Name.Trim();
@@ -780,7 +862,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
 
     }
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult DeleteMovieType(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var m = db.MovieTypes.Find(id);
@@ -804,8 +886,8 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         return PartialView("_DeleteMovieType", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteMovieType(MovieTypeDeleteVM vm)
     {
         var m = db.MovieTypes.Find(vm.Id);

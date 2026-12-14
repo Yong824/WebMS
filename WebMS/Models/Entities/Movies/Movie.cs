@@ -39,8 +39,6 @@ public class Movie
 
     public DateTime? RunEndAt { get; set; }     // The time to set the movie to status archieved
 
-    // TODO: Status (IsPublished, IsDown); DownAt (DateTime)
-
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public DateTime? UpdatedAt { get; set; }

@@ -17,8 +17,8 @@ builder.Services.AddSqlServer<DB>($@"
 builder.Services.AddScoped<Helper>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<SeatLayoutService>();
-builder.Services.AddScoped<ScheduleService>();
 builder.Services.AddScoped<PricingService>();
+builder.Services.AddHostedService<MovieArchiveWorker>();
 
 var app = builder.Build();
 app.UseHttpsRedirection();
@@ -26,9 +26,3 @@ app.UseStaticFiles();
 app.UseSession();
 app.MapDefaultControllerRoute();
 app.Run();
-
-/* Note: Not to use (TODO: delete these comment before submit)
-    app.UseRouting();
-    app.UseAuthentication();
-    app.UseAuthorization();
-*/

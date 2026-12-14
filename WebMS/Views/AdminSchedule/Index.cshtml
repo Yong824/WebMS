@@ -21,8 +21,15 @@
     <link rel="stylesheet" href="/css/schedule.css" asp-append-version="true">
 }
 
-<div class="schedule-board" data-schedule-board data-now-minute="@Model.BoardNowMinute" style="--px-per-min:@pxPerMin">
+<div class="schedule-board"  
+     data-now-minute="@Model.BoardNowMinute"
+     data-selected-date="@Model.SelectedDate.ToString("yyyy-MM-dd")"
+     data-cinema-id="@Model.CinemaId" 
+     data-schedule-board
+     style="--px-per-min:@pxPerMin">
+
     @Html.AntiForgeryToken()
+
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h2 class="mb-0">Schedule Board</h2>
         <div class="btn-group">
@@ -62,7 +69,7 @@
         <div class="col-lg-3">
             <div class="card">
                 <div class="card-header bg-light fw-bold small">Drag a movie onto a hall</div>
-                <div class="card-body p-2" style="max-height:70vh;overflow-y:auto;">
+                <div class="card-body p-2">
                     @foreach (var m in Model.Movies)
                     {
                         <div class="card mb-2 movie-card"
@@ -84,87 +91,8 @@
 
         <!-- Timeline grid -->
         <div class="col-lg-9">
-            <div style="overflow-x:auto;">
-                <div style="min-width:@(totalWidth + 170)px;">
-
-                    <!-- Hour ruler -->
-                    <div class="d-flex mb-1">
-                        <div style="width:170px;flex-shrink:0;"></div>
-                        <div class="position-relative" style="height:22px;width:@(totalWidth)px;">
-                            @for (int h = 0; h < hourCount; h++)
-                            {
-                                var label = dayStart.AddHours(h);
-                                var suffix = label.Date > Model.SelectedDate.Date ? "+1d" : "";
-                                <span class="position-absolute text-muted"
-                                      style="left:@(h * hourWidth)px;font-size:.7rem;">
-                                    @label.ToString("HH:mm")@suffix
-                                </span>
-
-                                @if (Model.BoardNowMinute > 0 && Model.BoardNowMinute < totalMinutes)
-                                {
-                                    <div class="now-line" style="left:@(Model.BoardNowMinute * pxPerMin)px;height:22px;"></div>
-                                }
-                            }
-                        </div>
-                    </div>
-
-                    @foreach (var hall in Model.Halls)
-                    {
-                        var dayStartIso = dayStart.ToString("yyyy-MM-ddTHH:mm:ss");
-                        <div class="d-flex align-items-center mb-2">
-                            <div style="width:170px;flex-shrink:0;">
-                                <div class="fw-bold small">@hall.Name</div>
-                                <div class="text-muted" style="font-size:.7rem;">@hall.CinemaName</div>
-                            </div>
-
-                            <div class="timeline-track"
-                                 data-hall-id="@hall.Id"
-                                 data-day-start="@dayStartIso"
-                                 style="width:@(totalWidth)px;height:68px;position:relative;background:#f8f9fa;border-radius:6px;overflow:hidden;">
-                                
-                                 @if (pastWidth > 0)
-                                {
-                                    <div class="past-overlay" style="left:0;width:@(pastWidth)px;"></div>
-                                }
-
-                                @if (Model.BoardNowMinute > 0 && Model.BoardNowMinute < totalMinutes)
-                                {
-                                    <div class="now-line" style="left:@(Model.BoardNowMinute * pxPerMin)px;"></div>
-                                }
-
-                                @for (int h = 0; h < hourCount; h++)
-                                {
-                                    <div class="hour-line" style="position:absolute;top:0;bottom:0;left:@(h * hourWidth)px;"></div>
-                                }
-
-                                @foreach (var s in hall.Schedules)
-                                {
-                                    var blockStart = s.PreShowStart;
-                                    var blockEnd = s.CleaningEnd;
-                                    if (blockEnd <= dayStart || blockStart >= dayEnd) { continue; }
-
-                                    var left = Math.Max(0, (blockStart - dayStart).TotalMinutes * pxPerMin);
-                                    var width = Math.Min(totalWidth - left, (blockEnd - blockStart).TotalMinutes * pxPerMin);
-                                    var tier = s.Tier.ToString().ToLower();
-                                    <div class="schedule-block @tier"
-                                         draggable="true"
-                                         data-schedule-id="@s.Id"
-                                         data-hall-id="@hall.Id"
-                                         data-showtime="@s.Showtime.ToString("yyyy-MM-ddTHH:mm:ss")"
-                                         data-duration="@s.Duration"
-                                         style="left:@(left)px;width:@(width)px;"
-                                         title="@s.MovieName &#10;@s.Showtime.ToString("HH:mm") - @s.EndTime.ToString("HH:mm") (Cleaning till @s.CleaningEnd.ToString("HH:mm"))">
-                                        <div class="fw-bold" style="font-size:.72rem;">@s.Showtime.ToString("HH:mm")</div>
-                                        <div class="movie-line">@s.MovieName</div>
-                                        <div style="font-size:.6rem;opacity:.85;">@s.Format</div>
-                                        <div class="pre-seg"></div>
-                                        <div class="post-seg"></div>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    }
-                </div>
+            <div class="schedule-scroll" data-schedule-scroll>
+                @await Html.PartialAsync("_Timeline", Model)
             </div>
         </div>
     </div>

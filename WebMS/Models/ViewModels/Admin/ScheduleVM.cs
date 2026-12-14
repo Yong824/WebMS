@@ -53,19 +53,19 @@ public class MoviePaletteVM
     public Guid Id { get; set; }
     public string Name { get; set; } = "";
     public int Duration { get; set; }
-    public int TotalBlockMinutes => Duration + 30;
+    public int TotalBlockMinutes => Duration + 30;  // 15 Ad + 15 cleaning
 }
 
 public class CreateScheduleDto
 {
-    [Required]
+    public Guid? Id { get; set; }
+    public bool IsEdit => Id.HasValue && Id.Value != Guid.Empty;
+
     public Guid HallId { get; set; }
 
     [Required(ErrorMessage = "Please select a movie.")]
     public Guid MovieId { get; set; }
 
-    [Required]
-    [DataType(DataType.DateTime)]
     public DateTime Showtime { get; set; }
 
     public ShowtimeTier ShowtimeTier { get; set; } = ShowtimeTier.Regular;

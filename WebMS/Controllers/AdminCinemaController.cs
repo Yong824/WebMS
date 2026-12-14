@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.Net.Mail;
@@ -8,17 +9,20 @@ using WebMS.Models.ViewModels.Admin;
 using X.PagedList.Extensions;
 using static System.Net.Mime.MediaTypeNames;
 using static System.Net.WebRequestMethods;
+using System.Security.Claims;
 
 namespace WebMS.Controllers;
 
 public class AdminCinemaController(DB db, Helper hp) : Controller
 {
-    //TODO: [Authorize]
+    private Guid GetAdminId() => Guid.Parse(User.FindFirstValue("UserId")!);
+
+    [Authorize(Roles = "Admin")]
     public IActionResult Index(string? search, string? sort, string? dir, int page = 1)
     {
         // Search
         ViewBag.Search = search = search?.Trim() ?? "";
-        var searched = db.Cinemas.Include(c => c.Images).Include(c => c.Halls).Where(s => s.Name.Contains(search));
+        var searched = db.Cinemas.Include(c => c.Images).Include(c => c.Halls).Include(c => c.CreatedByUser).Where(s => s.Name.Contains(search));
 
         // Sort
         ViewBag.Sort = sort;
@@ -76,7 +80,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
         return View(m);
     }
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
     {
         var vm = new CinemaFormVM
@@ -92,8 +96,8 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
         return PartialView("_CinemaForm", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(CinemaFormVM vm)
     {
         vm.Id = Guid.NewGuid();
@@ -137,8 +141,8 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
                 Email = vm.Email,
                 Address = vm.Address,
                 GoogleMapsUrl = vm.GoogleMapsUrl,
-                CreatedAt = DateTime.Now
-                // TODO: created by
+                CreatedAt = DateTime.Now,
+                CreatedByUserId = GetAdminId(),
             });
 
             var saved = new List<string>();
@@ -207,7 +211,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
 
     }
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Edit(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var cinema = db.Cinemas.Include(c => c.Images).FirstOrDefault(c => c.Id == id);
@@ -245,8 +249,8 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
         return PartialView("_CinemaForm", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(CinemaFormVM vm)
     {
         vm.Name = vm.Name.Trim();
@@ -380,7 +384,7 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
 
     }
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Delete(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var cinema = db.Cinemas.Find(id);
@@ -404,8 +408,8 @@ public class AdminCinemaController(DB db, Helper hp) : Controller
         return PartialView("_DeleteCinema", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(CinemaDeleteVM vm)
     {
         var c = db.Cinemas.Include(x => x.Images).FirstOrDefault(x => x.Id == vm.Id);

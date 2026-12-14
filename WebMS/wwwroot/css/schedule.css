@@ -1,4 +1,13 @@
-﻿.schedule-block {
+﻿.card-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.schedule-scroll {
+    overflow-x: auto;
+}
+
+.schedule-block {
     position: absolute;
     top: 4px;
     height: 60px;
@@ -52,6 +61,15 @@
         right: 0;
     }
 
+.hall-label-sticky {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    z-index: 5;
+    padding-right: 8px;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, .04);
+}
+
 .timeline-track .hour-line {
     border-left: 1px dashed #dee2e6;
 }
@@ -83,8 +101,8 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    background: repeating-linear-gradient( 45deg, rgba(0,0,0,.06) 0 6px, rgba(0,0,0,.11) 6px 12px);
-    pointer-events: none; /* JS drops still land on the track, we reject them */
+    background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.06) 0 6px, rgba(0, 0, 0, 0.11) 6px 12px);
+    pointer-events: none;
     z-index: 0;
 }
 
@@ -94,7 +112,7 @@
     bottom: 0;
     width: 2px;
     background: #dc3545;
-    box-shadow: 0 0 4px rgba(220, 53, 69, .6);
+    box-shadow: 0 0 4px rgba(220, 53, 69, 0.6);
     pointer-events: none;
     z-index: 50;
 }

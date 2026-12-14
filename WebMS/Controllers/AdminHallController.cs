@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Runtime.InteropServices;
@@ -7,19 +8,22 @@ using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using WebMS.Services;
 using X.PagedList.Extensions;
+using System.Security.Claims;
 
 namespace WebMS.Controllers;
 
 public class AdminHallController(DB db) : Controller
 {
-    //TODO: [Authorize]
+    private Guid GetAdminId() => Guid.Parse(User.FindFirstValue("UserId")!);
+
+    [Authorize(Roles = "Admin")]
     public IActionResult Index(string? search, string? sort, string? dir, int page = 1)
     {
         var now = DateTime.Now;
 
         // Search
         ViewBag.Search = search = search?.Trim() ?? "";
-        var searched = db.Halls.Include(h => h.Cinema).Include(h => h.SeatLayout).Where(s => s.Name.Contains(search));
+        var searched = db.Halls.Include(h => h.Cinema).Include(h => h.SeatLayout).Include(c => c.CreatedByUser).Where(s => s.Name.Contains(search));
 
         // Sort
         ViewBag.Sort = sort;
@@ -76,6 +80,7 @@ public class AdminHallController(DB db) : Controller
         return View(m);
     }
 
+    [Authorize(Roles = "Admin")]
     public IActionResult Create(string? search, string? sort, string? dir, int page = 1)
     {
         var vm = new HallFormVM
@@ -93,6 +98,7 @@ public class AdminHallController(DB db) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(HallFormVM vm)
     {
         // db.Users.Any(u => u.Email == vm.Email) for check name, unique name of hall under one cinema
@@ -133,7 +139,7 @@ public class AdminHallController(DB db) : Controller
                 Name = vm.Name,
                 CinemaId = vm.CinemaId,
                 CreatedAt = DateTime.Now,
-                // TODO: created by
+                CreatedByUserId = GetAdminId(),
             };
 
             db.Halls.Add(h);
@@ -174,7 +180,7 @@ public class AdminHallController(DB db) : Controller
         }
     }
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Edit(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var h = db.Halls.Include(h => h.SeatLayout).FirstOrDefault(h => h.Id == id);
@@ -202,8 +208,8 @@ public class AdminHallController(DB db) : Controller
         return PartialView("_HallForm", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(HallFormVM vm)
     {
         vm.Name = vm.Name.ToTitle();
@@ -280,7 +286,7 @@ public class AdminHallController(DB db) : Controller
 
     }
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Delete(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var h = db.Halls.Find(id);
@@ -304,8 +310,8 @@ public class AdminHallController(DB db) : Controller
         return PartialView("_DeleteHall", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(HallDeleteVM vm)
     {
         var h = db.Halls.Find(vm.Id);
@@ -339,6 +345,7 @@ public class AdminHallController(DB db) : Controller
 
     // ─── Helper ────────────────────────────────────────────────────────
     // AJAX endpoint to render the mini preview of the layout
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetPreview(Guid layoutId)
     {
         var layout = await db.SeatLayouts

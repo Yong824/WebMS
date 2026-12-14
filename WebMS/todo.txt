@@ -254,7 +254,14 @@ Just do like
 
 Shorter, simpler, cleaner and maintainable
 
-    
+···································································································································································
+Not to use these (in Program.cs)
+    app.UseRouting();
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 * Confirmed (Q&A):
 	1. Can our project don't have HomeController, instead we use CustomerController and app.MapControllerRoute route to it?

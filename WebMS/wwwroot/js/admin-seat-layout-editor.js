@@ -68,7 +68,6 @@
         for (let r = 0; r < sl.rows; r++) {
             // 1. Render Row Header (Section Indicator)
             const sec = sl.rowSections[r];
-            // const secObj = sl.sections.find(s => s.levelName === sec);   // TODO: To be remove, unused line
             const secClass = sec ? `section-${sec.toLowerCase()}` : 'section-none';
             const secChar = sec === "Orchestra" ? "O" : sec === "Mezzanine" ? "M" : sec === "Balcony" ? "B" : "-";
 
@@ -277,8 +276,8 @@
             name: sl.name,
             totalRow: sl.rows,
             totalColumn: sl.cols,
-            isTemplate: sl.isTemplate,   // ← read from state instead of hardcoded
-            hallId: sl.hallId || null,       // TODO, allow admin to add layout to a hall
+            isTemplate: sl.isTemplate, 
+            hallId: sl.hallId || null, 
             sections: sl.sections.map((s, i) => ({ ...s, displayOrder: i + 1 })),
             cells: cells
         };

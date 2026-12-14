@@ -118,12 +118,16 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
             $.validator.unobtrusive.parse($modal.find('form'));
         })
         .fail(function (xhr) {
-            if (xhr.status === 400 && xhr.responseJSON) {
-                alert('Validation failed. Please check your inputs.');
-                console.warn(xhr.responseJSON);
-            } else {
-                alert('An error occurred while saving.');
-                console.error(xhr);
+            console.error(xhr.status, xhr.responseText);
+            const res = xhr.responseJSON;
+
+            if (res?.errors) {
+                const messages = Object.values(res.errors).flat();
+                showToast(messages.join(' | '), 'error');
+            }
+            else {
+                const message = res?.message || 'An error occurred while saving.';
+                showToast(message, 'error');
             }
         })
         .always(function () {

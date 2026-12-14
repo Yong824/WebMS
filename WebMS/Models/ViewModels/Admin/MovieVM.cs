@@ -68,6 +68,7 @@ public class MovieFormVM
 
     [DisplayName("Duration (minutes)")]
     [Range(30, 14440, ErrorMessage = "Invalid {0}.")]
+    [Remote("CheckDuration", "AdminMovie", AdditionalFields = nameof(Id) + "," + nameof(IsEdit), ErrorMessage = "Invalid {0}.")]
     public int Duration { get; set; }
 
     [MaxLength(500)]

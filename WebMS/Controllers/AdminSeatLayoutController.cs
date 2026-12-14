@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebMS.Models.Entities.Places;
 using WebMS.Models.Entities.Seating;
@@ -6,14 +7,14 @@ using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using WebMS.Services;
 using X.PagedList.Extensions;
+using System.Security.Claims;
 
 namespace WebMS.Controllers;
 
 public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutService) : Controller
 {
-    private Guid GetCurrentUserId() => Guid.Empty; // TODO: Auth
 
-    // TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Index(string? search, string? sort, string? dir, int page = 1)
     {
         // Search
@@ -66,19 +67,21 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
         return View(m);
     }
 
-    // Create New Seat Layout Page
+    [Authorize(Roles = "Admin")]
     public IActionResult CreateTemplate(Guid? hallId, string returnUrl = "/AdminSeatLayout")
     {
         var vm = seatLayoutService.CreateNewLayout(true, hallId, returnUrl);
         return View("SeatLayoutEditor", vm);
     }
 
+    [Authorize(Roles = "Admin")]
     public IActionResult CreateHallLayout(Guid hallId, string returnUrl = "/AdminSeatLayout")
     {
         var vm = seatLayoutService.CreateNewLayout(false, hallId, returnUrl);
         return View("SeatLayoutEditor", vm);
     }
 
+    [Authorize(Roles = "Admin")]
     public IActionResult CloneHallLayout(Guid id, Guid hallId, string returnUrl = "/AdminSeatLayout")
     {
         var l = db.SeatLayouts
@@ -96,7 +99,7 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
         return View("SeatLayoutEditor", vm);
     }
 
-    // Edit Existing Template Page
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(Guid id, string returnUrl = "/AdminSeatLayout")
     {
         var l = await db.SeatLayouts
@@ -115,6 +118,7 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Save([FromBody] LayoutFormVM vm)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -143,7 +147,7 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
 
         try
         {
-            var layoutId = await seatLayoutService.SaveLayout(vm, GetCurrentUserId());
+            var layoutId = await seatLayoutService.SaveLayout(vm);
             return Json(new { success = true, layoutId });
         }
         catch (Exception ex)
@@ -152,7 +156,7 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
         }
     }
 
-    //TODO: [Authorize]
+    [Authorize(Roles = "Admin")]
     public IActionResult Delete(Guid id, string? search, string? sort, string? dir, int page = 1)
     {
         var l = db.SeatLayouts.Find(id);
@@ -176,8 +180,8 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
         return PartialView("_DeleteSeatLayout", vm);
     }
 
-    //TODO: [Authorize]
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(SeatLayoutDeleteVM vm)
     {
         var l = db.SeatLayouts.Find(vm.Id);
@@ -211,6 +215,7 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
         });
     }
 
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetPreview(Guid layoutId)
     {
         var layout = await db.SeatLayouts
@@ -224,17 +229,19 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
         return PartialView("_LayoutPreview", layout);
     }
 
-
+    [Authorize(Roles = "Admin")]
     public bool CheckSection(string? s)
     {
         return string.IsNullOrEmpty(s) || Enum.GetNames<SeatSectionLevel>().Contains(s, StringComparer.Ordinal);
     }
 
+    [Authorize(Roles = "Admin")]
     public bool CheckType(string s)
     {
         return string.IsNullOrEmpty(s) || Enum.GetNames<SeatType>().Contains(s, StringComparer.Ordinal);
     }
 
+    [Authorize(Roles = "Admin")]
     public bool CheckCategory(string? s)
     {
         return string.IsNullOrEmpty(s) || Enum.GetNames<SeatCategory>().Contains(s, StringComparer.Ordinal);

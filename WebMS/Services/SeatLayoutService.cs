@@ -20,7 +20,7 @@ public class SeatLayoutService (DB db)
             var h = db.Halls.Find(hallId);
 
             if (h != null)
-                defaultName = h.Name + "Layout";
+                defaultName = h.Name + " Layout";
         }
 
         var vm = new LayoutFormVM
@@ -91,8 +91,6 @@ public class SeatLayoutService (DB db)
         if (h == null)
             return null!;
 
-        Console.WriteLine("Id: " + l.Id);
-
         return new LayoutFormVM
         {
             Name = h.Name + " Layout",
@@ -125,7 +123,7 @@ public class SeatLayoutService (DB db)
 
     }
 
-    public async Task<LayoutFormVM?> EditCurrLayout(SeatLayout l, string returnUrl = "/AdminSeatLayout")    // TODO: Pass in object directly
+    public async Task<LayoutFormVM?> EditCurrLayout(SeatLayout l, string returnUrl = "/AdminSeatLayout")
     {
         if (l == null) return null;
 
@@ -135,8 +133,6 @@ public class SeatLayoutService (DB db)
                 s.EndTime > DateTime.Now);
 
         var hall = await db.Halls.FirstOrDefaultAsync(h => h.SeatLayoutId == l.Id);
-
-        Console.WriteLine("Id: " + l.Id);
 
         return new LayoutFormVM
         {
@@ -172,7 +168,7 @@ public class SeatLayoutService (DB db)
         };
     }
 
-    public async Task<Guid> SaveLayout(LayoutFormVM vm, Guid userId)
+    public async Task<Guid> SaveLayout(LayoutFormVM vm)
     {
         if (vm.TotalRow <= 0 || vm.TotalColumn <= 0)
             throw new InvalidOperationException("Grid must be at least 1×1.");
