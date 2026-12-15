@@ -1,0 +1,116 @@
+@model WebMS.Models.ViewModels.CheckoutVM
+@{
+    ViewBag.Title = "Checkout";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<div class="booking-page mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="section-title mb-1"><i class="fa-solid fa-credit-card me-2"></i>Checkout</h1>
+            <p class="text-white-50 mb-0">Order @Model.OrderNumber • @Model.MovieName</p>
+        </div>
+        <div class="hold-timer-pill" data-expire="@Model.HoldExpireAt.ToString("O")" id="holdTimer">
+            <i class="fa-regular fa-hourglass-half me-2"></i>Seats held for <strong id="holdCountdown">10:00</strong>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <form asp-action="ConfirmPayment" method="post" id="checkoutForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="TransactionId" value="@Model.TransactionId" />
+
+        <div class="row g-4">
+            <!-- Left: F&B Add-Ons & Voucher -->
+            <div class="col-lg-8">
+                <div class="booking-card mb-4">
+                    <h5 class="text-warning fw-bold mb-3"><i class="fa-solid fa-utensils me-2"></i>Add Food &amp; Drinks (Optional)</h5>
+                    @if (Model.FnbMenu.Count == 0)
+                    {
+                        <p class="text-white-50 mb-0">No concession items currently available.</p>
+                    }
+                    else
+                    {
+                        <div class="row g-3">
+                            @foreach (var item in Model.FnbMenu)
+                            {
+                                <div class="col-md-6">
+                                    <div class="fnb-addon-card d-flex justify-content-between align-items-center gap-3">
+                                        <div>
+                                            <div class="fw-semibold text-white">@item.Name</div>
+                                            <div class="text-warning small">RM @item.Price.ToString("0.00")</div>
+                                            <div class="text-white-50 small">In stock: @item.Stock</div>
+                                        </div>
+                                        <input type="number"
+                                               name="FnbQuantities[@item.ProductId]"
+                                               value="0"
+                                               min="0"
+                                               max="@Math.Min(item.Stock, 10)"
+                                               data-fnb-price="@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                               class="form-control booking-input fnb-qty-input"
+                                               style="width: 76px;" />
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="booking-card">
+                    <h5 class="text-warning fw-bold mb-3"><i class="fa-solid fa-gift me-2"></i>Apply Voucher</h5>
+                    <div class="input-group">
+                        <input type="text"
+                               name="VoucherCode"
+                               maxlength="20"
+                               class="form-control booking-input"
+                               placeholder="Enter voucher code (optional)" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Payment Summary -->
+            <div class="col-lg-4">
+                <div class="booking-card">
+                    <h5 class="text-warning fw-bold mb-3">Order Summary</h5>
+                    <p class="small text-white-50 mb-1">@Model.CinemaName • @Model.HallName</p>
+                    <p class="small text-white-50 mb-2">@Model.Showtime.ToString("ddd, dd MMM yyyy HH:mm")</p>
+                    <p class="small text-white mb-3">Seats: <strong>@string.Join(", ", Model.SeatLabels)</strong></p>
+
+                    <hr class="border-secondary" />
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">Tickets</span>
+                        <span>RM <span id="checkoutTicketSubtotal" data-base="@Model.TicketSubtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">@Model.TicketSubtotal.ToString("0.00")</span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">Food &amp; Drinks</span>
+                        <span>RM <span id="checkoutFnbSubtotal">0.00</span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-white-50">Tax (6%)</span>
+                        <span>RM <span id="checkoutTax">@Math.Round(Model.TicketSubtotal * 0.06m, 2).ToString("0.00")</span></span>
+                    </div>
+                    <div class="d-flex justify-content-between fs-5 fw-bold text-warning mb-4">
+                        <span>Total</span>
+                        <span>RM <span id="checkoutTotal">@Math.Round(Model.TicketSubtotal * 1.06m, 2).ToString("0.00")</span></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning w-100 fw-bold py-2">
+                        <i class="fa-solid fa-lock me-1"></i>Confirm &amp; Pay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section foot {
+    <script src="/js/booking-seat.js" asp-append-version="true"></script>
+}

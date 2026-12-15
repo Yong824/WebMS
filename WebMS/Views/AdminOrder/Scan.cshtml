@@ -1,0 +1,166 @@
+@model WebMS.Models.ViewModels.Admin.QrScanPageVM
+@{
+    ViewBag.Title = "QR Ticket Scanner";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="mb-1"><i class="fa-solid fa-qrcode me-2"></i>QR Ticket Check-In Scanner</h2>
+        <p class="text-muted mb-0">Scan customer E-Tickets via webcam, image upload, or manual ticket code entry.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="fa-solid fa-list me-1"></i>Back to Order List
+    </a>
+</div>
+
+<form id="qrAntiforgeryForm" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="row g-4">
+    <!-- Left: Webcam & Fallbacks -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100" style="background: var(--surface); color: var(--text); border-color: var(--border);">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="card-title mb-0"><i class="fa-solid fa-camera me-2"></i>Live Webcam Scanner</h5>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="btnStartCamera" class="btn btn-sm btn-primary">
+                            <i class="fa-solid fa-play me-1"></i>Start Camera
+                        </button>
+                        <button type="button" id="btnStopCamera" class="btn btn-sm btn-outline-danger" disabled>
+                            <i class="fa-solid fa-stop me-1"></i>Stop
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <select id="cameraSelect" class="form-select form-select-sm" disabled>
+                        <option value="">Click "Start Camera" to detect webcams...</option>
+                    </select>
+                </div>
+
+                <!-- Live QR Viewport -->
+                <div id="qrReader"
+                     class="rounded border d-flex align-items-center justify-content-center mb-3"
+                     style="min-height: 280px; background: #0b1220; color: #94a3b8; overflow: hidden;">
+                    <div class="text-center p-4">
+                        <i class="fa-solid fa-video fs-1 mb-2 d-block"></i>
+                        <div class="small">Camera preview will appear here</div>
+                    </div>
+                </div>
+
+                <hr />
+
+                <!-- Fallback 1: Scan from Image File -->
+                <div class="mb-3">
+                    <label for="qrFileInput" class="form-label small fw-semibold mb-1">
+                        <i class="fa-regular fa-image me-1"></i>Or scan from QR image screenshot:
+                    </label>
+                    <input type="file" id="qrFileInput" accept="image/*" class="form-control form-control-sm" />
+                </div>
+
+                <!-- Fallback 2: Manual Code Entry -->
+                <div>
+                    <label for="manualTicketInput" class="form-label small fw-semibold mb-1">
+                        <i class="fa-solid fa-keyboard me-1"></i>Or enter ticket number manually:
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <input type="text"
+                               id="manualTicketInput"
+                               class="form-control"
+                               placeholder="e.g. TKT-261215-ABCD1234" />
+                        <button type="button" id="btnManualVerify" class="btn btn-success">
+                            Verify &amp; Check In
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Verification Result & Recent Check-Ins -->
+    <div class="col-lg-6">
+        <!-- Result Card -->
+        <div id="scanResultCard"
+             class="card shadow-sm mb-4"
+             style="background: var(--surface); color: var(--text); border: 2px solid var(--border);">
+            <div class="card-body">
+                <div id="scanResultPlaceholder" class="text-center py-4 text-muted">
+                    <i class="fa-solid fa-ticket fs-1 mb-2 d-block"></i>
+                    <div>Waiting for ticket scan...</div>
+                </div>
+
+                <div id="scanResultContent" class="d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span id="resBadge" class="badge fs-6"></span>
+                        <span id="resTicketNo" class="small text-muted fw-semibold"></span>
+                    </div>
+                    <h5 id="resMessage" class="fw-bold mb-3"></h5>
+
+                    <div id="resDetails" class="small">
+                        <div class="mb-1"><strong>Movie:</strong> <span id="resMovie"></span></div>
+                        <div class="mb-1"><strong>Hall:</strong> <span id="resHall"></span></div>
+                        <div class="mb-1"><strong>Showtime:</strong> <span id="resShowtime"></span></div>
+                        <div class="mb-1"><strong>Seats:</strong> <span id="resSeats" class="fw-bold"></span></div>
+                        <div class="mb-1"><strong>Customer:</strong> <span id="resCustomer"></span></div>
+                        <div id="resFnbRow" class="mb-1 d-none">
+                            <strong>F&amp;B Pickup:</strong> <span id="resFnb"></span>
+                        </div>
+                        <div id="resMetaRow" class="text-muted mt-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Check-Ins Table -->
+        <div class="card shadow-sm" style="background: var(--surface); color: var(--text); border-color: var(--border);">
+            <div class="card-body">
+                <h6 class="card-title fw-bold mb-3"><i class="fa-solid fa-clock-rotate-left me-2"></i>Recent Check-Ins</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ticket</th>
+                                <th>Movie / Seats</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentCheckInsBody">
+                            @if (Model.RecentCheckIns.Count == 0)
+                            {
+                                <tr id="noCheckInsRow">
+                                    <td colspan="3" class="text-center text-muted py-3">No tickets checked in yet.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var item in Model.RecentCheckIns)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold small">@item.TicketNumber</div>
+                                            <div class="text-muted" style="font-size: 11px;">@item.CustomerName</div>
+                                        </td>
+                                        <td>
+                                            <div class="small">@item.MovieName (@item.HallName)</div>
+                                            <div class="text-muted" style="font-size: 11px;">Seats: @item.Seats</div>
+                                        </td>
+                                        <td class="small text-muted">
+                                            @item.UsedAt.ToString("dd MMM HH:mm")
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="/js/admin-qr-scanner.js" asp-append-version="true"></script>
+}

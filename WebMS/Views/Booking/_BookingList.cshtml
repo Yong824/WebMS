@@ -1,0 +1,58 @@
+@using WebMS.Models.Enums
+@model WebMS.Models.ViewModels.BookingHistoryVM
+
+@if (Model.Bookings.Count == 0)
+{
+    <div class="booking-card text-center py-5">
+        <i class="fa-solid fa-film fs-1 text-warning mb-3 d-block"></i>
+        <h5 class="text-white">No bookings found</h5>
+        <p class="text-white-50 mb-3">Ready for your next movie night? Browse showtimes to book seats.</p>
+        <a href="/Home/Movies" class="btn btn-warning fw-semibold">Browse Movies</a>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model.Bookings)
+        {
+            <div class="booking-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-warning text-dark">@item.OrderNumber</span>
+                        <span class="badge @(item.Status == TransactionStatus.Success ? "bg-success" : "bg-secondary")">@item.Status</span>
+                    </div>
+                    <h5 class="text-white mb-1">@item.MovieName</h5>
+                    <div class="text-white-50 small">
+                        <span><i class="fa-solid fa-building me-1"></i>@item.CinemaName (@item.HallName)</span>
+                        <span class="mx-2">•</span>
+                        <span><i class="fa-regular fa-clock me-1"></i>@item.Showtime.ToString("dd MMM yyyy, HH:mm")</span>
+                        <span class="mx-2">•</span>
+                        <span><i class="fa-solid fa-couch me-1"></i>@string.Join(", ", item.SeatLabels)</span>
+                    </div>
+                </div>
+
+                <div class="text-end">
+                    <div class="fs-5 fw-bold text-warning mb-2">RM @item.TotalAmount.ToString("0.00")</div>
+                    <div class="d-flex gap-2 justify-content-end">
+                        @if (item.Status == TransactionStatus.Success)
+                        {
+                            <a asp-action="Ticket" asp-route-id="@item.TransactionId" class="btn btn-sm btn-outline-warning">
+                                <i class="fa-solid fa-qrcode me-1"></i>E-Ticket
+                            </a>
+                        }
+                        @if (item.CanCancel)
+                        {
+                            <form asp-action="CancelBooking" asp-route-id="@item.TransactionId" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Cancel this booking and release your seats?');">
+                                    Cancel
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

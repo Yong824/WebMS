@@ -1,0 +1,81 @@
+@model WebMS.Models.ViewModels.TicketDetailVM
+@{
+    ViewBag.Title = "E-Ticket";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<div class="booking-page mb-5">
+    <div class="booking-card mx-auto" style="max-width: 720px;">
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <span class="badge bg-success mb-2">@Model.TicketStatus</span>
+                <h2 class="text-warning fw-bold mb-1">@Model.MovieName</h2>
+                <p class="text-white-50 mb-0">Order @Model.OrderNumber • Ticket @Model.TicketNumber</p>
+            </div>
+            <button type="button" class="btn btn-outline-warning btn-sm" onclick="window.print()">
+                <i class="fa-solid fa-print me-1"></i>Print / Save PDF
+            </button>
+        </div>
+
+        <div class="row g-4 align-items-center">
+            <div class="col-md-8">
+                <div class="mb-2"><span class="text-white-50">Cinema:</span> <strong>@Model.CinemaName (@Model.HallName)</strong></div>
+                <div class="mb-2"><span class="text-white-50">Showtime:</span> <strong>@Model.Showtime.ToString("ddd, dd MMM yyyy, HH:mm")</strong></div>
+                <div class="mb-2"><span class="text-white-50">Format:</span> <strong>@Model.Format</strong></div>
+                <div class="mb-2"><span class="text-white-50">Seats:</span> <strong class="text-warning">@string.Join(", ", Model.SeatLabels)</strong></div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div id="ticketQr" class="d-inline-block p-2 bg-white rounded"></div>
+                <div class="text-white-50 small mt-2">@Model.TicketNumber</div>
+            </div>
+        </div>
+
+        @if (Model.FnbItems.Count > 0)
+        {
+            <hr class="border-secondary my-4" />
+            <h6 class="text-warning fw-bold mb-2">Concessions Pickup</h6>
+            <ul class="list-unstyled mb-0">
+                @foreach (var fnb in Model.FnbItems)
+                {
+                    <li class="d-flex justify-content-between small mb-1">
+                        <span>@fnb.Quantity × @fnb.Name</span>
+                        <span>RM @((fnb.Quantity * fnb.UnitPrice).ToString("0.00"))</span>
+                    </li>
+                }
+            </ul>
+        }
+
+        <hr class="border-secondary my-4" />
+        <div class="d-flex justify-content-between small text-white-50 mb-1">
+            <span>Subtotal</span>
+            <span>RM @Model.Subtotal.ToString("0.00")</span>
+        </div>
+        <div class="d-flex justify-content-between small text-white-50 mb-1">
+            <span>Tax (6%)</span>
+            <span>RM @Model.TaxAmount.ToString("0.00")</span>
+        </div>
+        <div class="d-flex justify-content-between fs-5 fw-bold text-warning">
+            <span>Total Paid</span>
+            <span>RM @Model.TotalAmount.ToString("0.00")</span>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <a asp-action="Index" class="btn btn-warning fw-semibold">Back to My Bookings</a>
+            <a href="/Home/Movies" class="btn btn-outline-light">Browse More Movies</a>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        new QRCode(document.getElementById("ticketQr"), {
+            text: "@Model.QrCodeData",
+            width: 150,
+            height: 150
+        });
+    </script>
+}

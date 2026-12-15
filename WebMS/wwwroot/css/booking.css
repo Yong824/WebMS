@@ -1,0 +1,150 @@
+/* Booking Module (Customer Dark Theme) */
+
+.booking-card {
+    background: rgba(10, 21, 38, 0.92);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.booking-input {
+    background-color: #0f213b !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(212, 175, 55, 0.35) !important;
+}
+
+.booking-input::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+/* ─── Seat Map ─── */
+
+.seat-grid-wrapper {
+    overflow-x: auto;
+    padding: 16px 8px;
+}
+
+.seat-grid {
+    display: grid;
+    gap: 6px;
+    justify-content: center;
+    margin: 0 auto;
+    width: max-content;
+}
+
+.seat-cell {
+    width: 36px;
+    height: 34px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.seat-empty {
+    visibility: hidden;
+}
+
+.seat-screen {
+    background: linear-gradient(180deg, #ffdf73, #d4af37);
+    height: 10px;
+    align-self: center;
+    border-radius: 99px;
+}
+
+.seat-fixture {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 9px;
+}
+
+.seat-available {
+    background: #142b4d;
+    color: #ffffff;
+    border: 2px solid #4e7bb8;
+    cursor: pointer;
+}
+
+.seat-available:hover {
+    transform: translateY(-2px);
+    background: #1e3f6e;
+}
+
+.seat-available.selected {
+    background: #d4af37 !important;
+    border-color: #ffdf73 !important;
+    color: #0a1526 !important;
+}
+
+.seat-taken {
+    background: #3a4659;
+    border: 1px solid #4c5a70;
+    color: rgba(255, 255, 255, 0.35);
+    cursor: not-allowed;
+}
+
+.seat-broken {
+    background: #4b232a;
+    border: 1px solid #8a3a46;
+    color: rgba(255, 255, 255, 0.4);
+    cursor: not-allowed;
+}
+
+/* ─── Legend & Chips ─── */
+
+.seat-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+    border: 2px solid transparent;
+}
+
+.seat-dot.available { background: #142b4d; border-color: #4e7bb8; }
+.seat-dot.selected  { background: #d4af37; border-color: #ffdf73; }
+.seat-dot.taken     { background: #3a4659; }
+.seat-dot.broken    { background: #4b232a; }
+
+.seat-chip {
+    background: rgba(212, 175, 55, 0.18);
+    border: 1px solid #d4af37;
+    color: #ffdf73;
+    border-radius: 99px;
+    padding: 3px 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ─── Checkout ─── */
+
+.hold-timer-pill {
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid #d4af37;
+    color: #ffdf73;
+    border-radius: 99px;
+    padding: 8px 16px;
+    font-size: 14px;
+}
+
+.fnb-addon-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+@media print {
+    header, footer, .btn {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+}

@@ -1,0 +1,98 @@
+@using WebMS.Models.Enums
+@model WebMS.Models.ViewModels.Admin.AdminOrderListVM
+
+<div class="mb-2 text-muted small">Showing @Model.Orders.Count of @Model.TotalCount orders</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Order / Ticket</th>
+                <th>Customer</th>
+                <th>Movie &amp; Showtime</th>
+                <th>Seats</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Check-In</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Orders.Count == 0)
+            {
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No matching orders found.</td>
+                </tr>
+            }
+            else
+            {
+                foreach (var o in Model.Orders)
+                {
+                    var txBadge = o.TransactionStatus switch
+                    {
+                        TransactionStatus.Success => "bg-success",
+                        TransactionStatus.Pending => "bg-warning text-dark",
+                        _ => "bg-secondary"
+                    };
+
+                    var ticketBadge = o.TicketStatus switch
+                    {
+                        MovieTicketStatus.Used => "bg-info text-dark",
+                        MovieTicketStatus.Valid => "bg-primary",
+                        _ => "bg-danger"
+                    };
+
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@o.OrderNumber</div>
+                            <div class="small text-muted">@o.TicketNumber</div>
+                        </td>
+                        <td>
+                            <div>@o.CustomerName</div>
+                            <div class="small text-muted">@o.CustomerEmail</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@o.MovieName</div>
+                            <div class="small text-muted">@o.CinemaName • @o.HallName</div>
+                            <div class="small text-muted">@o.Showtime.ToString("dd MMM yyyy, HH:mm")</div>
+                        </td>
+                        <td>@string.Join(", ", o.SeatLabels)</td>
+                        <td class="fw-semibold">RM @o.TotalAmount.ToString("0.00")</td>
+                        <td><span class="badge @txBadge">@o.TransactionStatus</span></td>
+                        <td>
+                            <span class="badge @ticketBadge">@o.TicketStatus</span>
+                            @if (o.UsedAt.HasValue)
+                            {
+                                <div class="small text-muted">@o.UsedAt.Value.ToString("dd MMM HH:mm")</div>
+                            }
+                        </td>
+                        <td>
+                            <a href="/Booking/Ticket/@o.TransactionId" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm">
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link"
+                       data-ajax="true"
+                       data-ajax-update="#orderTableContainer"
+                       href="@Url.Action("Index", new { search = Model.Search, status = Model.Status, page = p })">
+                        @p
+                    </a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
