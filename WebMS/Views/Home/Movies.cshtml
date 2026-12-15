@@ -103,7 +103,7 @@
                         <div class="bello-poster-box">
                             @if (cover != null)
                             {
-                                <img src="@cover.FilePath" alt="@movie.Name" />
+                                <img src="@Url.Content("~/" + cover.FilePath)" alt="@movie.Name" />
                             }
                             else
                             {

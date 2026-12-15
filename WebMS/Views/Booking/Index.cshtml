@@ -1,0 +1,49 @@
+@model WebMS.Models.ViewModels.BookingHistoryVM
+@{
+    ViewBag.Title = "My Bookings";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<div class="booking-page mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="section-title mb-1"><i class="fa-solid fa-ticket me-2"></i>My Bookings</h1>
+            <p class="text-white-50 mb-0">View your upcoming showtimes, e-tickets, and booking history.</p>
+        </div>
+
+        <form method="get"
+              asp-action="Index"
+              data-ajax="true"
+              data-ajax-update="#bookingListContainer"
+              class="d-flex gap-2">
+            <input type="text"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control booking-input"
+                   placeholder="Search movie or order #..." />
+            <select name="status" class="form-select booking-input" style="width: auto;">
+                <option value="">All Status</option>
+                <option value="Success" selected="@(Model.StatusFilter == "Success")">Paid</option>
+                <option value="Pending" selected="@(Model.StatusFilter == "Pending")">Pending</option>
+                <option value="Aborted" selected="@(Model.StatusFilter == "Aborted")">Cancelled</option>
+            </select>
+            <button type="submit" class="btn btn-warning fw-semibold">Filter</button>
+        </form>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div id="bookingListContainer">
+        <partial name="_BookingList" model="Model" />
+    </div>
+</div>

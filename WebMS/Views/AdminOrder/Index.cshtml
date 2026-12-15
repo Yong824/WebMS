@@ -1,0 +1,44 @@
+@model WebMS.Models.ViewModels.Admin.AdminOrderListVM
+@{
+    ViewBag.Title = "Order Management";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="mb-1">Order &amp; Ticket Management</h2>
+        <p class="text-muted mb-0">Track customer bookings, payment status, and hall check-ins.</p>
+    </div>
+
+    <a asp-action="Scan" class="btn btn-primary">
+        <i class="fa-solid fa-qrcode me-2"></i>Open QR Ticket Scanner
+    </a>
+</div>
+
+<form method="get"
+      asp-action="Index"
+      data-ajax="true"
+      data-ajax-update="#orderTableContainer"
+      class="d-flex flex-wrap gap-2 mb-3">
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           style="max-width: 300px;"
+           placeholder="Search order #, ticket #, movie, customer..." />
+
+    <select name="status" class="form-select" style="max-width: 180px;">
+        <option value="">All Status</option>
+        <option value="Success" selected="@(Model.Status == "Success")">Paid</option>
+        <option value="Used" selected="@(Model.Status == "Used")">Checked In (Used)</option>
+        <option value="Pending" selected="@(Model.Status == "Pending")">Pending</option>
+        <option value="Aborted" selected="@(Model.Status == "Aborted")">Cancelled</option>
+    </select>
+
+    <button type="submit" class="btn btn-outline-primary">
+        <i class="fa-solid fa-magnifying-glass me-1"></i>Filter
+    </button>
+</form>
+
+<div id="orderTableContainer">
+    <partial name="_OrderTable" model="Model" />
+</div>

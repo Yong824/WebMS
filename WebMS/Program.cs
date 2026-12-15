@@ -21,6 +21,14 @@ builder.Services.AddScoped<PricingService>();
 builder.Services.AddHostedService<MovieArchiveWorker>();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<DB>();
+    var acs = scope.ServiceProvider.GetRequiredService<AccountService>();
+    await DbSeeder.SeedAsync(db, acs);
+}
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseSession();

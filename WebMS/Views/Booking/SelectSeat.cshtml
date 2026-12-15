@@ -1,0 +1,154 @@
+@using WebMS.Models.Enums
+@model WebMS.Models.ViewModels.SelectSeatVM
+@{
+    ViewBag.Title = "Select Seats";
+
+    var cellMap = Model.Cells
+        .GroupBy(c => (c.Row, c.Col))
+        .ToDictionary(g => g.Key, g => g.First());
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<div class="booking-page mb-5">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="row g-4">
+        <!-- Left: Interactive Seat Map -->
+        <div class="col-lg-8">
+            <div class="booking-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div>
+                        <h3 class="text-white fw-bold mb-1">@Model.MovieName</h3>
+                        <p class="text-white-50 small mb-0">
+                            <i class="fa-solid fa-building me-1"></i>@Model.CinemaName • @Model.HallName
+                            <span class="mx-2">|</span>
+                            <i class="fa-regular fa-calendar me-1"></i>@Model.Showtime.ToString("ddd, dd MMM yyyy HH:mm")
+                            <span class="mx-2">|</span>
+                            <span class="badge bg-warning text-dark">@Model.Format</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="seat-legend d-flex flex-wrap gap-3 mb-4 small text-white-50">
+                    <span><i class="seat-dot available"></i> Available</span>
+                    <span><i class="seat-dot selected"></i> Selected</span>
+                    <span><i class="seat-dot taken"></i> Sold / Locked</span>
+                    <span><i class="seat-dot broken"></i> Unavailable</span>
+                    @foreach (var sec in Model.Sections)
+                    {
+                        <span>
+                            <i class="seat-dot" style="border-color: @sec.Color;"></i>
+                            @sec.Name (+RM @sec.PriceModifier.ToString("0.00"))
+                        </span>
+                    }
+                </div>
+
+                <!-- Seat Grid -->
+                <div class="seat-grid-wrapper">
+                    @if (Model.TotalRow > 0 && Model.TotalColumn > 0)
+                    {
+                        <div class="seat-grid"
+                             id="seatGrid"
+                             style="grid-template-columns: repeat(@Model.TotalColumn, 36px);">
+                            @for (int r = 0; r < Model.TotalRow; r++)
+                            {
+                                for (int c = 0; c < Model.TotalColumn; c++)
+                                {
+                                    cellMap.TryGetValue((r, c), out var cell);
+                                    if (cell == null || cell.Type == SeatType.Empty || cell.Type == SeatType.Aisle)
+                                    {
+                                        <div class="seat-cell seat-empty"></div>
+                                    }
+                                    else if (cell.Type == SeatType.Screen)
+                                    {
+                                        <div class="seat-cell seat-screen" title="Screen"></div>
+                                    }
+                                    else if (cell.Type != SeatType.Seat)
+                                    {
+                                        <div class="seat-cell seat-fixture" title="@cell.Type">@cell.Label</div>
+                                    }
+                                    else
+                                    {
+                                        var stateClass = cell.IsBroken
+                                            ? "seat-broken"
+                                            : cell.Status != SeatScheduleStatus.Available
+                                                ? "seat-taken"
+                                                : "seat-available";
+
+                                        <button type="button"
+                                                class="seat-cell @stateClass"
+                                                style="@(cell.IsSelectable && !string.IsNullOrEmpty(cell.SectionColor) ? $"border-color:{cell.SectionColor};" : "")"
+                                                data-seat-id="@cell.SeatId"
+                                                data-label="@cell.Label"
+                                                data-price="@cell.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-category="@cell.Category"
+                                                title="@cell.Label (@cell.SectionName - RM @cell.Price.ToString("0.00"))"
+                                                disabled="@(!cell.IsSelectable)">
+                                            @cell.Label
+                                        </button>
+                                    }
+                                }
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-white-50 text-center py-4 mb-0">
+                            Seat map will render here once SelectSeat loads the hall layout.
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Booking Summary -->
+        <div class="col-lg-4">
+            <div class="booking-card sticky-top" style="top: 24px;">
+                <h5 class="text-warning fw-bold mb-3">Booking Summary</h5>
+
+                <div class="mb-3">
+                    <div class="text-white-50 small mb-1">Selected Seats (max 8)</div>
+                    <div id="selectedSeatChips" class="d-flex flex-wrap gap-2">
+                        <span class="text-white-50 small">No seats selected yet.</span>
+                    </div>
+                </div>
+
+                <hr class="border-secondary" />
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-white-50">Tickets (<span id="seatCount">0</span>)</span>
+                    <span class="fw-semibold">RM <span id="ticketSubtotal">0.00</span></span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-white-50">Est. Tax (6%)</span>
+                    <span>RM <span id="ticketTax">0.00</span></span>
+                </div>
+                <div class="d-flex justify-content-between fs-5 fw-bold text-warning mb-4">
+                    <span>Total</span>
+                    <span>RM <span id="ticketTotal">0.00</span></span>
+                </div>
+
+                <form id="lockSeatsForm" asp-action="LockSeats" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ScheduleId" value="@Model.ScheduleId" />
+                    <div id="selectedSeatInputs"></div>
+
+                    <button type="submit" id="btnProceedCheckout" class="btn btn-warning w-100 fw-bold py-2" disabled>
+                        Proceed to Checkout <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/booking-seat.js" asp-append-version="true"></script>
+}
