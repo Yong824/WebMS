@@ -15,10 +15,111 @@ namespace WebMS.Controllers;
 
 public class AdminController(DB db, Helper hp, AccountService acs) : Controller
 {
+    /* ----------------- Dashboard ------------------------------------------------*/
+    [Authorize(Roles = "Admin")]
     public IActionResult Index()
     {
-        return View();
+        var now = DateTime.Now;
+        var today = now.Date;
+        var tomorrow = today.AddDays(1);
+
+        var vm = new AdminDashboardVM();
+
+        // ─── KPI totals ───
+        vm.TotalCinemas = db.Cinemas.Count();
+        vm.TotalHalls = db.Halls.Count();
+        vm.TotalMovies = db.Movies.Count();
+        vm.TotalSchedules = db.Schedules.Count();
+        vm.UpcomingSchedules = db.Schedules.Count(s => s.Showtime >= now);
+        vm.TotalTransactions = db.Transactions.Count();
+        vm.PaidTransactions = db.Transactions.Count(t => t.Status == TransactionStatus.Success);
+        vm.TicketsSold = db.MovieTickets.Count(t => t.Status != MovieTicketStatus.Revoked);
+
+        vm.TotalRevenue = db.Transactions
+            .Where(t => t.Status == TransactionStatus.Success)
+            .Sum(t => (decimal?)t.TotalAmount) ?? 0m;
+
+        vm.RevenueToday = db.Transactions
+            .Where(t => t.Status == TransactionStatus.Success
+                        && (t.PaidAt ?? t.CreatedAt) >= today
+                        && (t.PaidAt ?? t.CreatedAt) < tomorrow)
+            .Sum(t => (decimal?)t.TotalAmount) ?? 0m;
+
+        // ─── Today's schedules ───
+        // Capacity = total real seats in the hall's seat layout.
+        // Seats sold = number of SeatSchedules attached to the schedule.
+        vm.TodaysSchedules = db.Schedules
+            .Where(s => s.Showtime >= today && s.Showtime < tomorrow)
+            .OrderBy(s => s.Showtime)
+            .Select(s => new ScheduleRowVM
+            {
+                Id = s.Id,
+                MovieTitle = s.Movie.Name,
+                CinemaName = s.Hall.Cinema.Name,
+                HallName = s.Hall.Name,
+                Showtime = s.Showtime,
+                EndTime = s.EndTime,
+                Tier = s.ShowtimeTier,
+                Format = s.Format,
+                SeatsSold = s.SeatSchedules.Count,
+                Capacity = s.Hall.SeatLayout != null
+                                ? s.Hall.SeatLayout.Seats.Count
+                                : 0,
+                IsOngoing = s.Showtime <= now && s.EndTime >= now,
+                IsFinished = s.EndTime < now,
+            })
+            .Take(15)
+            .ToList();
+
+        // ─── Recent transactions ───
+        vm.RecentTransactions = db.Transactions
+            .OrderByDescending(t => t.CreatedAt)
+            .Select(t => new TransactionRowVM
+            {
+                Id = t.Id,
+                OrderNumber = t.OrderNumber,
+                CustomerName = t.User != null ? t.User.Name : "Guest",
+                CinemaName = t.Cinema != null ? t.Cinema.Name : t.CinemaNameSnapshot,
+                TotalAmount = t.TotalAmount,
+                CreatedAt = t.CreatedAt,
+                Status = t.Status,
+            })
+            .Take(6)
+            .ToList();
+
+        // ─── Revenue last 7 days (paid only) ───
+        var from = today.AddDays(-6);
+
+        var grouped = db.Transactions
+            .Where(t => t.Status == TransactionStatus.Success
+                        && (t.PaidAt ?? t.CreatedAt) >= from)
+            .GroupBy(t => (t.PaidAt ?? t.CreatedAt).Date)
+            .Select(g => new
+            {
+                Date = g.Key,
+                Revenue = g.Sum(x => x.TotalAmount),
+                Count = g.Count(),
+            })
+            .ToList();
+
+        vm.RevenueLast7Days = Enumerable.Range(0, 7)
+            .Select(i => from.AddDays(i))
+            .Select(d =>
+            {
+                var r = grouped.FirstOrDefault(x => x.Date == d);
+                return new DailyRevenueVM
+                {
+                    Date = d,
+                    Revenue = r?.Revenue ?? 0m,
+                    Count = r?.Count ?? 0,
+                };
+            })
+            .ToList();
+
+        return View(vm);
     }
+
+    /* ----------------- Profile ------------------------------------------------*/
 
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Profile()
@@ -116,6 +217,7 @@ public class AdminController(DB db, Helper hp, AccountService acs) : Controller
     }
     
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(AdminChangePasswordVM input)
     {

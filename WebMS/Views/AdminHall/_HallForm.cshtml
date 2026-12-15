@@ -1,4 +1,13 @@
 ﻿@model WebMS.Models.ViewModels.Admin.HallFormVM
+@using WebMS.Models.Enums
+
+@{
+    var hasExistingLayout = Model.IsEdit && Model.LayoutId is Guid id && id != Guid.Empty;
+    var templateHidden = Model.LayoutAction != HallLayoutAction.UseTemplate;
+    var previewHidden = Model.LayoutAction != HallLayoutAction.UseTemplate
+                         || Model.LayoutId is null
+                         || Model.LayoutId == Guid.Empty;
+}
 
 <form class="form" asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-controller="AdminHall" method="post" data-ajax-form>
 
@@ -28,7 +37,7 @@
             <span asp-validation-for="CinemaId" class="text-danger"></span>
         </div>
         
-        @if (Model.LayoutId == null || Model.LayoutId == Guid.Empty)
+        @if (!hasExistingLayout)
         {
             <div class="mb-3">
                 <label asp-for="LayoutAction" class="form-label">Seat Layout</label>
@@ -44,7 +53,7 @@
 
                 @if (((IEnumerable<SelectListItem>)ViewBag.Layouts).Any())
                 {
-                    <div id="templateContainer" class="mt-2 d-none">
+                    <div id="templateContainer" class="mt-2 @(templateHidden ? "d-none" : "")">
                         <label asp-for="LayoutId" class="form-label">Seat Layout Template</label>
                         <select asp-for="LayoutId" asp-items="ViewBag.Layouts"
                                 class="form-select" layout-preview>
@@ -52,7 +61,7 @@
                         </select>
                     </div>
 
-                    <div id="previewContainer" class="mt-2 d-none">
+                    <div id="previewContainer" class="mt-2 @(previewHidden ? "d-none" : "")">
                         <label class="form-label">Preview:</label>
                         <div class="border p-3 bg-light text-center" id="previewContent"></div>
                     </div>

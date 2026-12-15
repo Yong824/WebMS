@@ -25,6 +25,7 @@ public class AdminScheduleController (DB db) : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Index(Guid? cinemaId, DateTime? date, bool isPartial = false)
     {
+        Console.WriteLine("called index");
         var day = (date ?? DateTime.Today).Date;
         var dayStart = day.AddHours(DayStartHour);
         var dayEnd = day.AddHours(DayEndHour);
@@ -35,7 +36,7 @@ public class AdminScheduleController (DB db) : Controller
 
         var hallsQ = db.Halls.Include(h => h.Cinema).AsQueryable();
         if (cinemaId.HasValue) hallsQ = hallsQ.Where(h => h.CinemaId == cinemaId);
-        var halls = await hallsQ.OrderBy(h => h.Cinema!.Name).ThenBy(h => h.Name).ToListAsync();
+        var halls = await hallsQ.Where(h => h.SeatLayout != null).OrderBy(h => h.Cinema!.Name).ThenBy(h => h.Name).ToListAsync();
         var hallIds = halls.Select(h => h.Id).ToList();
 
         var schedules = await db.Schedules
@@ -88,10 +89,12 @@ public class AdminScheduleController (DB db) : Controller
 
         if (isPartial)
         {
+        Console.WriteLine("is partial");
             return PartialView("_Timeline", vm);
         }
         else
         {
+        Console.WriteLine("not partial");
             return View(vm);
         }
     }

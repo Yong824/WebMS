@@ -6,7 +6,7 @@
     var headerVerb = Model.IsEdit ? "Edit schedule" : "Schedule";
 }
 
-<form asp-action="@formAction" asp-controller="AdminSchedule" method="post" data-ajax-form>
+<form asp-action="@formAction" asp-controller="AdminSchedule" method="post" class="form" data-ajax-failure="onEditFailure" data-ajax-form>
     @Html.AntiForgeryToken()
 
     <input type="hidden" asp-for="Id" />
@@ -15,7 +15,7 @@
     <div class="modal-header">
         <h5 class="modal-title">
             @headerVerb for <strong>@ViewBag.HallName</strong>
-            <span class="text-muted small">(@ViewBag.CinemaName)</span>
+            <span class="card-desc small">(@ViewBag.CinemaName)</span>
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
     </div>
@@ -44,14 +44,14 @@
                 <label asp-for="Showtime" class="form-label">Showtime (movie starts)</label>
                 <input asp-for="Showtime" type="datetime-local" class="form-control" />
                 <span asp-validation-for="Showtime" class="text-danger"></span>
-                <small class="text-muted d-block">
+                <small class="card-desc d-block">
                     Block will render 15&nbsp;min earlier for MC, and 15&nbsp;min later for cleaning.
                 </small>
             </div>
             <div class="col-sm-6">
                 <label class="form-label">Movie ends at</label>
                 <input type="text" class="form-control" id="scheduleEndTime" readonly />
-                <small class="text-muted">+15 min MC before +15 min cleaning after</small>
+                <small class="card-desc">+15 min MC before +15 min cleaning after</small>
             </div>
         </div>
 
@@ -70,7 +70,7 @@
             <label asp-for="TimeMultiplier" class="form-label">Time Multiplier</label>
             <input asp-for="TimeMultiplier" type="number" step="0.05" min="0.1"
                    class="form-control" placeholder="auto from tier" />
-            <small class="text-muted">Leave empty to use the tier default.</small><br />
+            <small class="card-desc">Leave empty to use the tier default.</small><br />
             <span asp-validation-for="TimeMultiplier" class="text-danger"></span>
         </div>
     </div>

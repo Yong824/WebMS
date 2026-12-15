@@ -192,6 +192,14 @@
         .movie-table td:nth-child(16) {
             min-width: 130px;
         }
+
+        .poster-canva-cnt {
+            background: #111;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+        }
     </style>
 }
 
@@ -232,7 +240,72 @@
     </div>
 </div>
 
+<!-- Poster Editor Modal -->
+<div class="modal fade" id="posterEditorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🎨 Edit Movie Poster</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-4">
+                    <div class="col-md-7">
+                        <div class="poster-canva-cnt">
+                            <div id="posterCanvasWrap"></div>
+                        </div>
+                        <div class="text-muted small mt-2">
+                            Drag the image to reposition · Drag corners to scale · Click an overlay to select it
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <h6 class="fw-bold">1. Position &amp; Scale</h6>
+                        <div class="d-flex gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnFitCover">Fit Cover</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnFitContain">Fit Contain</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetImage">Reset</button>
+                        </div>
+
+                        <h6 class="fw-bold">2. Add Overlays</h6>
+                        <div class="d-grid gap-2 mb-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-add-overlay="logo">🏢 Company Logo</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-add-overlay="text-director">🎬 Director</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-add-overlay="text-production">🎥 Production Team</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-add-overlay="text-release">📅 Release Date</button>
+                        </div>
+
+                        <h6 class="fw-bold">3. Overlay Text</h6>
+                        <div class="mb-2">
+                            <label class="form-label small">Director</label>
+                            <input type="text" class="form-control form-control-sm" id="posterDirector" placeholder="Director name">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Production Team</label>
+                            <input type="text" class="form-control form-control-sm" id="posterProduction" placeholder="Production company">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Release Date</label>
+                            <input type="date" class="form-control form-control-sm" id="posterRelease">
+                        </div>
+
+                        <div class="alert alert-info small mt-3 mb-0">
+                            <strong>Output:</strong> 600 × 900 px (2:3 poster ratio, JPG)
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnApplyPoster">
+                    <i class="fa-solid fa-check"></i> Apply Poster
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section foot {
+    <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2/dist/js/tom-select.complete.min.js"></script>
     <script src="/js/admin-movie.js" asp-append-version="true"></script>
 

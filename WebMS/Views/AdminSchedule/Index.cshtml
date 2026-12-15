@@ -32,7 +32,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h2 class="mb-0">Schedule Board</h2>
-        <div class="btn-group">
+        <div class="btn-group date-picker">
             <a asp-action="Index" asp-route-cinemaId="@Model.CinemaId"
                asp-route-date="@Model.PrevDate.ToString("yyyy-MM-dd")"
                class="btn btn-outline-primary">&laquo; Prev</a>
@@ -43,11 +43,19 @@
         </div>
     </div>
 
-    <form method="get" class="row g-2 align-items-end mb-3">
+    <form method="get" class="row g-2 align-items-end mb-3" 
+          action="@Url.Action("Index", "AdminSchedule")"
+          data-ajax="true"
+          data-ajax-method="get"
+          data-ajax-update="#timelineTarget"
+          data-ajax-loading="#loader">
+
         <input type="hidden" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="isPartial" value="true" />
+
         <div class="col-auto">
             <label class="form-label small mb-0">Cinema</label>
-            <select name="cinemaId" class="form-select" onchange="this.form.submit()">
+            <select name="cinemaId" class="form-select cinema-select">
                 <option value="">All cinemas</option>
                 @foreach (var c in Model.Cinemas)
                 {
@@ -55,9 +63,10 @@
                 }
             </select>
         </div>
+        <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
     </form>
 
-    <div class="d-flex gap-3 small text-muted mb-2">
+    <div class="d-flex gap-3 small mb-2 tier-group">
         <span><span class="badge" style="background:#198754">&nbsp;</span> Matinee</span>
         <span><span class="badge" style="background:#0d6efd">&nbsp;</span> Regular</span>
         <span><span class="badge" style="background:#dc3545">&nbsp;</span> Prime</span>
@@ -68,7 +77,7 @@
         <!-- Movie palette -->
         <div class="col-lg-3">
             <div class="card">
-                <div class="card-header bg-light fw-bold small">Drag a movie onto a hall</div>
+                <div class="card-header fw-bold small">Drag a movie onto a hall</div>
                 <div class="card-body p-2">
                     @foreach (var m in Model.Movies)
                     {
@@ -79,7 +88,7 @@
                              data-duration="@m.Duration">
                             <div class="card-body p-2">
                                 <div class="fw-bold small">@m.Name</div>
-                                <div class="text-muted" style="font-size:.72rem;">
+                                <div class="card-desc" style="font-size:.72rem;">
                                     @m.Duration min + 30 buffer = @m.TotalBlockMinutes min block
                                 </div>
                             </div>
@@ -91,7 +100,7 @@
 
         <!-- Timeline grid -->
         <div class="col-lg-9">
-            <div class="schedule-scroll" data-schedule-scroll>
+            <div id="timelineTarget" class="schedule-scroll" data-schedule-scroll>
                 @await Html.PartialAsync("_Timeline", Model)
             </div>
         </div>

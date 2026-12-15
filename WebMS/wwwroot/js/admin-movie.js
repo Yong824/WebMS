@@ -4,6 +4,9 @@ let zoomList = [];
 let zoomIdx = 0;
 const showZoom = () => $('#zoomImg').attr('src', zoomList[zoomIdx]);
 
+const posterQueue = [];
+let posterQueueRunning = false;
+
 function step(num) {
     if (!zoomList.length) return;
     zoomIdx = (zoomIdx + num + zoomList.length) % zoomList.length;
@@ -217,28 +220,38 @@ $(document).on('submit', 'form[data-ajax-form]', function (e) {
 // ─── Image Click Handlers ─────────────────────────────────────────────────────────
 $(document).on('click', '#btnAddImages', () => $('#Images').click());
 
-$(document).on('change', '#Images', async function () {
+$(document).on('change', '#Images', function () {
     const files = [...this.files];
-    this.value = '';                      // allow re-picking same file
+    this.value = '';
     for (const f of files) {
         if (!f.type.startsWith('image/')) continue;
-        if (f.size > 3 * 1024 * 1024) {
-            alert(`${f.name} exceeds 3 MB.`);
-            continue;
-        }
+        if (f.size > 3 * 1024 * 1024) { alert(`${f.name} exceeds 3 MB.`); continue; }
+        posterQueue.push(f);
+    }
+    if (!posterQueueRunning) runPosterQueue();
+});
 
-        imageState.push({
-            id: crypto.randomUUID(),
-            file: f,
-            previewURL: URL.createObjectURL(f),
-            isMain: false,
-            isExist: false,
-            pendingRemove: false,
+async function runPosterQueue() {
+    posterQueueRunning = true;
+    while (posterQueue.length) {
+        const file = posterQueue.shift();
+        await new Promise((resolve) => {
+            openPosterEditor(file, (posterFile) => {
+                imageState.push({
+                    id: crypto.randomUUID(),
+                    file: posterFile,
+                    previewURL: URL.createObjectURL(posterFile),
+                    isMain: false,
+                    isExist: false,
+                    pendingRemove: false,
+                });
+                renderPreviews();
+            });
+            $('#posterEditorModal').one('hidden.bs.modal', () => resolve());
         });
     }
-
-    renderPreviews();
-});
+    posterQueueRunning = false;
+}
 
 // change an image to main by a click
 $(document).on('click', '.image-preview-item', function () {
@@ -396,3 +409,266 @@ $(document).on('submit', 'form[data-ajax-form-mt]', function (e) {
             $form.find('button[type=submit]').prop('disabled', false);
         });
 });
+
+// ========================================================================
+// === Poster Editor ======================================================
+// ========================================================================
+
+const POSTER_W = 600;
+const POSTER_H = 900;
+const POSTER_LOGO_URL = 'images/general/bello_logo.png';
+
+let posterCanvas = null;
+let posterImageObj = null;
+let posterState = {
+    file: null,
+    callback: null,
+    textObjects: {}
+};
+
+function createFreshPosterCanvas() {
+    const wrap = document.getElementById('posterCanvasWrap');
+    if (!wrap) {
+        console.warn('[poster] #posterCanvasWrap missing in DOM');
+        return null;
+    }
+
+    wrap.innerHTML = '<canvas id="posterCanvas"></canvas>';
+    posterCanvas = new fabric.Canvas('posterCanvas', {
+        width: POSTER_W,
+        height: POSTER_H,
+        backgroundColor: '#000',
+        selection: true,
+        preserveObjectStacking: true,
+    });
+    return posterCanvas;
+}
+
+function destroyPosterCanvas() {
+    const wrap = document.getElementById('posterCanvasWrap');
+    if (wrap) wrap.innerHTML = '';
+
+    posterCanvas = null;
+    posterImageObj = null;
+    posterState.textObjects = {};
+}
+
+function fitImageCover() {
+    if (!posterImageObj || !posterCanvas) return;
+
+    // Guard: Fabric 5 sometimes reports width/height === 0 before paint
+    const w = posterImageObj.width || posterImageObj._element?.naturalWidth || 0;
+    const h = posterImageObj.height || posterImageObj._element?.naturalHeight || 0;
+    if (!w || !h) {
+        console.warn('[poster] image has zero size, aborting fit');
+        return;
+    }
+
+    const s = Math.max(POSTER_W / w, POSTER_H / h);
+    posterImageObj.set({
+        scaleX: s, scaleY: s,
+        left: POSTER_W / 2, top: POSTER_H / 2,
+        originX: 'center', originY: 'center',
+        selectable: true,
+    });
+    posterCanvas.add(posterImageObj);           // ensure it's on canvas
+    posterCanvas.setActiveObject(posterImageObj);
+    posterCanvas.renderAll();
+    console.log('[poster] image fitted at scale', s);
+}
+
+function fitImageContain() {
+    if (!posterImageObj || !posterCanvas) return;
+    const w = posterImageObj.width || posterImageObj._element?.naturalWidth || 0;
+    const h = posterImageObj.height || posterImageObj._element?.naturalHeight || 0;
+    if (!w || !h) return;
+
+    const s = Math.min(POSTER_W / w, POSTER_H / h);
+    posterImageObj.set({
+        scaleX: s, scaleY: s,
+        left: POSTER_W / 2, top: POSTER_H / 2,
+        originX: 'center', originY: 'center',
+    });
+    posterCanvas.renderAll();
+}
+
+function addOverlayLogo() {
+    if (!posterCanvas) return;
+    fabric.Image.fromURL(POSTER_LOGO_URL, (img) => {
+        if (!posterCanvas) return;
+        img.scaleToWidth(120);
+        img.set({ left: POSTER_W - 130, top: 20, selectable: true, opacity: 0.95 });
+        posterCanvas.add(img);
+        posterCanvas.setActiveObject(img);
+        posterCanvas.renderAll();
+    }, { crossOrigin: 'anonymous' });
+}
+
+function addOrUpdateText(key, text, opts) {
+    if (!posterCanvas) return;
+    if (posterState.textObjects[key]) {
+        posterCanvas.remove(posterState.textObjects[key]);
+        delete posterState.textObjects[key];
+    }
+    const t = new fabric.Text(text, {
+        left: POSTER_W / 2,
+        top: opts.top ?? POSTER_H - 100,
+        originX: 'center',
+        fontSize: opts.fontSize ?? 24,
+        fill: '#ffffff',
+        fontWeight: opts.fontWeight ?? 'bold',
+        fontFamily: 'Arial, Helvetica, sans-serif',
+        shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.85)', blur: 6, offsetX: 2, offsetY: 2 }),
+        selectable: true,
+    });
+    posterCanvas.add(t);
+    posterState.textObjects[key] = t;
+    posterCanvas.setActiveObject(t);
+    posterCanvas.renderAll();
+}
+
+function applyOverlayText(key) {
+    const map = {
+        'text-director': { input: '#posterDirector', top: POSTER_H - 150, fontSize: 26, fontWeight: 'bold' },
+        'text-production': { input: '#posterProduction', top: POSTER_H - 95, fontSize: 20, fontWeight: 'normal' },
+        'text-release': { input: '#posterRelease', top: POSTER_H - 50, fontSize: 18, fontWeight: 'normal' },
+    };
+    const cfg = map[key];
+    if (!cfg) return;
+
+    let val = $(cfg.input).val();
+    if (!val) {
+        $(cfg.input).focus();
+        return;
+    }
+
+    if (key === 'text-release') {
+        const d = new Date(val);
+        if (!isNaN(d))
+            val = d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+    addOrUpdateText(key, val, cfg);
+}
+
+// ─── Open editor ──────────────────────────────────────────────────────
+function openPosterEditor(file, onApply) {
+    posterState = {
+        file,
+        callback: onApply,
+        textObjects: {}
+    };
+
+    $('#posterEditorModal')
+        .off('shown.bs.modal.poster')          // avoid duplicate handlers
+        .one('shown.bs.modal.poster', function onShown() {
+            createFreshPosterCanvas();
+            if (!posterCanvas) {
+                showToast('Poster editor failed to initialize.', 'error');
+                $('#posterEditorModal').modal('hide');
+                if (onApply) onApply(null);
+                return;
+            }
+
+            // Pre-fill overlay inputs from the movie form
+            $('#posterDirector').val($('input[name="Director"]').val() || '');
+            $('#posterProduction').val('');
+            $('#posterRelease').val($('input[name="ReleaseAt"]').val() || '');
+
+            // Load image via NATIVE Image element (bypasses fabric.Image.fromURL quirks)
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const imgEl = new Image();
+                imgEl.onload = () => {
+                    if (!posterCanvas) return;     // modal closed while loading
+                    posterImageObj = new fabric.Image(imgEl, {
+                        selectable: true,
+                        crossOrigin: 'anonymous',
+                    });
+                    console.log('[poster] image loaded', imgEl.naturalWidth, 'x', imgEl.naturalHeight);
+                    fitImageCover();
+                };
+                imgEl.onerror = () => {
+                    console.error('[poster] native image failed to load');
+                    showToast('Could not load the selected image.', 'error');
+                };
+                imgEl.src = e.target.result;
+            };
+            reader.onerror = () => {
+                console.error('[poster] FileReader failed');
+                showToast('Could not read the selected file.', 'error');
+            };
+            reader.readAsDataURL(file);
+        });
+
+    // Show modal AFTER handler is registered
+    $('#posterEditorModal').modal('show');
+}
+
+// ─── Event bindings ───────────────────────────────────────────────────
+$(document).on('click', '#btnFitCover', fitImageCover);
+$(document).on('click', '#btnFitContain', fitImageContain);
+$(document).on('click', '#btnResetImage', function () {
+    if (!posterCanvas || !posterImageObj) return;
+    posterCanvas.remove(posterImageObj);
+    posterImageObj = null;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const imgEl = new Image();
+        imgEl.onload = () => {
+            if (!posterCanvas) return;
+            posterImageObj = new fabric.Image(imgEl, { selectable: true });
+            fitImageCover();
+        };
+        imgEl.src = e.target.result;
+    };
+    reader.readAsDataURL(posterState.file);
+});
+
+$(document).on('click', '[data-add-overlay]', function () {
+    const type = $(this).data('add-overlay');
+    if (type === 'logo') addOverlayLogo();
+    else applyOverlayText(type);
+});
+
+$(document).on('input', '#posterDirector, #posterProduction, #posterRelease', function () {
+    const map = { posterDirector: 'text-director', posterProduction: 'text-production', posterRelease: 'text-release' };
+    const key = map[this.id];
+    if (key && posterState.textObjects[key]) applyOverlayText(key);
+});
+
+$(document).on('click', '#btnApplyPoster', function () {
+    if (!posterCanvas) return;
+
+    posterCanvas.discardActiveObject();
+    posterCanvas.renderAll();
+
+    const rawCanvas = posterCanvas.toCanvasElement(1);   // 1 = multiplier (full res)
+
+    if (typeof rawCanvas.toBlob !== 'function') {
+        showToast('Poster export is not supported in this browser.', 'error');
+        return;
+    }
+
+    rawCanvas.toBlob(function (blob) {
+        if (!blob) {
+            showToast('Failed to generate poster.', 'error');
+            return;
+        }
+
+        const posterFile = new File(
+            [blob],
+            (posterState.file?.name || 'poster') + '.jpg',
+            {
+                type: 'image/jpeg',
+                lastModified: Date.now()
+            }
+        );
+
+        if (posterState.callback)
+            posterState.callback(posterFile);
+
+        $('#posterEditorModal').modal('hide');
+    }, 'image/jpeg', 0.92);
+});
+
+$('#posterEditorModal').on('hidden.bs.modal', destroyPosterCanvas);

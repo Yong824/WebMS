@@ -65,22 +65,26 @@ public class Helper(IWebHostEnvironment en, IConfiguration config)
         return "";
     }
 
-    public string SavePhoto(IFormFile f, string folder)
+    public string SavePhoto(IFormFile f, string folder, int? targetW = 800, int? targetH = 600, bool skipResize = false)
     {
         var file = Guid.NewGuid().ToString("n") + ".jpg";   // consistent file format = jpg; "n" to remove symbol, keep character and numbers
         var path = Path.Combine(en.WebRootPath, folder, file);
 
-        var options = new ResizeOptions
-        {
-            Size = new(800, 600),       // Sizing 800 x 600
-            Mode = ResizeMode.Crop,     // Crop image
-        };
-
         using var stream = f.OpenReadStream();
         using var img = Image.Load(stream);     // 'using' keyword used to auto close the file after done the action on that file
-        img.Mutate(x => x.Resize(options));
-        img.Save(path);
 
+
+        if (!skipResize && targetW.HasValue && targetH.HasValue)
+        {
+            var options = new ResizeOptions
+            {
+                Size = new(targetW.Value, targetH.Value),
+                Mode = ResizeMode.Crop,     // Crop image
+            };
+            img.Mutate(x => x.Resize(options));
+        }
+
+        img.Save(path);
         return file;    // return file name for database to store in
     }
 

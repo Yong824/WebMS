@@ -1219,7 +1219,7 @@ html[data-theme="dark"] #viewVoucherModal .btn-close {
 html[data-theme="dark"] #cinemaModal .modal-content {
     background-color: #18191c;
     color: #f3f4f6;
-    border: 1px solid #2a2c32;
+    border: 1px solid #595d69;
 }
 
 html[data-theme="dark"] #cinemaModal .modal-header,
@@ -1872,7 +1872,7 @@ html[data-theme="dark"] #movieModal .modal-content,
 html[data-theme="dark"] #deleteMovieModal .modal-content {
     background-color: #18191c;
     color: #f3f4f6;
-    border: 1px solid #2a2c32;
+    border: 1px solid #595d69;
 }
 
 html[data-theme="dark"] #movieTypeModal .modal-header,
@@ -1912,7 +1912,7 @@ html[data-theme="dark"] #deleteMovieModal .btn-close {
 html[data-theme="dark"] #hallModal .modal-content {
     background-color: #18191c;
     color: #f3f4f6;
-    border: 1px solid #2a2c32;
+    border: 1px solid #595d69;
 }
 
 html[data-theme="dark"] #hallModal .modal-header,
@@ -1929,4 +1929,14 @@ html[data-theme="dark"] #hallModal .form-select {
 
 html[data-theme="dark"] #hallModal .btn-close {
     filter: invert(1);
+}
+
+html[data-theme="dark"] #scheduleModal .modal-content {
+    background-color: #18191c;
+    color: #f3f4f6;
+    border: 2px solid #595d69;
+}
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: brightness(0);
+    cursor: pointer;
 }

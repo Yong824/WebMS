@@ -1,6 +1,38 @@
-﻿.card-body {
+﻿:root {
+    --date-picker-bg: #fff;
+    --date-color: #6c757d;
+    --form-select-bg: #fff;
+    --card-bg: #fff;
+    --card-desc: #32373d;
+}
+
+[data-theme="dark"] {
+    --date-picker-bg: #3f474f;
+    --date-color: #fff;
+    --form-select-bg: #7a7a7d;
+    --card-bg: #6d738f;
+    --card-desc: #b6c6d6;
+}
+
+.card-body {
     max-height: 70vh;
     overflow-y: auto;
+}
+
+.date-picker {
+    background-color: var(--date-picker-bg);
+}
+
+.date-picker .btn {
+    color: var(--date-color);
+}
+
+.cinema-select {
+    background-color: var(--form-select-bg);
+    color: var(--text);
+}
+.tier-group {
+    color: var(--text);
 }
 
 .schedule-scroll {
@@ -41,7 +73,6 @@
     .schedule-block.prime {
         background: #dc3545;
     }
-
     /* Hatched overlays marking the pre/post buffer zones */
     .schedule-block .pre-seg,
     .schedule-block .post-seg {
@@ -64,10 +95,12 @@
 .hall-label-sticky {
     position: sticky;
     left: 0;
-    background: #fff;
+    background: linear-gradient(135deg, #D4AF37, #FFDF73, #B8860B);
+    box-shadow: 0 6px 16px rgba(212, 175, 55, 0.45);
     z-index: 5;
-    padding-right: 8px;
-    box-shadow: 2px 0 4px rgba(0, 0, 0, .04);
+    padding: 10px;
+    border-radius: 5px;
+    color: black;
 }
 
 .timeline-track .hour-line {
@@ -88,6 +121,13 @@
     pointer-events: none;
 }
 
+.card {
+    background-color: var(--card-bg);
+    color: var(--text);
+}
+.card-desc {
+    color: var(--card-desc);
+}
 .movie-card {
     cursor: grab;
     user-select: none;
@@ -116,12 +156,10 @@
     pointer-events: none;
     z-index: 50;
 }
-
 /* Ghost blocks that are being moved look dim */
 .schedule-block.dragging {
     opacity: .4;
 }
-
 /* Trash bin */
 .schedule-trash {
     position: fixed;
@@ -166,4 +204,8 @@
     .schedule-trash span {
         font-size: .7rem;
         margin-top: 6px;
+    }
+
+    .modal-title, .form-label {
+        color: var(--text);
     }

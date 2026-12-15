@@ -178,8 +178,6 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
                 Rating = vm.Rating,
             });
 
-            
-
             // ─── Handle image uploads ───
             var saved = new List<string>();
             string idStr = vm.Id.ToString();
@@ -194,7 +192,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
                 for (int i = 0; i < vm.Images?.Count; i++)
                 {
                     if (i > 20) break;
-                    var f = hp.SavePhoto(vm.Images[i], dir);
+                    var f = hp.SavePhoto(vm.Images[i], dir, skipResize: true);
                     saved.Add(f);
 
                     bool isMain = (i == vm.MainImageIndex);
@@ -273,6 +271,16 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
             RunEndAt = m.RunEndAt,
             TypeIds = GetTypeIds(m.Types),
             Rating = m.Rating,
+            ExistingImages = m.Images
+                .OrderBy(i => i.SortOrder)
+                .Select(i => new MovieImageVM
+                {
+                    Id = i.Id,
+                    FilePath = i.FilePath,
+                    IsMain = i.IsMain,
+                    SortOrder = i.SortOrder,
+                })
+                .ToList(),
             TbParameter = new TableParameterVM
             {
                 Search = search,
@@ -331,7 +339,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
         var removed = m.Images
             .Where(i => vm.RemoveImageIds.Contains(i.Id))
             .ToList();
-        var remaining = m.Images.Except(removed).ToList();
+        var remaining = m.Images.Except(removed).OrderBy(i => i.SortOrder).ToList();
 
         int totalImages = remaining.Count + (vm.Images?.Count ?? 0);
 
@@ -393,7 +401,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
                 // Insert new images
                 for (int i = 0; i < (vm.Images?.Count ?? 0); i++)
                 {
-                    var f = hp.SavePhoto(vm.Images![i], dir);
+                    var f = hp.SavePhoto(vm.Images![i], dir, skipResize: true);
                     saved.Add(f);
 
                     db.MovieImages.Add(new MovieImage

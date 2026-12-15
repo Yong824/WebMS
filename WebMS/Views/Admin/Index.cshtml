@@ -1,31 +1,288 @@
-﻿@{
+﻿@model WebMS.Models.ViewModels.Admin.AdminDashboardVM
+@using WebMS.Models.Enums
+
+@{
     ViewBag.Title = "Dashboard";
 }
 
 @section head {
-
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 }
 
-@* TODO: Admin dashboard *@
-<h1>Here is Admin Homepage</h1>
+<div class="container-fluid px-4 py-3">
 
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h3 mb-0 um-title">Admin Dashboard</h1>
+            <small class="text-muted">Overview of cinema operations</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/AdminSchedule" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> New Schedule
+            </a>
+            <a href="/AdminMovie" class="btn btn-outline-primary">
+                <i class="bi bi-film"></i> Movies
+            </a>
+        </div>
+    </div>
 
+    @* ================= KPI ROW 1 ================= *@
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3">
+                        <i class="bi bi-building fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Cinemas</div>
+                        <div class="fs-3 fw-bold">@Model.TotalCinemas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-@* TODO: To be delete *@
-<h2>↓↓↓ Debug usage: All pages link ↓↓↓</h2>
+        <div class="col-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-success bg-opacity-10 text-success rounded-3 p-3">
+                        <i class="bi bi-grid-3x3-gap fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Halls</div>
+                        <div class="fs-3 fw-bold">@Model.TotalHalls</div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-<a href="/AdminCinema">Cinema</a>
-<br />
-<a href="/AdminHall">Hall</a>
-<br />
-<a href="/AdminSeatLayout">Seat Layout</a>
-<br />
-<a href="/AdminMovie">Movie</a>
-<br />
-<a href="/AdminSchedule">Schedule</a>
-<br />
+        <div class="col-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-warning bg-opacity-10 text-warning rounded-3 p-3">
+                        <i class="bi bi-film fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Movies</div>
+                        <div class="fs-3 fw-bold">@Model.TotalMovies</div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
+        <div class="col-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-info bg-opacity-10 text-info rounded-3 p-3">
+                        <i class="bi bi-calendar-event fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Schedules</div>
+                        <div class="fs-3 fw-bold">@Model.TotalSchedules</div>
+                        <div class="text-muted small">@Model.UpcomingSchedules upcoming</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ================= KPI ROW 2 ================= *@
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-secondary bg-opacity-10 text-secondary rounded-3 p-3">
+                        <i class="bi bi-receipt fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Transactions</div>
+                        <div class="fs-3 fw-bold">@Model.TotalTransactions</div>
+                        <div class="text-muted small">@Model.PaidTransactions paid</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-danger bg-opacity-10 text-danger rounded-3 p-3">
+                        <i class="bi bi-ticket-perforated fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Tickets Sold</div>
+                        <div class="fs-3 fw-bold">@Model.TicketsSold</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-danger bg-opacity-10 text-danger rounded-3 p-3">
+                        <i class="bi bi-cash-coin fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Total Revenue</div>
+                        <div class="fs-3 fw-bold">@Model.TotalRevenue.ToString("C")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="bg-success bg-opacity-10 text-success rounded-3 p-3">
+                        <i class="bi bi-graph-up fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Revenue Today</div>
+                        <div class="fs-3 fw-bold">@Model.RevenueToday.ToString("C")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ================= SCHEDULES + TRANSACTIONS ================= *@
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold"><i class="bi bi-calendar-day me-1"></i> Today's Schedules</span>
+                    <a href="/AdminSchedule" class="small">View all</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Time</th>
+                                <th>Movie</th>
+                                <th>Cinema / Hall</th>
+                                <th class="text-end">Seats</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.TodaysSchedules)
+                            {
+                                var pct = s.Capacity > 0 ? (int)Math.Round(100.0 * s.SeatsSold / s.Capacity) : 0;
+                                <tr>
+                                    <td class="text-nowrap">
+                                        @s.Showtime.ToString("HH:mm") – @s.EndTime.ToString("HH:mm")
+                                        @if (s.IsOngoing)
+                                        {
+                                            <span class="badge bg-success ms-1">NOW</span>
+                                        }
+                                        else if (s.IsFinished)
+                                        {
+                                            <span class="badge bg-secondary ms-1">ENDED</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @s.MovieTitle
+                                        <div class="text-muted small">@s.Format · @s.Tier</div>
+                                    </td>
+                                    <td>@s.CinemaName<br /><span class="text-muted small">@s.HallName</span></td>
+                                    <td class="text-end">
+                                        <div class="small fw-semibold">@s.SeatsSold / @s.Capacity</div>
+                                        <div class="progress" style="height:6px; min-width:80px;">
+                                            <div class="progress-bar @(pct >= 80 ? "bg-danger" : pct >= 50 ? "bg-warning" : "bg-success")"
+                                                 style="width:@pct%"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            @if (!Model.TodaysSchedules.Any())
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        No schedules for today.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold"><i class="bi bi-clock-history me-1"></i> Recent Transactions</span>
+                    <a href="/AdminTransaction" class="small">View all</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var t in Model.RecentTransactions)
+                    {
+                        var badge = t.Status switch
+                        {
+                            TransactionStatus.Success => "bg-success",
+                            TransactionStatus.Pending => "bg-warning text-dark",
+                            TransactionStatus.Aborted => "bg-secondary",
+                            TransactionStatus.Failed => "bg-danger",
+                            _ => "bg-light text-dark",
+                        };
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold small">@t.CustomerName</div>
+                                    <div class="text-muted small">@t.OrderNumber · @t.CinemaName</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold">@t.TotalAmount.ToString("C")</div>
+                                    <span class="badge @badge small">@t.Status</span>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                    @if (!Model.RecentTransactions.Any())
+                    {
+                        <li class="list-group-item text-center text-muted py-4">No transactions yet.</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @* ================= REVENUE CHART ================= *@
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-semibold">
+            <i class="bi bi-graph-up-arrow me-1"></i> Revenue – Last 7 Days
+        </div>
+        <div class="card-body">
+            <canvas id="revenueChart" height="70"></canvas>
+        </div>
+    </div>
+
+</div>
 
 @section foot {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueLast7Days.Select(d => d.Date.ToString("dd MMM"))));
+        const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueLast7Days.Select(d => d.Revenue)));
 
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Revenue',
+                    data,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13,110,253,.12)',
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 4,
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    </script>
 }

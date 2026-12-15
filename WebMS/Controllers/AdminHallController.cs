@@ -117,7 +117,8 @@ public class AdminHallController(DB db) : Controller
         if (!ModelState.IsValid)
         {
             GetLayoutList(vm);
-            return View("_HallForm", vm);
+            vm.Id = Guid.Empty; // reset id
+            return PartialView("_HallForm", vm);
         }
 
         try
@@ -176,7 +177,8 @@ public class AdminHallController(DB db) : Controller
         {
             ModelState.AddModelError("", ex.Message);
             GetLayoutList(vm);
-            return View("_HallForm", vm);
+            vm.Id = Guid.Empty; // reset id
+            return PartialView("_HallForm", vm);
         }
     }
 

@@ -1,11 +1,67 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using WebMS.Models.Enums;
 
 namespace WebMS.Models.ViewModels.Admin;
 
 #nullable disable warnings
 
+/* ----------------- Dashboard ------------------------------------------------*/
+public class AdminDashboardVM
+{
+    // KPI cards
+    public int TotalCinemas { get; set; }
+    public int TotalHalls { get; set; }
+    public int TotalMovies { get; set; }
+    public int TotalSchedules { get; set; }
+    public int UpcomingSchedules { get; set; }
+    public int TotalTransactions { get; set; }
+    public int PaidTransactions { get; set; }
+    public int TicketsSold { get; set; }
+    public decimal TotalRevenue { get; set; }
+    public decimal RevenueToday { get; set; }
+
+    public List<ScheduleRowVM> TodaysSchedules { get; set; } = new();
+    public List<TransactionRowVM> RecentTransactions { get; set; } = new();
+    public List<DailyRevenueVM> RevenueLast7Days { get; set; } = new();
+}
+
+public class ScheduleRowVM
+{
+    public Guid Id { get; set; }
+    public string MovieTitle { get; set; } = "";
+    public string CinemaName { get; set; } = "";
+    public string HallName { get; set; } = "";
+    public DateTime Showtime { get; set; }
+    public DateTime EndTime { get; set; }
+    public ShowtimeTier Tier { get; set; }
+    public MovieFormat Format { get; set; }
+    public int SeatsSold { get; set; }
+    public int Capacity { get; set; }
+    public bool IsOngoing { get; set; }
+    public bool IsFinished { get; set; }
+}
+
+public class TransactionRowVM
+{
+    public Guid Id { get; set; }
+    public string OrderNumber { get; set; } = "";
+    public string CustomerName { get; set; } = "";
+    public string CinemaName { get; set; } = "";
+    public decimal TotalAmount { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public TransactionStatus Status { get; set; }
+}
+
+public class DailyRevenueVM
+{
+    public DateTime Date { get; set; }
+    public decimal Revenue { get; set; }
+    public int Count { get; set; }
+}
+
+/* ----------------- Profile ------------------------------------------------*/
 public class AdminProfilePageVM
 {
     public Guid Id { get; set; }

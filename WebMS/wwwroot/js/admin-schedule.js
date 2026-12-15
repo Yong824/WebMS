@@ -351,12 +351,20 @@
                 body: new FormData(form),
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
+
             const ct = res.headers.get('content-type') || '';
+
             if (ct.includes('application/json')) {
                 const data = await res.json();
                 if (data.success) {
                     getModal().hide();
                     await refreshTimeline();
+                }
+                else {
+                    showToast(
+                        data.message || 'Failed to edit schedule. Please try again.',
+                        'error'
+                    );
                 }
                 return;
             }
@@ -406,4 +414,24 @@
         else
             alert(data.message || 'Failed to delete schedule.');
     }
+
+
 })();
+
+function onEditFailure(xhr, status, error) {
+    const message = xhr.responseJSON?.message || 'Failed to edit schedule. Please try again.';
+    showToast(message, 'error');
+}
+
+$(document).on('change', '.cinema-select', function () {
+    const $form = $(this).closest('form');
+
+    $.get($form.attr('action'), $form.serialize())
+        .done(function (html) {
+            $('#timelineTarget').html(html);
+        })
+        .fail(function (xhr) {
+            console.error('Timeline refresh failed', xhr);
+            showToast('Could not refresh timeline.', 'error');
+        });
+});
