@@ -38,7 +38,7 @@
                     <div class="bello-details-poster">
                         @if (cover != null)
                         {
-                            <img src="@cover.FilePath" alt="@Model.Name" />
+                            <img src="@Url.Content("~/" + cover.FilePath)" alt="@Model.Name" />
                         }
                         else
                         {

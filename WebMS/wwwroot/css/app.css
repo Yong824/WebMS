@@ -1877,6 +1877,77 @@ body.auth-body {
     border-radius: 16px;
 }
 
+/* FnB Category Horizontal Slider (All Menu only) ------------------------- */
+.bello-fnb-slider {
+    position: relative;
+}
+
+.bello-fnb-section.is-carousel .bello-fnb-track {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+    .bello-fnb-section.is-carousel .bello-fnb-track::-webkit-scrollbar {
+        display: none;
+    }
+
+.bello-fnb-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(10, 21, 38, 0.92);
+    border: 1.5px solid #D4AF37;
+    color: #FFDF73;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    transition: all 0.2s ease;
+}
+
+    .bello-fnb-arrow.prev {
+        left: -54px;
+    }
+
+    .bello-fnb-arrow.next {
+        right: -54px;
+    }
+
+    .bello-fnb-arrow:hover:not(:disabled) {
+        background: linear-gradient(135deg, #D4AF37, #FFDF73);
+        color: #0A1526;
+        border-color: transparent;
+        transform: translateY(-50%) scale(1.06);
+    }
+
+    .bello-fnb-arrow:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+
+@media (max-width: 1399px) {
+    .bello-fnb-section.is-carousel .bello-fnb-slider {
+        padding: 0 52px;
+    }
+
+    .bello-fnb-arrow.prev {
+        left: 0;
+    }
+
+    .bello-fnb-arrow.next {
+        right: 0;
+    }
+}
+
 /* Customer Cinemas Page ---------------------------------------------------- */
 .btn-cinema-hero.active {
     background: linear-gradient(135deg, #D4AF37, #FFDF73, #D4AF37);

@@ -6,6 +6,21 @@
         ViewBag.MovieTrailers ?? new Dictionary<string, string>());
 }
 
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <div class="um-page">
     <!-- Top Header -->
     <div class="um-header">
@@ -48,10 +63,6 @@
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                 </select>
-
-                <a asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-3">
-                    <i class="fa-solid fa-arrow-left me-1"></i> Back to Movies
-                </a>
             </div>
 
             <div class="um-summary">
@@ -146,7 +157,7 @@
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
 
-                                    <form asp-action="ToggleBannerStatus" asp-route-id="@b.Id" method="post" class="d-inline m-0">
+                                    <form asp-action="ToggleBannerStatus" asp-controller="AdminBanner" asp-route-id="@b.Id" method="post" class="d-inline m-0">
                                         @Html.AntiForgeryToken()
                                         <button type="submit"
                                                 class="um-action-btn @(b.IsActive ? "btn-edit-fnb" : "btn-unban")"
@@ -182,10 +193,12 @@
 </div>
 
 <!-- Add / Edit Home Banner Modal -->
-<div class="modal fade" id="bannerModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="bannerModal" tabindex="-1" aria-hidden="true"
+     data-default-sort="@nextOrder"
+     data-trailers="@trailerMapJson">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-            <form method="post" asp-action="SaveBanner" asp-controller="AdminMovie" enctype="multipart/form-data">
+            <form method="post" asp-action="SaveBanner" asp-controller="AdminBanner" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Id" id="bannerFormId" value="" />
 
@@ -268,7 +281,7 @@
 <div class="modal fade" id="deleteBannerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
-            <form method="post" asp-action="DeleteBanner" asp-controller="AdminMovie">
+            <form method="post" asp-action="DeleteBanner" asp-controller="AdminBanner">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" id="deleteBannerId" />
 
@@ -291,145 +304,5 @@
 </div>
 
 @section foot {
-    <script>
-        (function () {
-            const btnOpenAdd = document.getElementById('btnOpenAddBanner');
-            const modalTitle = document.getElementById('bannerModalTitle');
-            const submitBtn = document.getElementById('bannerFormSubmitBtn');
-            const fileLabel = document.getElementById('bannerFileLabel');
-            const idInput = document.getElementById('bannerFormId');
-            const movieSelect = document.getElementById('bannerFormMovieId');
-            const sortInput = document.getElementById('bannerFormSortOrder');
-            const fileInput = document.getElementById('bannerFormFileInput');
-            const previewImg = document.getElementById('bannerFormPreview');
-            const trailerInput = document.getElementById('bannerFormTrailerUrl');
-            const startInput = document.getElementById('bannerFormStartDate');
-            const endInput = document.getElementById('bannerFormEndDate');
-            const activeCheck = document.getElementById('bannerFormIsActive');
-            const defaultSortOrder = @nextOrder;
-            const trailerMap = @Html.Raw(trailerMapJson);
-
-            // Auto-fill trailer URL when movie changes
-            if (movieSelect) {
-                movieSelect.addEventListener('change', function () {
-                    trailerInput.value = trailerMap[this.value] || '';
-                });
-            }
-
-            // Live Image Preview
-            if (fileInput) {
-                fileInput.addEventListener('change', function () {
-                    if (this.files && this.files[0]) {
-                        const reader = new FileReader();
-                        reader.onload = function (e) {
-                            previewImg.src = e.target.result;
-                            previewImg.style.display = 'block';
-                        };
-                        reader.readAsDataURL(this.files[0]);
-                    }
-                });
-            }
-
-            // Add Mode
-            if (btnOpenAdd) {
-                btnOpenAdd.addEventListener('click', function () {
-                    idInput.value = '';
-                    movieSelect.value = '';
-                    sortInput.value = defaultSortOrder;
-                    fileInput.value = '';
-                    fileInput.required = true;
-                    previewImg.src = '';
-                    previewImg.style.display = 'none';
-                    trailerInput.value = '';
-                    startInput.value = '';
-                    endInput.value = '';
-                    activeCheck.checked = true;
-
-                    modalTitle.textContent = 'Add Home Banner';
-                    fileLabel.textContent = 'Banner Image (Widescreen)';
-                    submitBtn.textContent = 'Save Banner';
-                });
-            }
-
-            // Edit Mode
-            document.querySelectorAll('.btn-edit-banner').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    idInput.value = this.dataset.id;
-                    movieSelect.value = this.dataset.movieId || '';
-                    sortInput.value = this.dataset.sortOrder || 1;
-                    fileInput.value = '';
-                    fileInput.required = false;
-                    trailerInput.value = this.dataset.trailer || '';
-                    startInput.value = this.dataset.startDate || '';
-                    endInput.value = this.dataset.endDate || '';
-                    activeCheck.checked = this.dataset.isActive === 'true';
-
-                    if (this.dataset.image) {
-                        previewImg.src = this.dataset.image;
-                        previewImg.style.display = 'block';
-                    } else {
-                        previewImg.src = '';
-                        previewImg.style.display = 'none';
-                    }
-
-                    modalTitle.textContent = 'Edit Home Banner';
-                    fileLabel.textContent = 'Replace Banner Image (Optional)';
-                    submitBtn.textContent = 'Save Changes';
-                });
-            });
-
-            // Delete Modal
-            document.querySelectorAll('.btn-delete-banner').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    document.getElementById('deleteBannerId').value = this.dataset.id;
-                    document.getElementById('deleteBannerName').textContent = this.dataset.name;
-                });
-            });
-
-            // Search & Status Filter
-            const searchInput = document.getElementById('bannerSearchInput');
-            const statusFilter = document.getElementById('bannerStatusFilter');
-            const btnSearch = document.getElementById('btnBannerSearch');
-            const btnReset = document.getElementById('btnBannerReset');
-            const rows = document.querySelectorAll('#bannersTable tbody tr.banner-row');
-            const countText = document.getElementById('bannerCountText');
-            const total = rows.length;
-
-            function filterBanners() {
-                const q = (searchInput.value || '').trim().toLowerCase();
-                const status = (statusFilter.value || '').toLowerCase();
-                let visible = 0;
-
-                rows.forEach(row => {
-                    const matchText = !q || row.dataset.search.includes(q);
-                    const matchStatus = !status || row.dataset.status === status;
-                    const show = matchText && matchStatus;
-                    row.style.display = show ? '' : 'none';
-                    if (show) visible++;
-                });
-
-                if (countText) countText.textContent = `Showing ${visible} of ${total} banners`;
-                if (btnReset) btnReset.style.display = (q || status) ? 'inline-block' : 'none';
-            }
-
-            if (btnSearch) btnSearch.addEventListener('click', filterBanners);
-            if (statusFilter) statusFilter.addEventListener('change', filterBanners);
-            if (searchInput) {
-                searchInput.addEventListener('input', filterBanners);
-                searchInput.addEventListener('keydown', e => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        filterBanners();
-                    }
-                });
-            }
-            if (btnReset) {
-                btnReset.addEventListener('click', () => {
-                    searchInput.value = '';
-                    statusFilter.value = '';
-                    filterBanners();
-                });
-            }
-        })();
-    </script>
+    <script src="/js/admin-banner.js" asp-append-version="true"></script>
 }

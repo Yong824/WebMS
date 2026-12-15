@@ -36,7 +36,6 @@ public class DB(DbContextOptions<DB> options) : DbContext(options)
     public DbSet<Banner> Banners { get; set; }
     public DbSet<Transaction> Transactions { get; set; }
     public DbSet<MovieTicket> MovieTickets { get; set; }
-    public DbSet<Merchant> Merchants { get; set; }
 
     // ─── FnB ───
     public DbSet<FnbProduct> FnbProducts { get; set; }

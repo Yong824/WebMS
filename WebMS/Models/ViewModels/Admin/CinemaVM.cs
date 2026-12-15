@@ -23,8 +23,6 @@ public class CinemaVM
 
     public string? GoogleMapsUrl { get; set; }
 
-    public string? MerchantName { get; set; }
-
     public DateTime CreatedAt { get; set; }
 
     public string? CreatedByUser{ get; set; }

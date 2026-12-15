@@ -1,0 +1,17 @@
+﻿@model WebMS.Models.ViewModels.Admin.VoucherVM
+
+<div class="modal-header adm-modal-header">
+    <h5 class="modal-title fw-bold">Voucher Details</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+    <p><strong>Name:</strong> @Model.Name</p>
+    <p><strong>Code:</strong> @Model.Code</p>
+    <p><strong>Description:</strong> @(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)</p>
+    <p><strong>Discount:</strong> @Model.DiscountPercent.ToString("0.00")% (Min RM @Model.MinSpend.ToString("0.00"), Max RM @Model.MaxDiscount.ToString("0.00"))</p>
+    <p><strong>Points Cost:</strong> @Model.PointsCost pts</p>
+    <p class="mb-0"><strong>Stock / Redeemed:</strong> @Model.Stock / @Model.RedeemedCount</p>
+</div>
+<div class="modal-footer adm-modal-footer">
+    <button type="button" class="btn btn-um-gold" data-bs-dismiss="modal">Close</button>
+</div>

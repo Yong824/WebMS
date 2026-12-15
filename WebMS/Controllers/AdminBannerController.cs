@@ -1,19 +1,19 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using WebMS.Models.Entities.Commerce;
 
 namespace WebMS.Controllers;
 
+[Authorize(Roles = "Admin")]
 public class AdminBannerController(DB db, IWebHostEnvironment env) : Controller
 {
-    // Allowed image extensions
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg", ".jpeg", ".png", ".gif", ".webp"
     };
 
-    // ----- HOME BANNERS -----------------------------------------------------------
     public async Task<IActionResult> Index()
     {
         PopulateMovieDropdown();
@@ -29,7 +29,6 @@ public class AdminBannerController(DB db, IWebHostEnvironment env) : Controller
         return View(banners);
     }
 
-    // POST: /AdminMovie/SaveBanner (Create & Edit)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveBanner(Banner model, IFormFile? bannerFile, string? trailerUrl)
@@ -42,6 +41,18 @@ public class AdminBannerController(DB db, IWebHostEnvironment env) : Controller
         if (model.MovieId == null || model.MovieId == Guid.Empty)
         {
             TempData["Error"] = "Please select a movie.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (model.SortOrder < 1)
+        {
+            TempData["Error"] = "Sort order must be at least 1.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (model.StartDate.HasValue && model.EndDate.HasValue && model.EndDate < model.StartDate)
+        {
+            TempData["Error"] = "End date cannot be earlier than start date.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -105,14 +116,7 @@ public class AdminBannerController(DB db, IWebHostEnvironment env) : Controller
 
             if (uploadedPath != null)
             {
-                if (!string.IsNullOrEmpty(existing.FilePath))
-                {
-                    var oldPath = Path.Combine(env.WebRootPath, existing.FilePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-                    if (System.IO.File.Exists(oldPath))
-                    {
-                        System.IO.File.Delete(oldPath);
-                    }
-                }
+                DeletePhysicalFile(existing.FilePath);
                 existing.FilePath = uploadedPath;
             }
 
@@ -166,20 +170,23 @@ public class AdminBannerController(DB db, IWebHostEnvironment env) : Controller
         var banner = await db.Banners.FindAsync(id);
         if (banner != null)
         {
-            if (!string.IsNullOrEmpty(banner.FilePath))
-            {
-                var physicalPath = Path.Combine(env.WebRootPath, banner.FilePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-                if (System.IO.File.Exists(physicalPath))
-                {
-                    System.IO.File.Delete(physicalPath);
-                }
-            }
-
+            DeletePhysicalFile(banner.FilePath);
             db.Banners.Remove(banner);
             await db.SaveChangesAsync();
             TempData["Success"] = "Banner deleted.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    private void DeletePhysicalFile(string? relativePath)
+    {
+        if (string.IsNullOrEmpty(relativePath)) return;
+
+        var physicalPath = Path.Combine(env.WebRootPath, relativePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (System.IO.File.Exists(physicalPath))
+        {
+            System.IO.File.Delete(physicalPath);
+        }
     }
 
     private void PopulateMovieDropdown()

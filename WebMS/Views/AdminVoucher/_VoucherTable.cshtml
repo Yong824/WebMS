@@ -1,0 +1,187 @@
+﻿@using X.PagedList
+@using X.PagedList.Mvc.Core
+@model IPagedList<WebMS.Models.ViewModels.Admin.VoucherVM>
+
+@{
+    string[] fields = ["Code", "Name", "Discount", "PointsCost", "Stock", "Redeemed", "Status"];
+}
+
+@Html.Hidden("sort", (string?)ViewBag.Sort ?? "", new { form = "f" })
+@Html.Hidden("dir", (string?)ViewBag.Dir ?? "", new { form = "f" })
+
+<div class="um-panel">
+    <div class="um-panel-top">
+        <h2 class="um-panel-heading">
+            <i class="fa-solid fa-list me-2"></i> All Vouchers
+        </h2>
+
+        <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f" class="um-search-group">
+            <input type="hidden" name="status" id="statusFilter" value="@ViewBag.Status" />
+            <div class="um-search-box">
+                <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
+                @Html.TextBox("search", (string?)ViewBag.Search ?? "", new { type = "search", placeholder = "Search vouchers...", data_trim = "" })
+            </div>
+            <button type="submit" class="btn btn-um-gold">Search</button>
+            <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
+        </form>
+    </div>
+
+    <div class="um-filter-bar">
+        <div class="um-filter-controls">
+            <select id="statusSelect" class="um-select">
+                <option value="All" selected="@(ViewBag.Status == "All")">All Status</option>
+                <option value="Active" selected="@(ViewBag.Status == "Active")">Active</option>
+                <option value="Inactive" selected="@(ViewBag.Status == "Inactive")">Inactive</option>
+            </select>
+        </div>
+
+        <div class="um-summary">
+            <i class="fa-solid fa-circle-info me-1"></i>
+            Showing @Model.Count of @Model.TotalItemCount vouchers
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="um-table">
+            <thead>
+                <tr>
+                    @foreach (var f in fields)
+                    {
+                        string d = "asc";
+                        string c = "";
+
+                        if (f == ViewBag.Sort)
+                        {
+                            d = ViewBag.Dir switch
+                            {
+                                "asc" => "des",
+                                "des" => "",
+                                _ => "asc"
+                            };
+                            c = ViewBag.Dir ?? "";
+                        }
+
+                        <th class="sortable">
+                            <a data-ajax="true"
+                               data-ajax-update="#target"
+                               data-ajax-loading="#loader"
+                               href="?search=@ViewBag.Search&status=@ViewBag.Status&sort=@f&dir=@d"
+                               class="@c text-decoration-none d-inline-flex align-items-center justify-content-between w-100">
+                                @f
+                            </a>
+                        </th>
+                    }
+                    <th class="text-end" style="width: 150px;">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            No vouchers found. Click <strong>+ Add New Voucher</strong> to create one.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var v in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@v.Code</td>
+                            <td>
+                                <div class="fw-bold">@v.Name</div>
+                                <div class="small text-muted">@v.Description</div>
+                            </td>
+                            <td>
+                                <div class="fw-bold adm-text-gold">@v.DiscountPercent.ToString("0.00")%</div>
+                                <div class="small text-muted">Min: RM @v.MinSpend.ToString("0.00") | Max: RM @v.MaxDiscount.ToString("0.00")</div>
+                            </td>
+                            <td>
+                                <span class="um-pill pill-points">@v.PointsCost pts</span>
+                            </td>
+                            <td>
+                                <span class="um-pill pill-bookings">@v.Stock</span>
+                            </td>
+                            <td>
+                                <span class="um-pill pill-customer">@v.RedeemedCount</span>
+                            </td>
+                            <td>
+                                @if (v.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="button"
+                                        data-popup="@Url.GetPopupUrl("AdminVoucher", "Details", v.Id)"
+                                        data-popup-target="#voucherModal"
+                                        class="um-action-btn"
+                                        title="View Details">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+
+                                <button type="button"
+                                        data-popup="@Url.GetPopupUrl("AdminVoucher", "Edit", v.Id)"
+                                        data-popup-target="#voucherModal"
+                                        class="um-action-btn"
+                                        title="Edit Voucher">
+                                    <i class="fa-regular fa-pen-to-square"></i>
+                                </button>
+
+                                <form asp-action="ToggleStatus" asp-controller="AdminVoucher" method="post"
+                                      data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@v.Id" />
+                                    <input type="hidden" name="search" value="@ViewBag.Search" />
+                                    <input type="hidden" name="status" value="@ViewBag.Status" />
+                                    <input type="hidden" name="sort" value="@ViewBag.Sort" />
+                                    <input type="hidden" name="dir" value="@ViewBag.Dir" />
+                                    <input type="hidden" name="page" value="@Model.PageNumber" />
+                                    <button type="submit"
+                                            class="um-action-btn @(v.IsActive ? "" : "btn-unban")"
+                                            title="@(v.IsActive ? "Deactivate" : "Activate")">
+                                        <i class="fa-solid fa-power-off"></i>
+                                    </button>
+                                </form>
+
+                                <button type="button"
+                                        data-popup="@Url.GetPopupUrl("AdminVoucher", "Delete", v.Id)"
+                                        data-popup-target="#voucherModal"
+                                        class="um-action-btn btn-ban"
+                                        title="Delete Voucher">
+                                    <i class="fa-regular fa-trash-can"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@{
+    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+    options.LinkToFirstPageFormat = "First";
+    options.LinkToLastPageFormat = "Last";
+    options.LinkToPreviousPageFormat = "Previous";
+    options.LinkToNextPageFormat = "Next";
+
+    var ajaxOptions = new AjaxOptions
+    {
+        HttpMethod = "get",
+        UpdateTargetId = "target",
+        LoadingElementId = "#loader"
+    };
+}
+
+@Html.PagedListPager(
+    Model,
+    p => $"?search={ViewBag.Search}&status={ViewBag.Status}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+)

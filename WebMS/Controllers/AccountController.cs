@@ -1,9 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using System.Dynamic;
+﻿using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
-using WebMS.Controllers;
-using WebMS.Models.Entities.Users;
 using WebMS.Models.Enums;
 using WebMS.Models.ViewModels;
 using WebMS.Services;
@@ -22,18 +18,18 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
     }
 
     [HttpPost]
-    public async Task<IActionResult> Login(LoginVM vm, string? returnURL)
+    public async Task<IActionResult> Login(LoginVM vm, string? returnURL = null)
     {
         ViewBag.AuthPage = "Login";
+        ViewBag.ReturnUrl = returnURL;
 
         vm.Email = hp.GetMail(vm.Email);
-        vm.Password = vm.Password.Trim();
-        string returnUrl = ViewBag.ReturnUrl ?? "/Home";
+        vm.Password = (vm.Password ?? "").Trim();
 
-        if (string.IsNullOrWhiteSpace(vm.Email) || string.IsNullOrWhiteSpace(vm.Password))
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(vm.Email) || string.IsNullOrWhiteSpace(vm.Password))
         {
             ViewBag.Error = "Please enter both email and password.";
-            return View();
+            return View(vm);
         }
 
         var user = db.Users.FirstOrDefault(u => u.Email == vm.Email);
@@ -41,7 +37,7 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
         if (user == null || !acs.VerifyPassword(user.PasswordHash, vm.Password))
         {
             ViewBag.Error = "Invalid email or password.";
-            return View();
+            return View(vm);
         }
 
         if (user.Status == UserStatus.Blocked)
@@ -50,7 +46,7 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
             ViewBag.Error = string.IsNullOrWhiteSpace(supportNum)
                 ? "Your account has been blocked. Please contact support."
                 : $"Your account has been blocked. Please contact support ({supportNum}).";
-            return View();
+            return View(vm);
         }
 
         if (user.Status == UserStatus.Frozen)
@@ -63,20 +59,20 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
             }
             else
             {
-                var untilText = user.FrozenUntil?.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt") ?? "further notice";
+                var untilText = user.FrozenUntil?.ToString("dd MMM yyyy, hh:mm tt") ?? "further notice";
                 ViewBag.Error = $"Your account is frozen until {untilText}.";
-                return View();
+                return View(vm);
             }
         }
 
-        acs.SignIn(user!.Id.ToString(), user!.Email, user.Role.ToString(), vm.RememberMe, user.Name, user.ProfileImage);
+        acs.SignIn(user.Id.ToString(), user.Email, user.Role.ToString(), vm.RememberMe, user.Name, user.ProfileImage);
 
         user.LastLoginAt = DateTime.Now;
         await db.SaveChangesAsync();
 
-        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+        if (!string.IsNullOrWhiteSpace(returnURL) && Url.IsLocalUrl(returnURL))
         {
-            return Redirect(returnUrl);
+            return Redirect(returnURL);
         }
 
         if (user.Role == UserRole.Admin)
@@ -99,7 +95,7 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
     {
         ViewBag.AuthPage = "Register";
         ViewBag.RegisterStep = 2;
-        
+
         vm.Email = hp.GetMail(vm.Email);
 
         if (string.IsNullOrWhiteSpace(vm.Email) || !CheckEmail(vm.Email))
@@ -115,7 +111,7 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
 
         if (!ModelState.IsValid)
         {
-            return View("Index", vm);
+            return View(vm);
         }
 
         db.Users.Add(new()
@@ -136,24 +132,20 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
         return RedirectToAction(nameof(Login));
     }
 
-    public IActionResult Logout(string? returnURL)
+    public IActionResult Logout()
     {
         TempData["Info"] = "Logout successfully.";
-
-        // Sign out
         acs.SignOut();
-
         return RedirectToAction("Index", "Home");
     }
 
-    public IActionResult AccessDenied(string? returnURL)
+    public IActionResult AccessDenied()
     {
         return View();
     }
 
     // ─── Forgot Password & 6-Digit OTP Verification ────────────────────────
 
-    [HttpGet]
     public IActionResult ForgotPassword()
     {
         ViewBag.AuthPage = "ForgotPassword";
@@ -169,7 +161,7 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
         ViewBag.ForgotStep = 1;
         ViewBag.Email = email;
 
-        if (string.IsNullOrWhiteSpace(email) || CheckEmail(email))
+        if (string.IsNullOrWhiteSpace(email))
         {
             ViewBag.Error = "Please enter a valid email address.";
             return View();
@@ -258,7 +250,6 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
         return View("ResetPassword");
     }
 
-    [HttpGet]
     public IActionResult ResetPassword()
     {
         return View();
@@ -298,7 +289,7 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
         if (newPassword != confirmPassword)
         {
             ViewBag.Error = "Passwords do not match.";
-            return View();
+            return View("ResetPassword");
         }
 
         user.PasswordHash = acs.HashPassword(newPassword);
@@ -312,18 +303,13 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
         return RedirectToAction(nameof(Login));
     }
 
+    // ─── Validation Helpers ───────────────────────────────────────────────
 
-    // ------------------------------------------------------------------------
-    //  Validation Helpers
-    // ------------------------------------------------------------------------
-
-    // GET: Account/CheckEmail
     public bool CheckEmail(string email)
     {
         return !db.Users.Any(u => u.Email == email);
     }
 
-    [HttpGet]
     public IActionResult CheckEmailJson(string? email)
     {
         string m = hp.GetMail(email);
@@ -339,5 +325,4 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
 
         return Json(new { valid = true, email = m });
     }
-
 }

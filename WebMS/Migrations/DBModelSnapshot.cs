@@ -79,30 +79,6 @@ namespace WebMS.Migrations
                     b.ToTable("Banners");
                 });
 
-            modelBuilder.Entity("WebMS.Models.Entities.Commerce.Merchant", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<string>("SecretKey")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Merchants");
-                });
-
             modelBuilder.Entity("WebMS.Models.Entities.Commerce.MovieTicket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -579,9 +555,6 @@ namespace WebMS.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
-                    b.Property<Guid?>("MerchantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -595,8 +568,6 @@ namespace WebMS.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedByUserId");
-
-                    b.HasIndex("MerchantId");
 
                     b.ToTable("Cinemas");
                 });
@@ -1103,14 +1074,7 @@ namespace WebMS.Migrations
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("WebMS.Models.Entities.Commerce.Merchant", "Merchant")
-                        .WithMany("Cinemas")
-                        .HasForeignKey("MerchantId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("CreatedByUser");
-
-                    b.Navigation("Merchant");
                 });
 
             modelBuilder.Entity("WebMS.Models.Entities.Places.CinemaImage", b =>
@@ -1243,11 +1207,6 @@ namespace WebMS.Migrations
                     b.Navigation("Movie");
 
                     b.Navigation("User");
-                });
-
-            modelBuilder.Entity("WebMS.Models.Entities.Commerce.Merchant", b =>
-                {
-                    b.Navigation("Cinemas");
                 });
 
             modelBuilder.Entity("WebMS.Models.Entities.Commerce.MovieTicket", b =>

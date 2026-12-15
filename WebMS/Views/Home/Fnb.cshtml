@@ -101,7 +101,7 @@
         @foreach (var group in groupedProducts)
         {
             var catKey = group.Key.ToLowerInvariant();
-            <section class="bello-fnb-section mb-5" data-section-category="@catKey">
+            <section class="bello-fnb-section is-carousel mb-5" data-section-category="@catKey">
                 <div class="d-flex align-items-center justify-content-between mb-3 pb-2 bello-fnb-sec-head">
                     <div class="d-flex align-items-center gap-3">
                         <span class="bello-fnb-cat-icon">
@@ -114,55 +114,65 @@
                     </div>
                 </div>
 
-                <div class="row g-4">
-                    @foreach (var item in group)
-                    {
-                        var isOutOfStock = item.Stock <= 0;
-                        var isLowStock = item.Stock > 0 && item.Stock <= 10;
-                        var searchBlob = $"{item.Name} {group.Key} {item.Description}".ToLowerInvariant();
+                <div class="bello-fnb-slider">
+                    <button type="button" class="bello-fnb-arrow prev" aria-label="Previous items">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
 
-                        <div class="col-xl-3 col-lg-4 col-md-6 bello-fnb-col"
-                             data-item-category="@catKey"
-                             data-item-search="@searchBlob">
-                            <div class="bello-fnb-item-card @(isOutOfStock ? "is-sold-out" : "")">
-                                <div class="bello-fnb-img-wrap">
-                                    @if (!string.IsNullOrEmpty(item.ImagePath))
-                                    {
-                                        <img src="@item.ImagePath" alt="@item.Name" />
-                                    }
-                                    else
-                                    {
-                                        <div class="bello-fnb-img-fallback">
-                                            <i class="fa-solid @GetCategoryIcon(group.Key)"></i>
+                    <div class="row g-4 bello-fnb-track">
+                        @foreach (var item in group)
+                        {
+                            var isOutOfStock = item.Stock <= 0;
+                            var isLowStock = item.Stock > 0 && item.Stock <= 10;
+                            var searchBlob = $"{item.Name} {group.Key} {item.Description}".ToLowerInvariant();
+
+                            <div class="col-xl-3 col-lg-4 col-md-6 bello-fnb-col"
+                                 data-item-category="@catKey"
+                                 data-item-search="@searchBlob">
+                                <div class="bello-fnb-item-card @(isOutOfStock ? "is-sold-out" : "")">
+                                    <div class="bello-fnb-img-wrap">
+                                        @if (!string.IsNullOrEmpty(item.ImagePath))
+                                        {
+                                            <img src="@item.ImagePath" alt="@item.Name" />
+                                        }
+                                        else
+                                        {
+                                            <div class="bello-fnb-img-fallback">
+                                                <i class="fa-solid @GetCategoryIcon(group.Key)"></i>
+                                            </div>
+                                        }
+
+                                        @if (isOutOfStock)
+                                        {
+                                            <span class="bello-stock-tag tag-soldout">Sold Out</span>
+                                        }
+                                        else if (isLowStock)
+                                        {
+                                            <span class="bello-stock-tag tag-limited">Only @item.Stock left</span>
+                                        }
+                                    </div>
+
+                                    <div class="bello-fnb-body">
+                                        <h5 class="bello-fnb-name" title="@item.Name">@item.Name</h5>
+                                        <p class="bello-fnb-desc">
+                                            @(string.IsNullOrWhiteSpace(item.Description)
+                                                ? "Freshly prepared cinema refreshment."
+                                                : item.Description)
+                                        </p>
+
+                                        <div class="bello-fnb-meta">
+                                            <span class="bello-fnb-price">RM @item.Price.ToString("0.00")</span>
+                                            <span class="bello-fnb-cat-tag">@group.Key</span>
                                         </div>
-                                    }
-
-                                    @if (isOutOfStock)
-                                    {
-                                        <span class="bello-stock-tag tag-soldout">Sold Out</span>
-                                    }
-                                    else if (isLowStock)
-                                    {
-                                        <span class="bello-stock-tag tag-limited">Only @item.Stock left</span>
-                                    }
-                                </div>
-
-                                <div class="bello-fnb-body">
-                                    <h5 class="bello-fnb-name" title="@item.Name">@item.Name</h5>
-                                    <p class="bello-fnb-desc">
-                                        @(string.IsNullOrWhiteSpace(item.Description)
-                                            ? "Freshly prepared cinema refreshment."
-                                            : item.Description)
-                                    </p>
-
-                                    <div class="bello-fnb-meta">
-                                        <span class="bello-fnb-price">RM @item.Price.ToString("0.00")</span>
-                                        <span class="bello-fnb-cat-tag">@group.Key</span>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    }
+                        }
+                    </div>
+
+                    <button type="button" class="bello-fnb-arrow next" aria-label="Next items">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
                 </div>
             </section>
         }
@@ -170,61 +180,5 @@
 </div>
 
 @section foot {
-    <script>
-        (function () {
-            const pillButtons = document.querySelectorAll('#fnbCategoryPills .bello-pill-btn');
-            const searchInput = document.getElementById('fnbLiveSearch');
-            const sections = document.querySelectorAll('.bello-fnb-section');
-            const noMatchBox = document.getElementById('fnbNoMatch');
-
-            if (!searchInput) return;
-
-            let activeCategory = 'all';
-
-            function applyFilters() {
-                const keyword = searchInput.value.trim().toLowerCase();
-                let totalVisibleCards = 0;
-
-                sections.forEach(section => {
-                    const secCat = section.dataset.sectionCategory;
-                    const categoryMatches = activeCategory === 'all' || secCat === activeCategory;
-
-                    if (!categoryMatches) {
-                        section.style.display = 'none';
-                        return;
-                    }
-
-                    const cols = section.querySelectorAll('.bello-fnb-col');
-                    let visibleInSection = 0;
-
-                    cols.forEach(col => {
-                        const text = col.dataset.itemSearch || '';
-                        const matched = !keyword || text.includes(keyword);
-                        col.style.display = matched ? '' : 'none';
-                        if (matched) {
-                            visibleInSection++;
-                            totalVisibleCards++;
-                        }
-                    });
-
-                    section.style.display = visibleInSection > 0 ? '' : 'none';
-                });
-
-                if (noMatchBox) {
-                    noMatchBox.style.display = totalVisibleCards === 0 ? 'block' : 'none';
-                }
-            }
-
-            pillButtons.forEach(btn => {
-                btn.addEventListener('click', function () {
-                    pillButtons.forEach(b => b.classList.remove('active'));
-                    this.classList.add('active');
-                    activeCategory = this.dataset.category;
-                    applyFilters();
-                });
-            });
-
-            searchInput.addEventListener('input', applyFilters);
-        })();
-    </script>
+    <script src="/js/fnb.js" asp-append-version="true"></script>
 }

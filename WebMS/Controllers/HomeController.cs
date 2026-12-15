@@ -1,22 +1,16 @@
-﻿
-// TODO: reset this file to previous state, hardcoded items 
-
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using System.Net.Mail;
-using System.Security.Cryptography;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using WebMS.Models.Entities;
 using WebMS.Models.Entities.Commerce;
-using WebMS.Models.Entities.Fnbs;
 using WebMS.Models.Entities.Movies;
 using WebMS.Models.Entities.Users;
-using WebMS.Models.ViewModels;
 using WebMS.Models.Enums;
-
+using WebMS.Models.ViewModels;
 using WebMS.Services;
 
 namespace WebMS.Controllers;
@@ -55,33 +49,25 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
 
     // ─── Customer Profile ─────────────────────────────────────────────────
 
+    [Authorize(Roles = "Customer")]
     public async Task<IActionResult> Profile()
     {
         var user = await GetCurrentCustomerAsync();
         if (user == null)
-        {
-            return RedirectToAction("Login", "Account", new
-            {
-                returnUrl = Url.Action(nameof(Profile), "Home")
-            });
-        }
+            return RedirectToAction("Login", "Account");
 
         var vm = await BuildCustomerProfileVMAsync(user);
         return View(vm);
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditProfile(CustomerProfileEditVM input)
     {
         var user = await GetCurrentCustomerAsync();
         if (user == null)
-        {
-            return RedirectToAction("Login", "Account", new
-            {
-                returnUrl = Url.Action(nameof(Profile), "Home")
-            });
-        }
+            return RedirectToAction("Login", "Account");
 
         var cleanName = (input.Name ?? "").Trim();
         var cleanEmail = (input.Email ?? "").Trim();
@@ -153,17 +139,13 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(CustomerChangePasswordVM input)
     {
         var user = await GetCurrentCustomerAsync();
         if (user == null)
-        {
-            return RedirectToAction("Login", "Account", new
-            {
-                returnUrl = Url.Action(nameof(Profile), "Home")
-            });
-        }
+            return RedirectToAction("Login", "Account");
 
         if (string.IsNullOrWhiteSpace(input.CurrentPassword))
         {
@@ -200,14 +182,13 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAccount(string currentPassword)
     {
         var user = await GetCurrentCustomerAsync();
         if (user == null)
-        {
             return RedirectToAction("Login", "Account");
-        }
 
         if (string.IsNullOrWhiteSpace(currentPassword) || !acs.VerifyPassword(user.PasswordHash, currentPassword))
         {
@@ -223,7 +204,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
         user.UpdatedAt = DateTime.Now;
 
         await db.SaveChangesAsync();
-        HttpContext.Session.Clear();
+        acs.SignOut();
 
         TempData["Success"] = "Your account has been deleted.";
         return RedirectToAction(nameof(Index));
@@ -231,18 +212,32 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
 
     // ─── Voucher Shop & My Vouchers ───────────────────────────────────────
 
+    [Authorize]
     public async Task<IActionResult> Vouchers(string tab = "wallet", string status = "available")
     {
         var user = await GetCurrentCustomerAsync();
         if (user == null)
+            return RedirectToAction("Login", "Account");
+
+        bool isAdmin = User.IsInRole("Admin");
+        var activeTab = isAdmin || string.Equals(tab, "shop", StringComparison.OrdinalIgnoreCase)
+            ? "shop"
+            : "wallet";
+
+        var shopItems = await db.VoucherCatalogEntrys
+            .Where(v => v.IsActive && v.Stock > 0)
+            .OrderBy(v => v.PointsCost)
+            .ToListAsync();
+
+        if (isAdmin)
         {
-            return RedirectToAction("Login", "Account", new
+            return View(new CustomerVoucherPageVM
             {
-                returnUrl = Url.Action(nameof(Vouchers), "Home")
+                ActiveTab = "shop",
+                ShopItems = shopItems
             });
         }
 
-        var activeTab = string.Equals(tab, "shop", StringComparison.OrdinalIgnoreCase) ? "shop" : "wallet";
         var activeStatus = (status ?? "available").ToLowerInvariant() switch
         {
             "used" => "used",
@@ -250,31 +245,36 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
             _ => "available"
         };
 
-        var allUserVouchers = VoucherStore.GetUserVoucherList(user.Id);
-        var availableCount = allUserVouchers.Count(v => v.Status == VoucherRecordStatus.Available);
-        var usedCount = allUserVouchers.Count(v => v.Status == VoucherRecordStatus.Used);
-        var expiredCount = allUserVouchers.Count(v => v.Status == VoucherRecordStatus.Expired);
+        var allUserVouchers = await db.RedeemedVoucherRecords
+            .Where(v => v.UserId == user.Id)
+            .OrderByDescending(v => v.RedeemedAt)
+            .ToListAsync();
 
-        var filtered = allUserVouchers.Where(v => activeStatus switch
+        bool hasExpiredUpdates = false;
+        foreach (var v in allUserVouchers.Where(v => v.Status == VoucherRecordStatus.Available && v.ExpiresAt <= DateTime.Now))
         {
-            "used" => v.Status == VoucherRecordStatus.Used,
-            "expired" => v.Status == VoucherRecordStatus.Expired,
-            _ => v.Status == VoucherRecordStatus.Available
-        }).ToList();
-
-        var shopItems = VoucherStore.Catalog
-            .Where(v => v.IsActive && v.Stock > 0)
-            .ToList();
+            v.Status = VoucherRecordStatus.Expired;
+            hasExpiredUpdates = true;
+        }
+        if (hasExpiredUpdates)
+        {
+            await db.SaveChangesAsync();
+        }
 
         var vm = new CustomerVoucherPageVM
         {
             LoyaltyPoints = user.LoyaltyPoints,
             ActiveTab = activeTab,
             ActiveStatus = activeStatus,
-            AvailableCount = availableCount,
-            UsedCount = usedCount,
-            ExpiredCount = expiredCount,
-            UserVouchers = filtered,
+            AvailableCount = allUserVouchers.Count(v => v.Status == VoucherRecordStatus.Available),
+            UsedCount = allUserVouchers.Count(v => v.Status == VoucherRecordStatus.Used),
+            ExpiredCount = allUserVouchers.Count(v => v.Status == VoucherRecordStatus.Expired),
+            UserVouchers = allUserVouchers.Where(v => activeStatus switch
+            {
+                "used" => v.Status == VoucherRecordStatus.Used,
+                "expired" => v.Status == VoucherRecordStatus.Expired,
+                _ => v.Status == VoucherRecordStatus.Available
+            }).ToList(),
             ShopItems = shopItems
         };
 
@@ -282,19 +282,15 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RedeemVoucher(Guid voucherId)
     {
         var user = await GetCurrentCustomerAsync();
         if (user == null)
-        {
-            return RedirectToAction("Login", "Account", new
-            {
-                returnUrl = Url.Action(nameof(Vouchers), "Home")
-            });
-        }
+            return RedirectToAction("Login", "Account");
 
-        var item = VoucherStore.Catalog.FirstOrDefault(v => v.Id == voucherId && v.IsActive);
+        var item = await db.VoucherCatalogEntrys.FirstOrDefaultAsync(v => v.Id == voucherId && v.IsActive);
         if (item == null || item.Stock <= 0)
         {
             TempData["Error"] = "Voucher is unavailable or out of stock.";
@@ -311,10 +307,8 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
         user.UpdatedAt = DateTime.Now;
         item.Stock -= 1;
         item.RedeemedCount += 1;
-        await db.SaveChangesAsync();
 
-        var list = VoucherStore.GetUserVoucherList(user.Id);
-        list.Insert(0, new RedeemedVoucherRecord
+        db.RedeemedVoucherRecords.Add(new RedeemedVoucherRecord
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
@@ -329,162 +323,35 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
             Status = VoucherRecordStatus.Available
         });
 
+        await db.SaveChangesAsync();
+
         TempData["Success"] = $"Redeemed {item.Name} successfully.";
         return RedirectToAction(nameof(Vouchers), new { tab = "wallet", status = "available" });
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UseVoucher(Guid recordId)
     {
         var user = await GetCurrentCustomerAsync();
         if (user == null)
-        {
-            return RedirectToAction("Login", "Account", new
-            {
-                returnUrl = Url.Action(nameof(Vouchers), "Home")
-            });
-        }
+            return RedirectToAction("Login", "Account");
 
-        var list = VoucherStore.GetUserVoucherList(user.Id);
-        var record = list.FirstOrDefault(v => v.Id == recordId);
+        var record = await db.RedeemedVoucherRecords
+            .FirstOrDefaultAsync(v => v.Id == recordId && v.UserId == user.Id);
+
         if (record != null && record.Status == VoucherRecordStatus.Available)
         {
             record.Status = VoucherRecordStatus.Used;
+            await db.SaveChangesAsync();
             TempData["Success"] = $"Voucher {record.VoucherCode} marked as used.";
         }
 
         return RedirectToAction(nameof(Vouchers), new { tab = "wallet", status = "available" });
     }
 
-    private static string GenerateVoucherCode()
-    {
-        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        var buf = new char[8];
-        for (int i = 0; i < buf.Length; i++)
-        {
-            buf[i] = chars[RandomNumberGenerator.GetInt32(chars.Length)];
-        }
-        return new string(buf);
-    }
-
-    private async Task<User?> GetCurrentCustomerAsync()
-    {
-        var userIdStr = User.FindFirstValue("UserId");
-        if (!Guid.TryParse(userIdStr, out var userId))
-        {
-            return null;
-        }
-
-        return await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-    }
-
-    private async Task<CustomerProfilePageVM> BuildCustomerProfileVMAsync(
-        User user,
-        CustomerProfileEditVM? editOverride = null,
-        CustomerChangePasswordVM? pwdOverride = null,
-        string? openModal = null)
-    {
-        var paidTransactions = await db.Transactions
-            .Where(t => t.UserId == user.Id && t.PaidAt != null && t.Status == TransactionStatus.Success)
-            .Include(t => t.MovieTickets)
-                .ThenInclude(mt => mt.Schedule)
-                    .ThenInclude(s => s.Movie)
-            .Include(t => t.MovieTickets)
-                .ThenInclude(mt => mt.SeatSchedules)
-            .OrderByDescending(t => t.PaidAt ?? t.CreatedAt)
-            .ToListAsync();
-
-        var totalBookings = paidTransactions.Count;
-
-        var moviesWatched = paidTransactions
-            .SelectMany(t => t.MovieTickets)
-            .Where(mt => mt.Schedule != null)
-            .Select(mt => mt.Schedule.MovieId)
-            .Distinct()
-            .Count();
-
-        var recentBookings = paidTransactions
-            .Take(6)
-            .Select(t =>
-            {
-                var firstTicket = t.MovieTickets.FirstOrDefault();
-                var schedule = firstTicket?.Schedule;
-                var movieTitle = schedule?.Movie?.Name
-                    ?? firstTicket?.Title
-                    ?? t.CinemaNameSnapshot
-                    ?? "BELLO Booking";
-
-                var showDateTimeText = (t.PaidAt ?? t.CreatedAt).ToLocalTime().ToString("MMM dd, yyyy HH:mm");
-
-                var seatCount = t.MovieTickets.Sum(mt => mt.SeatSchedules?.Count ?? 0);
-                var shortOrder = !string.IsNullOrWhiteSpace(t.OrderNumber)
-                    ? t.OrderNumber
-                    : "#" + t.Id.ToString("N")[..6].ToUpper();
-
-                return new RecentBookingItemVM
-                {
-                    MovieTitle = movieTitle,
-                    ShowDateTimeText = showDateTimeText,
-                    SeatCount = seatCount,
-                    TotalAmount = t.TotalAmount,
-                    OrderNumber = shortOrder
-                };
-            })
-            .ToList();
-
-        var avatarUrl = !string.IsNullOrWhiteSpace(user.ProfileImage)
-            ? "/" + user.ProfileImage.TrimStart('/') + "?v=" + Uri.EscapeDataString(user.ProfileImage)
-            : "";
-
-        return new CustomerProfilePageVM
-        {
-            Id = user.Id,
-            Name = user.Name,
-            Email = user.Email,
-            PhoneNumber = user.PhoneNumber,
-            Birthday = user.Birthday,
-            RoleName = user.Role.ToString(),
-            LoyaltyPoints = user.LoyaltyPoints,
-            TotalBookings = totalBookings,
-            MoviesWatched = moviesWatched,
-            AvatarUrl = avatarUrl,
-            AvatarLetter = string.IsNullOrWhiteSpace(user.Name) ? "U" : user.Name[..1].ToUpper(),
-            RecentBookings = recentBookings,
-            OpenModal = openModal,
-            EditForm = editOverride ?? new CustomerProfileEditVM
-            {
-                Name = user.Name,
-                Email = user.Email,
-                PhoneNumber = user.PhoneNumber,
-                Birthday = user.Birthday
-            },
-            PasswordForm = pwdOverride ?? new CustomerChangePasswordVM()
-        };
-    }
-
-    private static bool IsValidPhone(string phone)
-    {
-        var clean = phone.Replace(" ", "");
-        return Regex.IsMatch(clean, @"^(03-\d{8}|01\d-\d{7,8})$");
-    }
-
-    private bool IsValidEmail(string email)
-    {
-        email = email.Trim();
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 255)
-            return false;
-
-        try
-        {
-            var address = new MailAddress(email);
-            return address.Address.Equals(email, StringComparison.OrdinalIgnoreCase);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
+    // ─── Public Pages ─────────────────────────────────────────────────────
 
     public IActionResult Fnb()
     {
@@ -601,5 +468,136 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
         }
 
         return View(movie);
+    }
+
+    // ─── Private Helpers ──────────────────────────────────────────────────
+
+    private static string GenerateVoucherCode()
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        var buf = new char[8];
+        for (int i = 0; i < buf.Length; i++)
+        {
+            buf[i] = chars[RandomNumberGenerator.GetInt32(chars.Length)];
+        }
+        return new string(buf);
+    }
+
+    private async Task<User?> GetCurrentCustomerAsync()
+    {
+        var userIdStr = User.FindFirstValue("UserId");
+        if (!Guid.TryParse(userIdStr, out var userId))
+        {
+            return null;
+        }
+
+        return await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+    }
+
+    private async Task<CustomerProfilePageVM> BuildCustomerProfileVMAsync(
+        User user,
+        CustomerProfileEditVM? editOverride = null,
+        CustomerChangePasswordVM? pwdOverride = null,
+        string? openModal = null)
+    {
+        var paidTransactions = await db.Transactions
+            .Where(t => t.UserId == user.Id && t.PaidAt != null && t.Status == TransactionStatus.Success)
+            .Include(t => t.MovieTickets)
+                .ThenInclude(mt => mt.Schedule)
+                    .ThenInclude(s => s.Movie)
+            .Include(t => t.MovieTickets)
+                .ThenInclude(mt => mt.SeatSchedules)
+            .OrderByDescending(t => t.PaidAt ?? t.CreatedAt)
+            .ToListAsync();
+
+        var totalBookings = paidTransactions.Count;
+
+        var moviesWatched = paidTransactions
+            .SelectMany(t => t.MovieTickets)
+            .Where(mt => mt.Schedule != null)
+            .Select(mt => mt.Schedule.MovieId)
+            .Distinct()
+            .Count();
+
+        var recentBookings = paidTransactions
+            .Take(6)
+            .Select(t =>
+            {
+                var firstTicket = t.MovieTickets.FirstOrDefault();
+                var schedule = firstTicket?.Schedule;
+                var movieTitle = schedule?.Movie?.Name
+                    ?? firstTicket?.Title
+                    ?? t.CinemaNameSnapshot
+                    ?? "BELLO Booking";
+
+                var showDateTimeText = (t.PaidAt ?? t.CreatedAt).ToString("MMM dd, yyyy HH:mm");
+
+                var seatCount = t.MovieTickets.Sum(mt => mt.SeatSchedules?.Count ?? 0);
+                var shortOrder = !string.IsNullOrWhiteSpace(t.OrderNumber)
+                    ? t.OrderNumber
+                    : "#" + t.Id.ToString("N")[..6].ToUpper();
+
+                return new RecentBookingItemVM
+                {
+                    MovieTitle = movieTitle,
+                    ShowDateTimeText = showDateTimeText,
+                    SeatCount = seatCount,
+                    TotalAmount = t.TotalAmount,
+                    OrderNumber = shortOrder
+                };
+            })
+            .ToList();
+
+        var avatarUrl = !string.IsNullOrWhiteSpace(user.ProfileImage)
+            ? "/" + user.ProfileImage.TrimStart('/') + "?v=" + Uri.EscapeDataString(user.ProfileImage)
+            : "";
+
+        return new CustomerProfilePageVM
+        {
+            Id = user.Id,
+            Name = user.Name,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            Birthday = user.Birthday,
+            RoleName = user.Role.ToString(),
+            LoyaltyPoints = user.LoyaltyPoints,
+            TotalBookings = totalBookings,
+            MoviesWatched = moviesWatched,
+            AvatarUrl = avatarUrl,
+            AvatarLetter = string.IsNullOrWhiteSpace(user.Name) ? "U" : user.Name[..1].ToUpper(),
+            RecentBookings = recentBookings,
+            OpenModal = openModal,
+            EditForm = editOverride ?? new CustomerProfileEditVM
+            {
+                Name = user.Name,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                Birthday = user.Birthday
+            },
+            PasswordForm = pwdOverride ?? new CustomerChangePasswordVM()
+        };
+    }
+
+    private static bool IsValidPhone(string phone)
+    {
+        var clean = phone.Replace(" ", "");
+        return Regex.IsMatch(clean, @"^(03-\d{8}|01\d-\d{7,8})$");
+    }
+
+    private bool IsValidEmail(string email)
+    {
+        email = email.Trim();
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 255)
+            return false;
+
+        try
+        {
+            var address = new MailAddress(email);
+            return address.Address.Equals(email, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }

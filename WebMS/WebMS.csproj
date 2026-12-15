@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Folder Include="wwwroot\images\movies\" />
+    <Folder Include="wwwroot\images\fnbs\" />
   </ItemGroup>
 
 </Project>

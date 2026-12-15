@@ -5,7 +5,6 @@
 
 @{
     string[] fields = ["Id", "Name", "Cinema", "Created At", "Create By", "Seat Layout", "Schedules"];
-    var defaultMerchant = Cf["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
 
     string currentSort = ViewBag.Sort as string ?? "";
     string currentDir = ViewBag.Dir as string ?? "";

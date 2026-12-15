@@ -9,6 +9,21 @@
         Model.SortBy != column ? "⇅" : (Model.SortDir == "asc" ? "▲" : "▼");
 }
 
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <div class="um-page">
     <!-- Top Header -->
     <div class="um-header">
@@ -336,51 +351,5 @@
 </div>
 
 @section foot {
-    <script>
-        function bindFnbImagePreview(inputId, previewId) {
-            const input = document.getElementById(inputId);
-            const preview = document.getElementById(previewId);
-            input.addEventListener('change', function () {
-                if (this.files && this.files[0]) {
-                    const reader = new FileReader();
-                    reader.onload = function (e) {
-                        preview.src = e.target.result;
-                        preview.style.display = 'block';
-                    };
-                    reader.readAsDataURL(this.files[0]);
-                }
-            });
-        }
-
-        bindFnbImagePreview('addFnbImageInput', 'addFnbImagePreview');
-        bindFnbImagePreview('editFnbImageInput', 'editFnbImagePreview');
-
-        document.querySelectorAll('.btn-edit-fnb').forEach(btn => {
-            btn.addEventListener('click', function () {
-                document.getElementById('editFnbId').value = this.dataset.id;
-                document.getElementById('editFnbName').value = this.dataset.name;
-                document.getElementById('editFnbCategory').value = this.dataset.category;
-                document.getElementById('editFnbPrice').value = this.dataset.price;
-                document.getElementById('editFnbStock').value = this.dataset.stock;
-                document.getElementById('editFnbDescription').value = this.dataset.description || '';
-                document.getElementById('editFnbImageInput').value = '';
-
-                const preview = document.getElementById('editFnbImagePreview');
-                if (this.dataset.image) {
-                    preview.src = this.dataset.image;
-                    preview.style.display = 'block';
-                } else {
-                    preview.src = '';
-                    preview.style.display = 'none';
-                }
-            });
-        });
-
-        document.querySelectorAll('.btn-delete-fnb').forEach(btn => {
-            btn.addEventListener('click', function () {
-                document.getElementById('deleteFnbId').value = this.dataset.id;
-                document.getElementById('deleteFnbName').textContent = this.dataset.name;
-            });
-        });
-    </script>
+    <script src="/js/admin-fnb.js" asp-append-version="true"></script>
 }

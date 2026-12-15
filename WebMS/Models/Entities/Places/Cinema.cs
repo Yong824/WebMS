@@ -29,10 +29,6 @@ public class Cinema
     [MaxLength(2048)]
     public string? GoogleMapsUrl { get; set; }
 
-    public Guid? MerchantId { get; set; }       // null = use default merchant as stated in appsettings.json
-    [DeleteBehavior(DeleteBehavior.Restrict)]
-    public Merchant? Merchant { get; set; }
-
     // ─── Audit ───
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 

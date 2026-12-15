@@ -4,8 +4,7 @@
 @model IPagedList<WebMS.Models.ViewModels.Admin.CinemaVM>
 
 @{
-    string[] fields = ["Id", "Name", "Phone Number", "Email", "Address", "Merchant", "Created At", "Create By", "Halls"];
-    var defaultMerchant = Cf["Stripe:MerchantName"] ?? "";   // Default Merchant Name in appsettings.json
+    string[] fields = ["Id", "Name", "Phone Number", "Email", "Address", "Created At", "Create By", "Halls"];
 
     string currentSort = ViewBag.Sort as string ?? "";
     string currentDir = ViewBag.Dir as string ?? "";
@@ -79,7 +78,7 @@
             @if (!Model.Any())
             {
                 <tr>
-                    <td colspan="11" class="text-center py-5 text-muted">
+                    <td colspan="10" class="text-center py-5 text-muted">
                         No cinema found. Click <strong>+ Add New Cinema</strong> to create one.
                     </td>
                 </tr>
@@ -95,7 +94,6 @@
                     <td>@c.PhoneNumber</td>
                     <td>@c.Email</td>
                     <td>@c.Address</td>
-                    <td>@(c.MerchantName ?? defaultMerchant)</td>
                     <td>@c.CreatedAt</td>
                     <td>
                         @if (!string.IsNullOrEmpty(c.CreatedByUser))
