@@ -80,7 +80,7 @@ function initSeatSelection() {
 }
 
 function initCheckoutHelpers() {
-    // 1. Live F&B + Total recalculation
+    // Pricing
     const qtyInputs = document.querySelectorAll('.fnb-qty-input');
     const ticketEl = document.getElementById('checkoutTicketSubtotal');
     if (qtyInputs.length > 0 && ticketEl) {
@@ -108,7 +108,7 @@ function initCheckoutHelpers() {
         qtyInputs.forEach((inp) => inp.addEventListener('input', recalc));
     }
 
-    // 2. Seat hold countdown timer
+    // Countdown
     const timerBox = document.getElementById('holdTimer');
     const countdownEl = document.getElementById('holdCountdown');
     if (timerBox && countdownEl) {
@@ -129,5 +129,15 @@ function initCheckoutHelpers() {
 
         tick();
         const interval = setInterval(tick, 1000);
+    }
+
+    // Submit
+    const checkoutForm = document.getElementById('checkoutForm');
+    const payBtn = document.getElementById('btnPayNow');
+    if (checkoutForm && payBtn) {
+        checkoutForm.addEventListener('submit', () => {
+            payBtn.disabled = true;
+            payBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Redirecting to Stripe...';
+        });
     }
 }

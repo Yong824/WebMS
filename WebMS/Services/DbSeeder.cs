@@ -14,6 +14,9 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(DB db, AccountService acs)
     {
+        // Migrate
+        await db.Database.MigrateAsync();
+
         // 1. Seed Users (Admin + Customer)
         User? admin = await db.Users.FirstOrDefaultAsync(u => u.Email == "admin@bello.com");
         if (admin == null)

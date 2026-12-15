@@ -11,12 +11,12 @@ using WebMS.Services;
 
 namespace WebMS.Controllers;
 
-public class BookingController(DB db, PricingService pricing) : Controller
+public class BookingController(DB db, PricingService pricing, PaymentService payment) : Controller
 {
     private const int SeatHoldMinutes = 10;
     private const decimal TaxRate = 0.06m;
 
-    // ─── My Bookings (Customer Booking History) ──────────────────────────────
+    // Bookings
 
     [Authorize]
     public async Task<IActionResult> Index(string? status = null, string? search = null, int page = 1)
@@ -84,7 +84,7 @@ public class BookingController(DB db, PricingService pricing) : Controller
         return View(vm);
     }
 
-    // ─── Step 1: Interactive Seat Selection ──────────────────────────────────
+    // Seat selection
 
     public async Task<IActionResult> SelectSeat(Guid scheduleId)
     {
@@ -176,7 +176,7 @@ public class BookingController(DB db, PricingService pricing) : Controller
         return View(vm);
     }
 
-    // ─── Step 2: Lock Selected Seats & Create Pending Transaction ────────────
+    // Lock seats
 
     [HttpPost]
     [Authorize]
@@ -313,7 +313,7 @@ public class BookingController(DB db, PricingService pricing) : Controller
         }
     }
 
-    // ─── Step 3: Checkout (F&B Add-ons + Voucher + Payment) ──────────────────
+    // Checkout
 
     [Authorize]
     public async Task<IActionResult> Checkout(Guid transactionId)
@@ -324,7 +324,8 @@ public class BookingController(DB db, PricingService pricing) : Controller
         var transaction = await db.Transactions
             .Include(t => t.MovieTickets).ThenInclude(mt => mt.Schedule).ThenInclude(s => s.Movie)
             .Include(t => t.MovieTickets).ThenInclude(mt => mt.Schedule).ThenInclude(s => s.Hall).ThenInclude(h => h.Cinema)
-            .Include(t => t.MovieTickets).ThenInclude(mt => mt.SeatSchedules).ThenInclude(ss => ss.Seat)
+            .Include(t => t.MovieTickets).ThenInclude(mt => mt.SeatSchedules).ThenInclude(ss => ss.Seat).ThenInclude(s => s.Section)
+            .Include(t => t.FnbOrderItems).ThenInclude(f => f.FnbProduct)
             .FirstOrDefaultAsync(t => t.Id == transactionId
                 && t.UserId == userId.Value
                 && t.Status == TransactionStatus.Pending);
@@ -336,6 +337,7 @@ public class BookingController(DB db, PricingService pricing) : Controller
         {
             if (transaction != null)
             {
+                RestorePendingFnbItems(transaction);
                 transaction.Status = TransactionStatus.Aborted;
                 foreach (var ss in ticket?.SeatSchedules ?? [])
                 {
@@ -348,6 +350,18 @@ public class BookingController(DB db, PricingService pricing) : Controller
 
             TempData["Error"] = "Your booking session has expired. Please select your seats again.";
             return RedirectToAction("Movies", "Home");
+        }
+
+        // Reset F&B
+        if (transaction.FnbOrderItems.Count > 0)
+        {
+            RestorePendingFnbItems(transaction);
+            decimal baseTicketSubtotal = ticket.SeatSchedules.Sum(ss =>
+                pricing.CalculateTicketPrice(ss.Seat, ticket.Schedule, ticket.Schedule.Movie));
+            transaction.Subtotal = baseTicketSubtotal;
+            transaction.TaxAmount = Math.Round(baseTicketSubtotal * TaxRate, 2);
+            transaction.TotalAmount = transaction.Subtotal + transaction.TaxAmount;
+            await db.SaveChangesAsync();
         }
 
         var fnbMenu = await db.FnbProducts
@@ -396,23 +410,49 @@ public class BookingController(DB db, PricingService pricing) : Controller
         if (!ModelState.IsValid)
             return RedirectToAction(nameof(Checkout), new { transactionId = vm.TransactionId });
 
+        var transaction = await db.Transactions
+            .Include(t => t.User)
+            .Include(t => t.MovieTickets).ThenInclude(mt => mt.Schedule).ThenInclude(s => s.Movie)
+            .Include(t => t.MovieTickets).ThenInclude(mt => mt.Schedule).ThenInclude(s => s.Hall).ThenInclude(h => h.Cinema)
+            .Include(t => t.MovieTickets).ThenInclude(mt => mt.SeatSchedules).ThenInclude(ss => ss.Seat).ThenInclude(s => s.Section)
+            .Include(t => t.FnbOrderItems).ThenInclude(f => f.FnbProduct)
+            .FirstOrDefaultAsync(t => t.Id == vm.TransactionId
+                && t.UserId == userId.Value
+                && t.Status == TransactionStatus.Pending);
+
+        var ticket = transaction?.MovieTickets.FirstOrDefault();
+        if (transaction == null || ticket == null || ticket.SeatSchedules.Any(ss => ss.HoldExpireAt <= DateTime.Now))
+        {
+            TempData["Error"] = "Seat hold expired before payment completed.";
+            return RedirectToAction("Movies", "Home");
+        }
+
+        var stripeLineItems = new List<PaymentLineItem>();
+
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            var transaction = await db.Transactions
-                .Include(t => t.MovieTickets).ThenInclude(mt => mt.SeatSchedules)
-                .FirstOrDefaultAsync(t => t.Id == vm.TransactionId
-                    && t.UserId == userId.Value
-                    && t.Status == TransactionStatus.Pending);
+            // Reset F&B
+            if (transaction.FnbOrderItems.Count > 0)
+                RestorePendingFnbItems(transaction);
 
-            var ticket = transaction?.MovieTickets.FirstOrDefault();
-            if (transaction == null || ticket == null || ticket.SeatSchedules.Any(ss => ss.HoldExpireAt <= DateTime.Now))
-            {
-                TempData["Error"] = "Seat hold expired before payment completed.";
-                return RedirectToAction("Movies", "Home");
-            }
+            // Tickets
+            decimal ticketSubtotal = ticket.SeatSchedules.Sum(ss =>
+                pricing.CalculateTicketPrice(ss.Seat, ticket.Schedule, ticket.Schedule.Movie));
 
-            // 1. Validate & add F&B items, deduct stock
+            var orderedLabels = ticket.SeatSchedules
+                .OrderBy(ss => ss.Seat.RowNum)
+                .ThenBy(ss => ss.Seat.ColNum)
+                .Select(ss => ss.Seat.Label)
+                .ToList();
+
+            stripeLineItems.Add(new PaymentLineItem(
+                $"{ticket.Schedule.Movie.Name} ({orderedLabels.Count} Ticket{(orderedLabels.Count > 1 ? "s" : "")})",
+                $"{ticket.Schedule.Hall.Cinema.Name} | {ticket.Schedule.Hall.Name} | Seats: {string.Join(", ", orderedLabels)}",
+                ticketSubtotal,
+                1));
+
+            // F&B
             decimal fnbSubtotal = 0m;
             var requestedFnb = vm.FnbQuantities.Where(kv => kv.Value > 0).ToList();
             if (requestedFnb.Count > 0)
@@ -440,24 +480,97 @@ public class BookingController(DB db, PricingService pricing) : Controller
                         UnitPrice = prod.Price,
                         Quantity = qty
                     });
+
+                    stripeLineItems.Add(new PaymentLineItem(prod.Name, "Food & Drinks Add-on", prod.Price, qty));
                 }
             }
 
-            // 2. Recalculate totals server-side
-            transaction.Subtotal += fnbSubtotal;
+            // Totals
+            transaction.Subtotal = ticketSubtotal + fnbSubtotal;
             transaction.TaxAmount = Math.Round(transaction.Subtotal * TaxRate, 2);
             transaction.TotalAmount = transaction.Subtotal + transaction.TaxAmount;
+
+            if (transaction.TaxAmount > 0)
+                stripeLineItems.Add(new PaymentLineItem("Service Tax (6% SST)", "Government tax", transaction.TaxAmount, 1));
+
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            TempData["Error"] = "Could not prepare your order. Please try again.";
+            return RedirectToAction(nameof(Checkout), new { transactionId = vm.TransactionId });
+        }
+
+        // Stripe
+        try
+        {
+            var baseUrl = $"{Request.Scheme}://{Request.Host}";
+            var successUrl = $"{baseUrl}/Booking/PaymentSuccess?transactionId={transaction.Id}&session_id={{CHECKOUT_SESSION_ID}}";
+            var cancelUrl = $"{baseUrl}/Booking/PaymentCancel?transactionId={transaction.Id}";
+
+            var checkoutUrl = await payment.CreateStripeCheckoutSessionAsync(
+                transaction.Id,
+                transaction.OrderNumber,
+                transaction.User?.Email,
+                stripeLineItems,
+                successUrl,
+                cancelUrl);
+
+            return Redirect(checkoutUrl);
+        }
+        catch (Exception ex)
+        {
+            // Rollback F&B
+            RestorePendingFnbItems(transaction);
+            await db.SaveChangesAsync();
+
+            TempData["Error"] = $"Unable to connect to Stripe payment gateway: {ex.Message}";
+            return RedirectToAction(nameof(Checkout), new { transactionId = vm.TransactionId });
+        }
+    }
+
+    [Authorize]
+    public async Task<IActionResult> PaymentSuccess(Guid transactionId, string? session_id)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null) return RedirectToAction("Login", "Account");
+
+        var transaction = await db.Transactions
+            .Include(t => t.MovieTickets).ThenInclude(mt => mt.SeatSchedules)
+            .FirstOrDefaultAsync(t => t.Id == transactionId && t.UserId == userId.Value);
+
+        if (transaction == null)
+            return RedirectToAction(nameof(Index));
+
+        // Already paid
+        if (transaction.Status == TransactionStatus.Success)
+            return RedirectToAction(nameof(Ticket), new { id = transaction.Id });
+
+        var (isPaid, error) = await payment.VerifyStripeSessionAsync(session_id ?? "", transaction.Id);
+        if (!isPaid)
+        {
+            TempData["Error"] = error ?? "Payment could not be verified. Please try again.";
+            return RedirectToAction(nameof(Checkout), new { transactionId = transaction.Id });
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
             transaction.Status = TransactionStatus.Success;
             transaction.PaidAt = DateTime.Now;
 
-            // 3. Mark seats Sold
-            foreach (var ss in ticket.SeatSchedules)
+            var ticket = transaction.MovieTickets.FirstOrDefault();
+            if (ticket != null)
             {
-                ss.Status = SeatScheduleStatus.Sold;
-                ss.HoldExpireAt = null;
+                foreach (var ss in ticket.SeatSchedules)
+                {
+                    ss.Status = SeatScheduleStatus.Sold;
+                    ss.HoldExpireAt = null;
+                }
             }
 
-            // 4. Award loyalty points
             var user = await db.Users.FindAsync(userId.Value);
             if (user != null)
             {
@@ -468,18 +581,51 @@ public class BookingController(DB db, PricingService pricing) : Controller
             await db.SaveChangesAsync();
             await tx.CommitAsync();
 
-            TempData["Success"] = "Payment confirmed! Here is your E-Ticket.";
+            TempData["Success"] = "Payment confirmed via Stripe! Here is your E-Ticket.";
             return RedirectToAction(nameof(Ticket), new { id = transaction.Id });
         }
         catch
         {
             await tx.RollbackAsync();
-            TempData["Error"] = "Payment failed. Please try again.";
-            return RedirectToAction(nameof(Checkout), new { transactionId = vm.TransactionId });
+            TempData["Error"] = "Payment was received, but finalizing your ticket failed. Please contact support.";
+            return RedirectToAction(nameof(Index));
         }
     }
 
-    // ─── Step 4: E-Ticket & Cancellation ─────────────────────────────────────
+    [Authorize]
+    public async Task<IActionResult> PaymentCancel(Guid transactionId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null) return RedirectToAction("Login", "Account");
+
+        var transaction = await db.Transactions
+            .Include(t => t.MovieTickets).ThenInclude(mt => mt.Schedule).ThenInclude(s => s.Movie)
+            .Include(t => t.MovieTickets).ThenInclude(mt => mt.SeatSchedules).ThenInclude(ss => ss.Seat).ThenInclude(s => s.Section)
+            .Include(t => t.FnbOrderItems).ThenInclude(f => f.FnbProduct)
+            .FirstOrDefaultAsync(t => t.Id == transactionId
+                && t.UserId == userId.Value
+                && t.Status == TransactionStatus.Pending);
+
+        if (transaction != null && transaction.FnbOrderItems.Count > 0)
+        {
+            RestorePendingFnbItems(transaction);
+            var ticket = transaction.MovieTickets.FirstOrDefault();
+            if (ticket != null)
+            {
+                decimal baseTicketSubtotal = ticket.SeatSchedules.Sum(ss =>
+                    pricing.CalculateTicketPrice(ss.Seat, ticket.Schedule, ticket.Schedule.Movie));
+                transaction.Subtotal = baseTicketSubtotal;
+                transaction.TaxAmount = Math.Round(baseTicketSubtotal * TaxRate, 2);
+                transaction.TotalAmount = transaction.Subtotal + transaction.TaxAmount;
+            }
+            await db.SaveChangesAsync();
+        }
+
+        TempData["Error"] = "Stripe payment was cancelled. Your seats are still held until the timer expires.";
+        return RedirectToAction(nameof(Checkout), new { transactionId });
+    }
+
+    // Ticket
 
     [Authorize]
     public async Task<IActionResult> Ticket(Guid id)
@@ -566,7 +712,17 @@ public class BookingController(DB db, PricingService pricing) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // ─── Helper ──────────────────────────────────────────────────────────────
+    // Helpers
+
+    private void RestorePendingFnbItems(Transaction transaction)
+    {
+        foreach (var item in transaction.FnbOrderItems.ToList())
+        {
+            if (item.FnbProduct != null)
+                item.FnbProduct.Stock += item.Quantity;
+            db.FnbOrderItems.Remove(item);
+        }
+    }
 
     private Guid? GetCurrentUserId()
     {

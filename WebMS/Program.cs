@@ -18,7 +18,11 @@ builder.Services.AddScoped<Helper>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<SeatLayoutService>();
 builder.Services.AddScoped<PricingService>();
+builder.Services.AddScoped<PaymentService>();
 builder.Services.AddHostedService<MovieArchiveWorker>();
+
+Stripe.StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
+Stripe.StripeConfiguration.MaxNetworkRetries = 2;
 
 var app = builder.Build();
 

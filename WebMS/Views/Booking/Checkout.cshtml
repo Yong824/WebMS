@@ -63,7 +63,7 @@
                     }
                 </div>
 
-                <div class="booking-card">
+                <div class="booking-card mb-4">
                     <h5 class="text-warning fw-bold mb-3"><i class="fa-solid fa-gift me-2"></i>Apply Voucher</h5>
                     <div class="input-group">
                         <input type="text"
@@ -71,6 +71,23 @@
                                maxlength="20"
                                class="form-control booking-input"
                                placeholder="Enter voucher code (optional)" />
+                    </div>
+                </div>
+
+                <div class="booking-card">
+                    <h5 class="text-warning fw-bold mb-3"><i class="fa-solid fa-shield-halved me-2"></i>Payment Method</h5>
+                    <div class="fnb-addon-card d-flex align-items-center justify-content-between gap-3">
+                        <div>
+                            <div class="fw-semibold text-white">
+                                <i class="fa-brands fa-stripe fs-5 me-2 text-info align-middle"></i>Stripe Checkout
+                            </div>
+                            <div class="text-white-50 small mb-1">Pay securely via Credit or Debit Card</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge bg-secondary-subtle text-light border border-secondary"><i class="fa-brands fa-cc-visa me-1"></i>Visa</span>
+                                <span class="badge bg-secondary-subtle text-light border border-secondary"><i class="fa-brands fa-cc-mastercard me-1"></i>Mastercard</span>
+                            </div>
+                        </div>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Secure</span>
                     </div>
                 </div>
             </div>
@@ -102,9 +119,12 @@
                         <span>RM <span id="checkoutTotal">@Math.Round(Model.TicketSubtotal * 1.06m, 2).ToString("0.00")</span></span>
                     </div>
 
-                    <button type="submit" class="btn btn-warning w-100 fw-bold py-2">
-                        <i class="fa-solid fa-lock me-1"></i>Confirm &amp; Pay
+                    <button type="submit" id="btnPayNow" class="btn btn-warning w-100 fw-bold py-2">
+                        <i class="fa-solid fa-lock me-1"></i>Proceed to Stripe Payment
                     </button>
+                    <p class="text-white-50 small text-center mt-2 mb-0">
+                        <i class="fa-solid fa-shield-halved me-1"></i>You will be redirected to Stripe to complete payment.
+                    </p>
                 </div>
             </div>
         </div>

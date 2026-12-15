@@ -6,7 +6,7 @@ using WebMS.Models.Enums;
 
 namespace WebMS.Models.ViewModels;
 
-// ─── Seat Selection ──────────────────────────────────────────────────────────
+// Seat selection
 
 public class SelectSeatVM
 {
@@ -57,7 +57,7 @@ public class LockSeatsFormVM
     public List<Guid> SelectedSeatIds { get; set; } = [];
 }
 
-// ─── Checkout & Payment ──────────────────────────────────────────────────────
+// Checkout
 
 public class CheckoutVM
 {
@@ -94,7 +94,7 @@ public class ConfirmPaymentFormVM
     public Dictionary<Guid, int> FnbQuantities { get; set; } = [];
 }
 
-// ─── My Bookings & E-Ticket ──────────────────────────────────────────────────
+// Bookings
 
 public class BookingHistoryVM
 {
