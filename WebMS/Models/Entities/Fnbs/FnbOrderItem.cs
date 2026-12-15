@@ -14,6 +14,9 @@ public class FnbOrderItem
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
 
+    [MaxLength(255)]
+    public string ProductNameSnapshot { get; set; }
+
     [Precision(6,2)]
     public decimal UnitPrice { get; set; }
 
@@ -23,6 +26,7 @@ public class FnbOrderItem
     public string? Note { get; set; }
 
     public Guid FnbProductId { get; set; }
+    [DeleteBehavior(DeleteBehavior.Restrict)]
     public FnbProduct FnbProduct { get; set; }
 
     public Guid TransactionId { get; set; }

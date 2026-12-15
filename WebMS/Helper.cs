@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 
 namespace WebMS;
 
-public class Helper(IWebHostEnvironment en, IConfiguration config)
+public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfiguration config)
 {
 
     // ------------------------------------------------------------------------
@@ -42,7 +42,6 @@ public class Helper(IWebHostEnvironment en, IConfiguration config)
         else
             return "";
     }
-
 
     // ------------------------------------------------------------------------
     // Photo Upload
@@ -130,6 +129,27 @@ public class Helper(IWebHostEnvironment en, IConfiguration config)
         };
 
         await smtp.SendMailAsync(message);
+    }
+
+    // ------------------------------------------------------------------------
+    // Cart
+    // ------------------------------------------------------------------------
+
+    public Dictionary<Guid, int> GetCart()
+    {
+        return ct.HttpContext!.Session.Get<Dictionary<Guid, int>>("Cart") ?? [];
+    }
+
+    public void SetCart(Dictionary<Guid, int>? dict = null)
+    {
+        if (dict == null)
+        {
+            ct.HttpContext!.Session.Remove("Cart");
+        }
+        else
+        {
+            ct.HttpContext!.Session.Set("Cart", dict);
+        }
     }
 
 }

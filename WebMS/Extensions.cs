@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.Globalization;
+using System.Text.Json;
 
 namespace WebMS;
 
@@ -52,5 +53,17 @@ public static class Extensions
     public static TimeOnly ToTimeOnly(this DateTime dt)
     {
         return TimeOnly.FromDateTime(dt);
+    }
+
+    //Session Extensions
+    public static void Set<T>(this ISession session, string key, T value)
+    {
+        session.SetString(key, JsonSerializer.Serialize(value));
+    }
+
+    public static T? Get<T>(this ISession session, string key)
+    {
+        var value = session.GetString(key);
+        return value == null ? default : JsonSerializer.Deserialize<T>(value);
     }
 }

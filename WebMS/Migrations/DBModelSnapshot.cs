@@ -370,6 +370,11 @@ namespace WebMS.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("ProductNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
@@ -406,6 +411,9 @@ namespace WebMS.Migrations
                     b.Property<string>("ImagePath")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1053,7 +1061,7 @@ namespace WebMS.Migrations
                     b.HasOne("WebMS.Models.Entities.Fnbs.FnbProduct", "FnbProduct")
                         .WithMany("FnbOrderItems")
                         .HasForeignKey("FnbProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebMS.Models.Entities.Commerce.Transaction", "Transaction")

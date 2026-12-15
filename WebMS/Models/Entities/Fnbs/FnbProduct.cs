@@ -29,6 +29,8 @@ public class FnbProduct
     [MaxLength(255)]
     public string? ImagePath { get; set; }
 
+    public bool IsActive { get; set; } = true;
+
     public List<CartItem> CartItems { get; set; } = [];
     public List<FnbOrderItem> FnbOrderItems { get; set; } = [];
 

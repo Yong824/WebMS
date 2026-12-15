@@ -1,0 +1,45 @@
+﻿@using WebMS.Models.Entities.Fnbs;
+@model IEnumerable<FnbProduct>
+
+@{
+    Dictionary<Guid, int> cart = ViewBag.Cart;
+}
+<p>nothing</p>
+
+<div class="products">
+    @foreach (var p in Model)
+    {
+        <div class="product">
+            <form data-ajax="true"
+                  data-ajax-update="#target"
+                  method="post"
+                  action="/FoodDrinks/UpdateCart">
+
+                @{
+                    var quantity = 0;
+
+                    if (cart.ContainsKey(p.Id))
+                    {
+                        quantity = cart[p.Id];
+                    }
+                }
+
+                <button type="button" class="minus">-</button>
+
+                <input type="text"
+                       name="Quantity"
+                       value="@quantity"
+                       readonly />
+
+                <button type="button" class="plus">+</button>
+
+                <input type="hidden"
+                       name="ProductId"
+                       value="@p.Id" />
+
+            </form>
+            <img src="/fooddrinks/@p.ImagePath">
+            <div>@p.Name - RM @p.Price</div>
+        </div>
+    }
+</div>
