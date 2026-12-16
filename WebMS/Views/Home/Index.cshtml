@@ -81,55 +81,71 @@
     }
     else
     {
-        <div class="row g-4 mb-5">
-            @foreach (var movie in nowShowingMovies)
-            {
-                var cover = movie.Images.FirstOrDefault(i => i.IsMain)
-                            ?? movie.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
+        <div class="bello-home-movie-slider mb-5">
+            <button type="button"
+                    class="bello-fnb-arrow prev"
+                    id="nowShowingPrev"
+                    aria-label="Previous Movies">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
 
-                <div class="col-lg-4 col-md-6">
-                    <div class="bello-movie-card">
-                        <div class="bello-poster-box">
-                            @if (cover != null)
-                            {
-                                <img src="@cover.FilePath" alt="@movie.Name" />
-                            }
-                            else
-                            {
-                                <div class="bello-poster-placeholder">
-                                    <i class="fa-solid fa-clapperboard fa-2x mb-2"></i>
-                                    <span class="small text-white-50">No Poster</span>
-                                </div>
-                            }
-                            <span class="bello-rating-badge">@movie.Rating</span>
-                        </div>
+            <div class="row g-4 flex-nowrap overflow-auto bello-home-movie-track" id="nowShowingTrack">
+                @foreach (var movie in nowShowingMovies)
+                {
+                    var cover = movie.Images.FirstOrDefault(i => i.IsMain)
+                                ?? movie.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
 
-                        <div class="bello-card-body">
-                            <h3 class="bello-movie-title text-truncate" title="@movie.Name">@movie.Name</h3>
-
-                            <div class="bello-movie-meta">
-                                <span>
-                                    <i class="fa-solid fa-tag me-1"></i>
-                                    @(movie.Types != null && movie.Types.Any()
-                                        ? string.Join(", ", movie.Types.Select(t => t.Name))
-                                        : "General")
-                                </span>
-                                <span>•</span>
-                                <span><i class="fa-regular fa-clock me-1"></i>@movie.Duration min</span>
+                    <div class="col-12 col-md-6 col-lg-4 flex-shrink-0">
+                        <div class="bello-movie-card">
+                            <div class="bello-poster-box">
+                                @if (cover != null)
+                                {
+                                    <img src="@cover.FilePath" alt="@movie.Name" />
+                                }
+                                else
+                                {
+                                    <div class="bello-poster-placeholder">
+                                        <i class="fa-solid fa-clapperboard fa-2x mb-2"></i>
+                                        <span class="small text-white-50">No Poster</span>
+                                    </div>
+                                }
+                                <span class="bello-rating-badge">@movie.Rating</span>
                             </div>
 
-                            <p class="bello-movie-desc">@movie.Description</p>
+                            <div class="bello-card-body">
+                                <h3 class="bello-movie-title text-truncate" title="@movie.Name">@movie.Name</h3>
 
-                            <div class="bello-card-footer">
-                                <span class="bello-director" title="@movie.Director">
-                                    <i class="fa-solid fa-user"></i>@movie.Director
-                                </span>
-                                <a asp-controller="Home" asp-action="MovieDetails" asp-route-id="@movie.Id" class="btn-bello-book">Book Now</a>
+                                <div class="bello-movie-meta">
+                                    <span>
+                                        <i class="fa-solid fa-tag me-1"></i>
+                                        @(movie.Types != null && movie.Types.Any()
+                                            ? string.Join(", ", movie.Types.Select(t => t.Name))
+                                            : "General")
+                                    </span>
+                                    <span>•</span>
+                                    <span><i class="fa-regular fa-clock me-1"></i>@movie.Duration min</span>
+                                </div>
+
+                                <p class="bello-movie-desc">@movie.Description</p>
+
+                                <div class="bello-card-footer">
+                                    <span class="bello-director" title="@movie.Director">
+                                        <i class="fa-solid fa-user"></i>@movie.Director
+                                    </span>
+                                    <a asp-controller="Home" asp-action="MovieDetails" asp-route-id="@movie.Id" class="btn-bello-book">Book Now</a>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            }
+                }
+            </div>
+
+            <button type="button"
+                    class="bello-fnb-arrow next"
+                    id="nowShowingNext"
+                    aria-label="Next Movies">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
     }
 
@@ -180,8 +196,8 @@
 
                         <div class="ms-3">
                             <a href="/Home/Fnb"
-                                class="btn btn-outline-warning rounded-circle fnb-add-btn"
-                                title="View Full Menu">
+                               class="btn btn-outline-warning rounded-circle fnb-add-btn"
+                               title="View Full Menu">
                                 <i class="fa-solid fa-arrow-right"></i>
                             </a>
                         </div>
@@ -214,7 +230,40 @@
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
+        // ─── Now Showing Horizontal Carousel ─────────────────────────────
+        const movieTrack = document.getElementById('nowShowingTrack');
+        const prevBtn = document.getElementById('nowShowingPrev');
+        const nextBtn = document.getElementById('nowShowingNext');
+
+        if (movieTrack && prevBtn && nextBtn) {
+            function updateMovieArrows() {
+                const maxScroll = movieTrack.scrollWidth - movieTrack.clientWidth;
+                if (maxScroll <= 4) {
+                    prevBtn.style.display = 'none';
+                    nextBtn.style.display = 'none';
+                    return;
+                }
+                prevBtn.style.display = 'inline-flex';
+                nextBtn.style.display = 'inline-flex';
+                prevBtn.disabled = movieTrack.scrollLeft <= 2;
+                nextBtn.disabled = movieTrack.scrollLeft >= maxScroll - 2;
+            }
+
+            prevBtn.addEventListener('click', function() {
+                movieTrack.scrollBy({ left: -movieTrack.clientWidth, behavior: 'smooth' });
+            });
+
+            nextBtn.addEventListener('click', function() {
+                movieTrack.scrollBy({ left: movieTrack.clientWidth, behavior: 'smooth' });
+            });
+
+            movieTrack.addEventListener('scroll', updateMovieArrows, { passive: true });
+            window.addEventListener('resize', updateMovieArrows);
+            updateMovieArrows();
+        }
+
+        // ─── Trailer Video Modal ─────────────────────────────────────────
         const modalEl = document.getElementById('trailerModal');
         const iframe = document.getElementById('trailerIframe');
         const titleEl = document.getElementById('trailerModalTitle');
@@ -248,7 +297,7 @@
         }
 
         document.querySelectorAll('.btn-watch-trailer').forEach(btn => {
-            btn.addEventListener('click', function () {
+            btn.addEventListener('click', function() {
                 const rawUrl = (this.dataset.trailerUrl || '').trim();
                 const movieTitle = this.dataset.movieTitle || 'Watch Trailer';
                 const embedUrl = toYouTubeEmbedUrl(rawUrl);
@@ -270,7 +319,7 @@
             });
         });
 
-        modalEl.addEventListener('hidden.bs.modal', function () {
+        modalEl.addEventListener('hidden.bs.modal', function() {
             iframe.src = '';
             if (carouselEl) {
                 const bsCarousel = bootstrap.Carousel.getInstance(carouselEl);

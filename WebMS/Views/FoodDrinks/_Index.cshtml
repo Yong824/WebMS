@@ -93,7 +93,6 @@
 
                     <div class="row g-4 bello-fnb-track">
 
-    @* Continue works here ↓↓↓ *@
 
                         @foreach (var p in group)
                         {
@@ -142,7 +141,6 @@
 
                                         @if (!isOutOfStock)
                                         {
-                @* Form is changed to here here ↓↓↓ *@
                                             <form asp-controller="FoodDrinks" asp-action="UpdateCart" method="post"
                                                   data-ajax="true" data-ajax-update="#target">
                                                 <div class="bello-fnb-meta">
@@ -159,14 +157,12 @@
                                                     <button type="button" class="plus" aria-label="Increase quantity of @p.Name">+</button>
                                                 </div>
                                             </form>
-                 @* Form is changed to here here ↑↑↑ *@
                                         }
                                     </div>
                                 </div>
                             </div>
                         }
 
-    @* Continue works here ↑↑↑ *@
 
                     </div>
 

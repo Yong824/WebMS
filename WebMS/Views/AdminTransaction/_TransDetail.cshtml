@@ -1,0 +1,169 @@
+﻿@using WebMS.Models.Enums
+
+@model WebMS.Models.ViewModels.Admin.TransactionDetailVM
+@{
+    var statusClass = Model.Status switch
+    {
+        TransactionStatus.Success => "text-success",
+        TransactionStatus.Pending => "text-warning-emphasis",
+        TransactionStatus.Aborted => "text-secondary",
+        TransactionStatus.Failed => "text-danger",
+        _ => "text-muted",
+    };
+}
+
+<div class="modal-header">
+    <div>
+        <h5 class="modal-title mb-0">Order @Model.OrderNumber</h5>
+        <div class="fw-semibold small mt-1 @statusClass">@Model.Status</div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<div class="modal-body">
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="text-muted small">Customer</div>
+            <div class="fw-semibold">@Model.CustomerName</div>
+            @if (!string.IsNullOrEmpty(Model.CustomerEmail))
+            {
+                <div class="text-muted small">@Model.CustomerEmail</div>
+            }
+        </div>
+        <div class="col-md-6">
+            <div class="text-muted small">Cinema</div>
+            <div class="fw-semibold">@Model.CinemaName</div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="text-muted small">Created</div>
+            <div>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm:ss")</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted small">Paid</div>
+            <div>@(Model.PaidAt.HasValue ? Model.PaidAt.Value.ToString("dd MMM yyyy HH:mm:ss") : "—")</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted small">Expires</div>
+            <div>@(Model.ExpiresAt.HasValue ? Model.ExpiresAt.Value.ToString("dd MMM yyyy HH:mm:ss") : "—")</div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.PaymentReference))
+        {
+            <div class="col-12">
+                <div class="text-muted small">Payment reference</div>
+                <code class="small">@Model.PaymentReference</code>
+            </div>
+        }
+    </div>
+
+    <h6 class="fw-semibold mb-2">
+        <i class="bi bi-ticket-perforated me-1"></i> Tickets (@Model.Tickets.Count)
+    </h6>
+    @if (Model.Tickets.Any())
+    {
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Movie</th>
+                        <th>Cinema / Hall</th>
+                        <th>Showtime</th>
+                        <th>Seats</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tk in Model.Tickets)
+                    {
+                        var tClass = tk.Status switch
+                        {
+                            MovieTicketStatus.Valid => "text-success",
+                            MovieTicketStatus.Used => "text-primary",
+                            MovieTicketStatus.Revoked => "text-secondary",
+                            MovieTicketStatus.Refunded => "text-dark",
+                            _ => "text-muted",
+                        };
+                        <tr>
+                            <td class="fw-semibold">@tk.MovieTitle</td>
+                            <td>@tk.CinemaName<br /><span class="text-muted small">@tk.HallName</span></td>
+                            <td class="text-nowrap">@tk.Showtime.ToString("dd MMM, HH:mm")</td>
+                            <td>
+                                @foreach (var label in tk.SeatLabels)
+                                {
+                                    <span class="badge bg-secondary me-1">@label</span>
+                                }
+                                <div class="text-muted small">@tk.SeatLabels.Count seat(s)</div>
+                            </td>
+                            <td class="fw-semibold @tClass">
+                                @tk.Status
+                                @if (tk.UsedAt.HasValue)
+                                {
+                                    <div class="text-muted small fw-normal">@tk.UsedAt.Value.ToString("HH:mm")</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-muted small mb-4">No tickets in this order.</div>
+    }
+
+    <h6 class="fw-semibold mb-2">
+        <i class="bi bi-cup-straw me-1"></i> F&amp;B (@Model.FnbItems.Count)
+    </h6>
+    @if (Model.FnbItems.Any())
+    {
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Item</th>
+                        <th class="text-end">Unit price</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">Line total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.FnbItems)
+                    {
+                        <tr>
+                            <td>@f.Name</td>
+                            <td class="text-end">@f.UnitPrice.ToString("C")</td>
+                            <td class="text-end">@f.Quantity</td>
+                            <td class="text-end">@f.LineTotal.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-muted small mb-4">No F&amp;B items in this order.</div>
+    }
+
+    <div class="border-top pt-3">
+        <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Subtotal</span>
+            <span>@Model.Subtotal.ToString("C")</span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Tax</span>
+            <span>@Model.TaxAmount.ToString("C")</span>
+        </div>
+        <div class="d-flex justify-content-between fw-bold fs-5">
+            <span>Total</span>
+            <span>@Model.TotalAmount.ToString("C")</span>
+        </div>
+    </div>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+</div>

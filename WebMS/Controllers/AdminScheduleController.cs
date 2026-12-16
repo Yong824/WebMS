@@ -25,7 +25,6 @@ public class AdminScheduleController (DB db) : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Index(Guid? cinemaId, DateTime? date, bool isPartial = false)
     {
-        Console.WriteLine("called index");
         var day = (date ?? DateTime.Today).Date;
         var dayStart = day.AddHours(DayStartHour);
         var dayEnd = day.AddHours(DayEndHour);
@@ -77,7 +76,7 @@ public class AdminScheduleController (DB db) : Controller
                     }).ToList()
             }).ToList(),
             Movies = movies
-                    .Where(m => m.Status != MovieStatus.Archived)
+                    .Where(m => m.Status != MovieStatus.Archived && m.Status != MovieStatus.ComingSoon)
                     .OrderBy(m => m.CreatedAt)
                     .Select(m => new MoviePaletteVM
                     {
@@ -89,12 +88,10 @@ public class AdminScheduleController (DB db) : Controller
 
         if (isPartial)
         {
-        Console.WriteLine("is partial");
             return PartialView("_Timeline", vm);
         }
         else
         {
-        Console.WriteLine("not partial");
             return View(vm);
         }
     }

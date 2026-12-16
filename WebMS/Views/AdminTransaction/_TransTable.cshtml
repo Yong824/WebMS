@@ -1,0 +1,183 @@
+﻿@using X.PagedList
+@using X.PagedList.Mvc.Core 
+@using WebMS.Models.Enums
+
+@model IPagedList<WebMS.Models.ViewModels.Admin.TransactionListVM>
+@{
+    string[] fields = { "OrderNumber", "Customer", "CinemaName", "TotalAmount",
+                        "Status", "CreatedAt", "PaidAt", "TicketCount", "FnbItemCount" };
+
+    string[] headers = { "Order Number", "Customer", "Cinema","Total Amount", "Status", 
+                         "Created At", "Paid At", "Tickets", "F&B Items" };
+
+    string currentSort = ViewBag.Sort as string ?? "";
+    string currentDir = ViewBag.Dir as string ?? "";
+    string currentSearch = ViewBag.Search as string ?? "";
+    TransactionStatus? currentStatus = ViewBag.Status;
+    string currentRange = ViewBag.Range as string ?? "";
+
+    string SortArrow(string fieldKey)
+    {
+        if (currentSort != fieldKey || string.IsNullOrEmpty(currentDir)) return "⇅";
+        return currentDir == "des" ? "▼" : "▲";
+    }
+
+    string Q(string sortKey, string sortDir, int? page = null)
+    {
+        var parts = new List<string>();
+        if (currentSearch.Length > 0) parts.Add($"search={Uri.EscapeDataString(currentSearch)}");
+        parts.Add($"sort={sortKey}");
+        parts.Add($"dir={sortDir}");
+        if (currentStatus.HasValue) parts.Add($"status={currentStatus.Value}");
+        if (currentRange.Length > 0) parts.Add($"range={Uri.EscapeDataString(currentRange)}");
+        if (page.HasValue) parts.Add($"page={page.Value}");
+        return "?" + string.Join("&", parts);
+    }
+
+}
+
+@Html.Hidden("sort", "", new { form = "f" })
+@Html.Hidden("dir", "", new { form = "f" })
+
+
+<div class="um-panel">
+    <div class="um-panel-top">
+        <h2 class="um-panel-heading">All Cinemas</h2>
+
+        <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f" class="um-search-group">
+            <div class="um-search-box">
+                <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
+                @Html.TextBox("search", "", new { type = "search", placeholder = "Search order number...", autofocus = "", data_trim = "" })
+            </div>
+
+            <select name="status" class="um-filter-select">
+                <option value="">All Status</option>
+                @foreach (var s in Enum.GetValues<TransactionStatus>())
+                {
+                    <option value="@s" selected="@(currentStatus == s)">@s</option>
+                }
+            </select>
+
+            <select name="range" class="um-filter-select">
+                <option value="">All Time</option>
+                <option value="today" selected="@(currentRange == "today")">Today</option>
+                <option value="7d" selected="@(currentRange == "7d")">Last 7 Days</option>
+                <option value="30d" selected="@(currentRange == "30d")">Last 30 Days</option>
+                <option value="month" selected="@(currentRange == "month")">This Month</option>
+            </select>
+
+            <button class="btn-um-gold">Search</button>
+            <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
+        </form>
+
+    </div>
+
+
+    <div class="table-responsive">
+        <table class="um-table" id="cinemaTable">
+            <tr>
+                @foreach (var f in fields)
+                {
+                    string d = "asc";
+                    string c = "";
+
+                    if (f == ViewBag.Sort)
+                    {
+                        d = ViewBag.Dir switch
+                        {
+                            "asc" => "des",
+                            "des" => "",
+                            _ => "asc"
+                        };
+
+                        c = ViewBag.Dir;
+                    }
+
+                    <th class="sortable">
+                        <a data-ajax="true"
+                           data-ajax-update="#target"
+                           data-ajax-loading="#loader"
+                           href="?search=@ViewBag.Search&sort=@f&dir=@d"
+                           class="@c text-decoration-none d-inline-flex align-items-center justify-content-between w-100">
+                            @f
+                            <span class="ms-1">@SortArrow(f)</span>
+                        </a>
+                    </th>
+                }
+
+                <th class="text-end" style="width: 80px;">ACTIONS</th>
+            </tr>
+
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="10" class="text-center py-5 text-muted">
+                        No transaction found.
+                    </td>
+                </tr>
+            }
+            @foreach (var t in Model)
+            {
+                var statusCl = t.Status switch
+                {
+                    TransactionStatus.Success => "text-success",
+                    TransactionStatus.Pending => "text-warning-emphasis",
+                    TransactionStatus.Aborted => "text-secondary",
+                    TransactionStatus.Failed => "text-danger",
+                    _ => "text-muted",
+                };
+
+                <tr>
+                    <td class="fw-semibold">@t.OrderNumber</td>
+                    <td>@t.Customer</td>
+                    <td>@t.CinemaName</td>
+                    <td>@t.TotalAmount.ToString("C")</td>
+                    <td class="fw-semibold @statusCl">@t.Status</td>
+                    <td>@t.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                    <td>@(t.PaidAt.HasValue ? t.PaidAt.Value.ToString("dd MMM yyyy HH:mm") : "—")</td>
+                    <td>@t.TicketCount</td>
+                    <td>@t.FnbItemCount</td>
+                    <td class="text-end text-nowrap">
+                        <button type="button"
+                                data-popup="@Url.GetPopupUrl("AdminTransaction", "Detail", t.Id)"
+                                data-popup-target="#transactionModal"
+                                class="um-action-btn" title="View">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </table>
+    </div>
+</div>
+
+<div class="um-footer">
+    <div class="um-summary">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>
+            Showing @Model.Count of @Model.TotalItemCount cinemas
+            (Page @Model.PageNumber of @(Model.PageCount == 0 ? 1 : Model.PageCount))
+        </span>
+    </div>
+
+    @{
+        var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+        options.LinkToFirstPageFormat = "First";
+        options.LinkToLastPageFormat = "Last";
+        options.LinkToPreviousPageFormat = "Previous";
+        options.LinkToNextPageFormat = "Next";
+
+        var ajaxOptions = new AjaxOptions
+        {
+            HttpMethod = "get",
+            UpdateTargetId = "target",
+            LoadingElementId = "#loader",
+        };
+    }
+
+    @Html.PagedListPager(
+        Model,
+        p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+    )
+</div>

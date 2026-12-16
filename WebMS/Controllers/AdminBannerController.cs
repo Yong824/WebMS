@@ -33,10 +33,11 @@ public class AdminBannerController(DB db, IWebHostEnvironment env) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveBanner(Banner model, IFormFile? bannerFile, string? trailerUrl)
     {
-        bool isEdit = model.Id != Guid.Empty;
-
+        ModelState.Remove(nameof(Banner.Id));
         ModelState.Remove(nameof(Banner.Title));
         ModelState.Remove(nameof(Banner.FilePath));
+
+        bool isEdit = model.Id != Guid.Empty;
 
         if (model.MovieId == null || model.MovieId == Guid.Empty)
         {

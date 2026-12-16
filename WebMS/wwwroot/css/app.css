@@ -383,6 +383,36 @@ label > * {
         color: #000000;
     }
 
+/* Home Now Showing Horizontal Slider --------------------------------------- */
+.bello-home-movie-slider {
+    position: relative;
+}
+
+.bello-home-movie-track {
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+    .bello-home-movie-track::-webkit-scrollbar {
+        display: none;
+    }
+
+@media (max-width: 1399px) {
+    .bello-home-movie-slider {
+        padding: 0 52px;
+    }
+
+        .bello-home-movie-slider .bello-fnb-arrow.prev {
+            left: 0;
+        }
+
+        .bello-home-movie-slider .bello-fnb-arrow.next {
+            right: 0;
+        }
+}
+
 /* Login & Register Page ------------------------------------------------------ */
 body.auth-body,
 body.auth-body * {

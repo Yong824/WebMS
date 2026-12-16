@@ -1,0 +1,45 @@
+﻿@* Admin Cinema Management Page *@
+
+@{
+    ViewBag.Title = "Transactions";
+}
+
+@section head {
+
+}
+
+<div class="um-page">
+    <div class="um-header">
+        <div class="um-title-wrap">
+            <h1 class="um-title">Transaction</h1>
+        </div>
+    </div>
+
+    <div id="target">
+        <partial name="_TransTable">
+    </div>
+
+</div>
+
+<div class="modal fade" id="transactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" id="transactionModalContent">
+            @* _TransDetail renders here *@
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/admin-hall.js" asp-append-version="true"></script>       @* Reuse its data-popup logic *@
+
+    <script>
+        let timer = null;
+
+        $(document).on('input', 'form[data-ajax="true"] input[type="search"]', function () {
+            clearTimeout(timer);
+            const form = this.form;
+            timer = setTimeout(function () { $(form).submit(); }, 500);
+        });
+    </script>
+
+}

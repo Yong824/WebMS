@@ -32,7 +32,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
             .Include(m => m.Types)
             .Include(m => m.Images)
             .OrderByDescending(m => m.CreatedAt)
-            .Take(3)
+            .Take(12)
             .ToListAsync();
 
         var featuredCombos = await db.FnbProducts
