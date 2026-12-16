@@ -1,185 +1,309 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using WebMS.Models.Entities.Fnbs;
-using WebMS.Models.Entities.Commerce;
+using Stripe;
+using Stripe.Checkout;
 using System.Security.Claims;
-using WebMS.Models.Entities;
+using WebMS.Models.Entities.Commerce;
+using WebMS.Models.Entities.Fnbs;
 using WebMS.Models.Enums;
 using WebMS.Models.ViewModels;
+//using WebMS.Models.ViewModels.FoodDrinks;
 
-namespace WebMS.Controllers;
+namespace WebMS.Models.ViewModels;
 
-public class FoodDrinksController(DB db, Helper hp) : Controller
+public class FoodDrinksController(DB db, Helper hp, IConfiguration cf) : Controller
 {
+    private const int PayWindowMinutes = 30;     // how long the customer has to pay
+
+    // ─── Menu ───
+    public IActionResult Index()
+    {
+        ViewBag.Cart = hp.GetCart();
+        var m = db.FnbProducts.AsNoTracking()
+                  .Where(p => p.IsActive)
+                  .OrderBy(p => p.Name)
+                  .ToList();
+
+        if (Request.IsAjax()) return PartialView("_Index", m);
+        return View(m);
+    }
+
+    // ─── Cart ───
     [HttpPost]
     public IActionResult UpdateCart(Guid productId, int quantity)
     {
         var cart = hp.GetCart();
+        var product = db.FnbProducts.AsNoTracking().FirstOrDefault(p => p.Id == productId);
 
-        if (quantity >= 1 && quantity <= 10)
-        {
-            var product = db.FnbProducts.Find(productId);
-            if (product != null && product.Stock > 0)
-            {
-                // Cap requested quantity at available stock
-                cart[productId] = Math.Min(quantity, product.Stock);
-            }
-        }
-        else
+        if (quantity < 1)
         {
             cart.Remove(productId);
         }
-
-        hp.SetCart(cart);
-
-        //return Redirect(Request.Headers.Referer.ToString());
-        var referer = Request.Headers.Referer.ToString();
-        if (!string.IsNullOrEmpty(referer) && Url.IsLocalUrl(referer))
+        else if (product == null || !product.IsActive || product.Stock <= 0)
         {
-            return Redirect(referer);
+            cart.Remove(productId);
+            TempData["Error"] = "Sorry, that item is no longer available.";
+        }
+        else
+        {
+            cart[productId] = Math.Min(quantity, Math.Min(FnbRules.MaxPerItem, product.Stock));
         }
 
-        return RedirectToAction("Index");
-    }
-
-    public IActionResult Index()
-    {
-        ViewBag.Cart = hp.GetCart();
-        var m = db.FnbProducts.AsNoTracking().ToList();
-        if (Request.IsAjax()) return PartialView("_Index", m);
-        
-        return View(m);
+        hp.SetCart(cart);
+        return LocalRedirect(Request.GoBack(Url.Action("Index")!));
     }
 
     public IActionResult ShoppingCart()
     {
         var cart = hp.GetCart();
-        var products = db.FnbProducts
-                 .AsNoTracking()
-                 .Where(p => cart.Keys.Contains(p.Id))
-                 .ToList();
-        var m = products.Select(p => new CartItemVM
-        {
-            Product = p,
-            Quantity = cart[p.Id],
-            Subtotal = p.Price * cart[p.Id],
-        }).ToList();
+        var ids = cart.Keys.ToList();
 
-        // Pass cinemas so the user can choose which cinema to collect their F&B from
-        ViewBag.Cinemas = db.Cinemas.AsNoTracking().ToList();
+        var products = db.FnbProducts.AsNoTracking()
+                         .Where(p => ids.Contains(p.Id))
+                         .ToList();
+
+        // remove cart entries whose product no longer exists
+        var missing = ids.Except(products.Select(p => p.Id)).ToList();
+        if (missing.Count > 0)
+        {
+            foreach (var id in missing) cart.Remove(id);
+            hp.SetCart(cart);
+        }
+
+        var m = new CartVM
+        {
+            Items = products.Select(p => new CartItemVM
+            {
+                Product = p,
+                Quantity = cart[p.Id],
+            }).ToList(),
+            Cinemas = db.Cinemas.AsNoTracking().OrderBy(c => c.Name).ToList(),
+        };
 
         if (Request.IsAjax()) return PartialView("_ShoppingCart", m);
-
         return View(m);
     }
 
+    // ─── Checkout: reserve stock, create a Pending order, go to payment ───
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
-    public IActionResult Checkout(Guid? cinemaId)
+    public IActionResult Checkout(Guid cinemaId)
     {
-        // 1. Check if shopping cart is not empty
         var cart = hp.GetCart();
-        if (cart.Count() == 0) return RedirectToAction("ShoppingCart");
+        if (cart.Count == 0) return RedirectToAction("ShoppingCart");
 
-        //var order = new Order
-        //{
-        //    Date = DateTime.Today.ToDateOnly(),
-        //    Paid = false,
-        //    MemberEmail = User.Identity!.Name!,
-        //};
-        //db.Orders.Add(order);
-        // Resolve logged-in UserId (supports Guid in NameIdentifier or fallback lookup by Email)
         var userId = GetCurrentUserId();
         if (userId == null) return Challenge();
 
-        var cinema = cinemaId.HasValue ? db.Cinemas.Find(cinemaId.Value) : null;
-
-        var transaction = new Transaction
+        var user = db.Users.AsNoTracking().FirstOrDefault(u => u.Id == userId);
+        if (user == null) return Challenge();
+        if (!user.IsActive)
         {
-            OrderNumber = $"FNB-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}",
-            Status = TransactionStatus.Pending,
-            UserId = userId,
-            CinemaId = cinema?.Id,
-            CinemaNameSnapshot = cinema?.Name ?? "Walk-in / Unspecified",
-        };
-
-        decimal subtotal = 0m;
-
-        // 3. Create [OrderLine] (child record)
-        foreach (var (productId, quantity) in cart)
-        {
-            var p = db.FnbProducts.Find(productId);
-            if (p == null || p.Stock <= 0) continue;
-
-            var validQty = Math.Min(quantity, p.Stock);
-            p.Stock -= validQty; // Deduct stock
-
-            transaction.FnbOrderItems.Add(new FnbOrderItem
-            {
-                UnitPrice = p.Price,
-                Quantity = validQty,
-                FnbProductId = productId,
-            });
-
-            subtotal += p.Price * validQty;
-
-            //order.OrderLines.Add(new()
-            //{
-            //    Price = p.Price,
-            //    Quantity = quantity,
-            //    ProductId = productId,
-            //});
-        }
-
-        //// 4. Save changes + clear shopping cart
-        //db.SaveChanges();
-        //hp.SetCart();
-        //return RedirectToAction("OrderComplete", new { order.Id });
-
-        if (transaction.FnbOrderItems.Count == 0)
-        {
-            hp.SetCart();
+            TempData["Error"] = user.Status == UserStatus.Blocked
+                ? "Your account has been blocked. Please contact support."
+                : $"Your account is frozen until {user.FrozenUntil:dd MMM yyyy}.";
             return RedirectToAction("ShoppingCart");
         }
 
-        // Calculate totals (adjust tax rate if needed, e.g., 6% SST = 0.06m)
-        const decimal taxRate = 0.06m;
+        var cinema = db.Cinemas.AsNoTracking().FirstOrDefault(c => c.Id == cinemaId);
+        if (cinema == null)
+        {
+            TempData["Error"] = "Please choose a cinema to collect your order from.";
+            return RedirectToAction("ShoppingCart");
+        }
+
+        ExpireOrders(userId.Value);
+
+        var ids = cart.Keys.ToList();
+        var products = db.FnbProducts.AsNoTracking()
+                         .Where(p => ids.Contains(p.Id))
+                         .ToDictionary(p => p.Id);
+
+        using var dbTx = db.Database.BeginTransaction();
+
+        var transaction = new Transaction
+        {
+            OrderNumber = $"FNB-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}",
+            Status = TransactionStatus.Pending,
+            UserId = userId,
+            CinemaId = cinema.Id,
+            CinemaNameSnapshot = cinema.Name,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(PayWindowMinutes),
+        };
+
+        var problems = new List<string>();
+        decimal subtotal = 0m;
+
+        foreach (var (productId, requested) in cart)
+        {
+            var qty = Math.Clamp(requested, 1, FnbRules.MaxPerItem);
+
+            if (!products.TryGetValue(productId, out var p) || !p.IsActive)
+            {
+                problems.Add("An item in your cart is no longer available.");
+                continue;
+            }
+
+            // atomic: only succeeds if enough stock is left
+            var updated = db.FnbProducts
+                .Where(x => x.Id == productId && x.IsActive && x.Stock >= qty)
+                .ExecuteUpdate(s => s.SetProperty(x => x.Stock, x => x.Stock - qty));
+
+            if (updated == 0)
+            {
+                problems.Add($"Not enough stock for {p.Name}.");
+                continue;
+            }
+
+            transaction.FnbOrderItems.Add(new FnbOrderItem
+            {
+                FnbProductId = productId,
+                ProductNameSnapshot = p.Name,
+                UnitPrice = p.Price,
+                Quantity = qty,
+            });
+            subtotal += p.Price * qty;
+        }
+
+        if (problems.Count > 0)
+        {
+            dbTx.Rollback();    // puts back any stock already taken
+            TempData["Error"] = string.Join(" ", problems) + " Please review your cart.";
+            return RedirectToAction("ShoppingCart");
+        }
+
         transaction.Subtotal = subtotal;
-        transaction.TaxAmount = Math.Round(subtotal * taxRate, 2);
+        transaction.TaxAmount = Math.Round(subtotal * FnbRules.TaxRate, 2, MidpointRounding.AwayFromZero);
         transaction.TotalAmount = transaction.Subtotal + transaction.TaxAmount;
 
         db.Transactions.Add(transaction);
         db.SaveChanges();
+        dbTx.Commit();
 
         hp.SetCart();
-        return RedirectToAction("OrderComplete", new { id = transaction.Id });
+        return RedirectToAction("Pay", new { id = transaction.Id });
     }
 
+    // ─── Payment (Stripe) ───
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    public IActionResult Pay(Guid id)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null) return Challenge();
+        ExpireOrders(userId.Value);
+
+        var t = db.Transactions.Include(x => x.FnbOrderItems).Include(x => x.Cinema)
+                  .FirstOrDefault(x => x.Id == id && x.UserId == userId);
+        if (t == null) return RedirectToAction("Order");
+
+        if (t.Status == TransactionStatus.Success) return RedirectToAction("OrderComplete", new { id });
+        if (t.Status != TransactionStatus.Pending)
+        {
+            TempData["Error"] = "This order has expired. Please place it again.";
+            return RedirectToAction("ShoppingCart");
+        }
+
+        StripeConfiguration.ApiKey = GetStripeKey(t);
+
+        var options = new SessionCreateOptions
+        {
+            Mode = "payment",
+            ClientReferenceId = t.Id.ToString(),
+            SuccessUrl = Url.Action("PaymentSuccess", "FoodDrinks", new { id = t.Id }, Request.Scheme)!,
+            CancelUrl = Url.Action("PaymentCancel", "FoodDrinks", new { id = t.Id }, Request.Scheme)!,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(PayWindowMinutes + 1),   // Stripe needs at least 30 minutes ahead
+            LineItems = t.FnbOrderItems.Select(i => new SessionLineItemOptions
+            {
+                Quantity = i.Quantity,
+                PriceData = new SessionLineItemPriceDataOptions
+                {
+                    Currency = "myr",
+                    UnitAmountDecimal = i.UnitPrice * 100,
+                    ProductData = new SessionLineItemPriceDataProductDataOptions { Name = i.ProductNameSnapshot },
+                },
+            }).ToList(),
+        };
+
+        // tax as its own line, so Stripe charges the same total as the order
+        if (t.TaxAmount > 0)
+        {
+            options.LineItems.Add(new SessionLineItemOptions
+            {
+                Quantity = 1,
+                PriceData = new SessionLineItemPriceDataOptions
+                {
+                    Currency = "myr",
+                    UnitAmountDecimal = t.TaxAmount * 100,
+                    ProductData = new SessionLineItemPriceDataProductDataOptions { Name = "SST 6%" },
+                },
+            });
+        }
+
+        var session = new SessionService().Create(options);
+        t.PaymentReference = session.Id;
+        db.SaveChanges();
+
+        return Redirect(session.Url);
+    }
+
+    // Stripe sends the customer here after paying. Always ask Stripe, never trust the URL alone.
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    public IActionResult PaymentSuccess(Guid id)
+    {
+        var userId = GetCurrentUserId();
+        var t = db.Transactions.Include(x => x.Cinema)
+                  .FirstOrDefault(x => x.Id == id && x.UserId == userId);
+        if (t == null) return RedirectToAction("Order");
+
+        if (t.Status == TransactionStatus.Pending && t.PaymentReference != null)
+        {
+            StripeConfiguration.ApiKey = GetStripeKey(t);
+
+            var session = new SessionService().Get(t.PaymentReference);
+            if (session.PaymentStatus == "paid")
+            {
+                // only flips if still Pending, so a late expiry and this can't both win
+                db.Transactions
+                  .Where(x => x.Id == id && x.Status == TransactionStatus.Pending)
+                  .ExecuteUpdate(s => s
+                      .SetProperty(x => x.Status, TransactionStatus.Success)
+                      .SetProperty(x => x.PaidAt, DateTime.UtcNow));
+            }
+        }
+
+        return RedirectToAction("OrderComplete", new { id });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    public IActionResult PaymentCancel(Guid id)
+    {
+        // the order stays Pending until it expires, so the customer can still retry from Pay
+        TempData["Error"] = "Payment was cancelled. You can try again before the order expires.";
+        return RedirectToAction("OrderDetail", new { id });
+    }
+
+    // ─── Orders ───
     [Authorize(Roles = nameof(UserRole.Customer))]
     public IActionResult OrderComplete(Guid id)
     {
         var userId = GetCurrentUserId();
-        var exists = db.Transactions.Any(t => t.Id == id && t.UserId == userId);
-        if (!exists) return RedirectToAction("Order");
+        var m = db.Transactions.AsNoTracking().Include(t => t.FnbOrderItems)
+                  .FirstOrDefault(t => t.Id == id && t.UserId == userId);
+        if (m == null) return RedirectToAction("Order");
 
-        ViewBag.Id = id;
-        return View();
+        return View(m);     // the view shows a message matching m.Status
     }
 
-    // GET: FoodDrinks/Order
     [Authorize(Roles = nameof(UserRole.Customer))]
     public IActionResult Order()
     {
-        //var m = db.Orders.Include(o => o.OrderLines)
-        //                 .ThenInclude(ol => ol.Product)
-        //                 .Where(o => o.MemberEmail == User.Identity!.Name)
-        //                 .OrderByDescending(o => o.Id);
-
         var userId = GetCurrentUserId();
-        var m = db.Transactions
+        if (userId == null) return Challenge();
+        ExpireOrders(userId.Value);
+
+        var m = db.Transactions.AsNoTracking()
                   .Include(t => t.FnbOrderItems)
-                  .ThenInclude(oi => oi.FnbProduct)
                   .Where(t => t.UserId == userId && t.FnbOrderItems.Any())
                   .OrderByDescending(t => t.CreatedAt)
                   .ToList();
@@ -187,45 +311,66 @@ public class FoodDrinksController(DB db, Helper hp) : Controller
         return View(m);
     }
 
-    // GET: FoodDrinks/OrderDetail
     [Authorize(Roles = nameof(UserRole.Customer))]
     public IActionResult OrderDetail(Guid id)
     {
-        //var m = db.Orders
-        //        .Include(o => o.OrderLines)
-        //        .ThenInclude(ol => ol.Product)
-        //        .FirstOrDefault(o => o.Id == id &&
-        //                        o.MemberEmail == User.Identity!.Name);
-
         var userId = GetCurrentUserId();
-        var m = db.Transactions
-          .Include(t => t.FnbOrderItems)
-          .ThenInclude(oi => oi.FnbProduct)
-          .FirstOrDefault(t => t.Id == id && t.UserId == userId);
+        if (userId == null) return Challenge();
+        ExpireOrders(userId.Value);
 
+        var m = db.Transactions.AsNoTracking()
+                  .Include(t => t.FnbOrderItems)
+                  .FirstOrDefault(t => t.Id == id && t.UserId == userId);
         if (m == null) return RedirectToAction("Order");
 
         return View(m);
     }
 
+    // ─── Helpers ───
+
+    // each cinema can have its own Stripe account, otherwise use the default key
+    private string GetStripeKey(Transaction t)
+    {
+        return cf["Stripe:SecretKey"]!;
+    }
+
+    // Aborts this user's overdue Pending F&B orders and returns their stock.
+    private void ExpireOrders(Guid userId)
+    {
+        var now = DateTime.UtcNow;
+        var ids = db.Transactions
+                    .Where(t => t.UserId == userId && t.Status == TransactionStatus.Pending
+                                && t.ExpiresAt < now && t.FnbOrderItems.Any())
+                    .Select(t => t.Id)
+                    .ToList();
+
+        foreach (var id in ids)
+        {
+            using var tx = db.Database.BeginTransaction();
+
+            // flip first: if the order was paid or aborted meanwhile, do nothing
+            var flipped = db.Transactions
+                            .Where(t => t.Id == id && t.Status == TransactionStatus.Pending)
+                            .ExecuteUpdate(s => s.SetProperty(t => t.Status, TransactionStatus.Aborted));
+            if (flipped == 0) continue;
+
+            var lines = db.FnbOrderItems.Where(i => i.TransactionId == id)
+                          .Select(i => new { i.FnbProductId, i.Quantity })
+                          .ToList();
+
+            foreach (var l in lines)
+            {
+                db.FnbProducts.Where(p => p.Id == l.FnbProductId)
+                  .ExecuteUpdate(s => s.SetProperty(p => p.Stock, p => p.Stock + l.Quantity));
+            }
+
+            tx.Commit();
+        }
+    }
+
     private Guid? GetCurrentUserId()
     {
         var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (Guid.TryParse(idClaim, out var userId))
-        {
-            return userId;
-        }
-
-        // Fallback if User.Identity.Name stores the user's Email
-        var email = User.Identity?.Name;
-        if (!string.IsNullOrEmpty(email))
-        {
-            return db.Users
-                     .Where(u => u.Email == email)
-                     .Select(u => (Guid?)u.Id)
-                     .FirstOrDefault();
-        }
-
-        return null;
+        return Guid.TryParse(idClaim, out var userId) ? userId : null;
     }
 }

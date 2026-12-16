@@ -12,9 +12,17 @@ public static class Extensions
         return request.Headers.XRequestedWith == "XMLHttpRequest";
     }
 
-    public static string GoBack(this HttpRequest request)
+    public static string GoBack(this HttpRequest request, string fallback = "/")
     {
-        return request.Headers.Referer.ToString();
+        var referer = request.Headers.Referer.ToString();
+
+        if (Uri.TryCreate(referer, UriKind.Absolute, out var uri) &&
+            string.Equals(uri.Authority, request.Host.ToString(), StringComparison.OrdinalIgnoreCase))
+        {
+            return uri.PathAndQuery;
+        }
+
+        return fallback;
     }
 
     public static bool IsValid(this ModelStateDictionary ms, string key)

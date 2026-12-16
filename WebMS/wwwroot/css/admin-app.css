@@ -358,6 +358,12 @@ body {
     color: #ffffff;
 }
 
+.sidebar-nav .nav-icon {
+    width: 25px;
+    height: 25px;
+    object-fit: contain;
+}
+
 .caret {
     margin-left: auto;
     transition: transform .2s ease;

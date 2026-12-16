@@ -92,7 +92,16 @@ else
                                 <a class="nav-link nav-link-custom" href="/Home/Cinemas"><i class="fa-solid fa-building"></i>Cinemas</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link nav-link-custom" href="/Home/Fnb"><i class="fa-solid fa-utensils"></i>Food & Drinks</a>
+                                <a class="nav-link nav-link-custom" href="/FoodDrinks"><i class="fa-solid fa-utensils"></i>Food & Drinks</a>
+                            </li>
+                            @{
+                                var cartCount = Context.Session.Get<Dictionary<Guid, int>>("Cart")?.Values.Sum() ?? 0;
+                            }
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-custom" asp-controller="FoodDrinks" asp-action="ShoppingCart">
+                                    <i class="fa-solid fa-cart-shopping"></i>Cart
+                                    <span id="nav-cart-count" class="badge bg-warning text-dark">@cartCount</span>
+                                </a>
                             </li>
                             @if (!string.IsNullOrEmpty(userId))
                             {

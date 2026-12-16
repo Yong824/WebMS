@@ -1,0 +1,116 @@
+﻿@using WebMS.Models.ViewModels;
+@model CartVM
+
+<span id="cart-source" data-count="@Model.Items.Sum(i => i.Quantity)" hidden></span>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <p>Your cart is empty.</p>
+    <a class="btn btn-warning" asp-controller="FoodDrinks" asp-action="Index">Browse the menu</a>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-dark align-middle">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    var p = item.Product;
+                    var max = Math.Max(0, Math.Min(FnbRules.MaxPerItem, p.Stock));
+                    var photo = string.IsNullOrWhiteSpace(p.ImagePath)
+                        ? Url.Content("~/images/placeholder.png")
+                        : Url.Content($"~/images/fnbs/{p.ImagePath}");
+
+                    <tr class="@(item.Warning != null ? "table-warning" : "")">
+                        <td>
+                            <img src="@photo" alt="@p.Name" class="me-2"
+                                 style="width:60px;height:60px;object-fit:cover" />
+                            @p.Name
+                            @if (item.Warning != null)
+                            {
+                                <div class="small text-danger">@item.Warning</div>
+                            }
+                        </td>
+                        <td>RM @p.Price.ToString("N2")</td>
+                        <td>
+                            <form asp-controller="FoodDrinks" asp-action="UpdateCart" method="post"
+                                  data-ajax="true" data-ajax-update="#target"
+                                  class="d-inline-flex align-items-center gap-1">
+                                <input type="hidden" name="productId" value="@p.Id" />
+                                <button type="button" class="minus btn btn-sm btn-outline-secondary"
+                                        aria-label="Decrease quantity of @p.Name">
+                                    -
+                                </button>
+                                <input type="text" name="quantity" value="@item.Quantity" data-max="@max"
+                                       readonly class="form-control form-control-sm text-center"
+                                       style="width:3.5rem" aria-label="Quantity of @p.Name" />
+                                <button type="button" class="plus btn btn-sm btn-outline-secondary"
+                                        aria-label="Increase quantity of @p.Name">
+                                    +
+                                </button>
+                            </form>
+                        </td>
+                        <td class="text-end">RM @item.Subtotal.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" class="text-end">Subtotal</td>
+                    <td class="text-end">RM @Model.Subtotal.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="text-end">Tax (@((FnbRules.TaxRate * 100).ToString("0.##"))%)</td>
+                    <td class="text-end">RM @Model.Tax.ToString("N2")</td>
+                </tr>
+                <tr class="fw-bold">
+                    <td colspan="3" class="text-end">Total</td>
+                    <td class="text-end">RM @Model.Total.ToString("N2")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    @if (Context.User.Identity?.IsAuthenticated == true)
+    {
+        <form asp-controller="FoodDrinks" asp-action="Checkout" method="post"
+              class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label for="cinemaId" class="form-label">Collect from</label>
+                <select id="cinemaId" name="cinemaId" class="form-select" required>
+                    <option value="">Select a cinema...</option>
+                    @foreach (var c in Model.Cinemas)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-warning" disabled="@(!Model.CanCheckout)">
+                    Proceed to payment
+                </button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <p>Please sign in to check out.</p>
+        <a class="btn btn-warning" asp-controller="Account" asp-action="Login"
+           asp-route-returnUrl="/FoodDrinks/ShoppingCart">Sign in</a>
+    }
+
+    <a class="btn btn-link mt-3" asp-controller="FoodDrinks" asp-action="Index">Back to menu</a>
+}

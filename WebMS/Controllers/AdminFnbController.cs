@@ -135,6 +135,7 @@ public class AdminFnbController(DB db, IWebHostEnvironment env) : Controller
             Category = category.Trim(),
             Price = Math.Round(price, 2),
             Stock = stock,
+            IsActive = stock > 0,
             Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
             ImagePath = imagePath
         };
@@ -198,6 +199,7 @@ public class AdminFnbController(DB db, IWebHostEnvironment env) : Controller
         item.Category = category.Trim();
         item.Price = Math.Round(price, 2);
         item.Stock = stock;
+        item.IsActive = stock > 0;
         item.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
         await db.SaveChangesAsync();

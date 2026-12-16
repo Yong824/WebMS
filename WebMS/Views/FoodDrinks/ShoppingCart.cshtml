@@ -1,0 +1,25 @@
+﻿@model WebMS.Models.ViewModels.CartVM
+@{
+    ViewBag.Title = "Your cart";
+}
+
+<h2 class="mb-4">Your cart</h2>
+
+<div id="target">
+    <partial name="_ShoppingCart" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/fnb-cart.js" asp-append-version="true"></script>
+    <script>
+        // The partial is replaced after every +/- click, which resets the dropdown.
+        // Remember the chosen cinema across those refreshes.
+        const restoreCinema = () => {
+            const v = sessionStorage.getItem('cinemaId');
+            if (v) $('#cinemaId').val(v);
+        };
+        $(document).on('change', '#cinemaId', e => sessionStorage.setItem('cinemaId', e.target.value));
+        $(restoreCinema);
+        $(document).ajaxComplete(restoreCinema);
+    </script>
+}

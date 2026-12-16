@@ -353,16 +353,6 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
 
     // ─── Public Pages ─────────────────────────────────────────────────────
 
-    public IActionResult Fnb()
-    {
-        var products = db.FnbProducts
-            .OrderBy(p => p.Category)
-            .ThenBy(p => p.Name)
-            .ToList();
-
-        return View(products);
-    }
-
     public async Task<IActionResult> Cinemas()
     {
         var cinemas = await db.Cinemas

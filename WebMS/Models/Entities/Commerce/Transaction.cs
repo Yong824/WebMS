@@ -13,6 +13,8 @@ namespace WebMS.Models.Entities.Commerce;
 [Index(nameof(UserId))]
 [Index(nameof(CinemaId))]
 [Index(nameof(OrderNumber), IsUnique = true)]
+[Index(nameof(PaymentReference), IsUnique = true)]
+[Index(nameof(Status), nameof(ExpiresAt))]
 public class Transaction
 {
     [Key]
@@ -21,7 +23,7 @@ public class Transaction
     [MaxLength(20)]
     public string OrderNumber { get; set; }
 
-    [Precision(6,2)]    // -9999.99 ~ 9999.99
+    [Precision(6, 2)]    // -9999.99 ~ 9999.99
     public decimal Subtotal { get; set; }
 
     [Precision(6, 2)]
@@ -34,7 +36,12 @@ public class Transaction
 
     public DateTime? PaidAt { get; set; }
 
+    public DateTime? ExpiresAt { get; set; }
+
     public TransactionStatus Status { get; set; } = TransactionStatus.Pending;
+
+    [MaxLength(255)]
+    public string? PaymentReference { get; set; }
 
     [MaxLength(255)]
     public string CinemaNameSnapshot { get; set; }  // in case cinema is been removed, keep the cinema name, and set the Cinema FK to null

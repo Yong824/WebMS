@@ -1,45 +1,189 @@
-﻿@using WebMS.Models.Entities.Fnbs;
-@model IEnumerable<FnbProduct>
+﻿@using WebMS.Models.ViewModels;
 
+@model List<WebMS.Models.Entities.Fnbs.FnbProduct>
 @{
-    Dictionary<Guid, int> cart = ViewBag.Cart;
-}
-<p>nothing</p>
+    var cart = ViewBag.Cart as Dictionary<Guid, int> ?? new Dictionary<Guid, int>();
+    var itemCount = cart.Values.Sum();
 
-<div class="products">
-    @foreach (var p in Model)
+    var categoryOrder = new List<string> { "Combos", "Snacks", "Beverages", "Hot Food", "Candy", "Ice Cream" };
+
+    var groupedProducts = Model
+        .GroupBy(p => string.IsNullOrWhiteSpace(p.Category) ? "Other Treats" : p.Category.Trim())
+        .OrderBy(g =>
+        {
+            var idx = categoryOrder.FindIndex(c => c.Equals(g.Key, StringComparison.OrdinalIgnoreCase));
+            return idx == -1 ? 999 : idx;
+        })
+        .ThenBy(g => g.Key)
+        .ToList();
+
+    string GetCategoryIcon(string category) => category.ToLowerInvariant() switch
     {
-        <div class="product">
-            <form data-ajax="true"
-                  data-ajax-update="#target"
-                  method="post"
-                  action="/FoodDrinks/UpdateCart">
+        "beverages" => "fa-mug-saucer",
+        "snacks" => "fa-cookie-bite",
+        "hot food" => "fa-burger",
+        "candy" => "fa-candy-cane",
+        "ice cream" => "fa-ice-cream",
+        "combos" => "fa-box-open",
+        _ => "fa-utensils"
+    };
+}
 
-                @{
-                    var quantity = 0;
-
-                    if (cart.ContainsKey(p.Id))
-                    {
-                        quantity = cart[p.Id];
-                    }
-                }
-
-                <button type="button" class="minus">-</button>
-
-                <input type="text"
-                       name="Quantity"
-                       value="@quantity"
-                       readonly />
-
-                <button type="button" class="plus">+</button>
-
-                <input type="hidden"
-                       name="ProductId"
-                       value="@p.Id" />
-
-            </form>
-            <img src="/fooddrinks/@p.ImagePath">
-            <div>@p.Name - RM @p.Price</div>
+<div class="bello-fnb-page mb-5 products">
+    @if (Model.Count == 0)
+    {
+        <div class="bello-fnb-empty text-center py-5">
+            <i class="fa-solid fa-popcorn fs-1 text-warning mb-3 d-block"></i>
+            <h4 class="text-white">Menu Coming Soon</h4>
+            <p class="text-white-50 mb-0">Our kitchen is preparing delicious treats. Please check back later!</p>
         </div>
     }
+    else
+    {
+        <!-- Interactive Category Filter & Live Search -->
+        <div class="bello-fnb-toolbar mb-4">
+            <div class="bello-fnb-pills" id="fnbCategoryPills">
+                <button type="button" class="bello-pill-btn active" data-category="all">
+                    All Menu <span class="bello-pill-count">@Model.Count</span>
+                </button>
+                @foreach (var group in groupedProducts)
+                {
+                    <button type="button" class="bello-pill-btn" data-category="@group.Key.ToLowerInvariant()">
+                        <i class="fa-solid @GetCategoryIcon(group.Key) me-1"></i>
+                        @group.Key
+                        <span class="bello-pill-count">@group.Count()</span>
+                    </button>
+                }
+            </div>
+
+            <div class="bello-fnb-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="fnbLiveSearch" placeholder="Search snacks or drinks..." />
+            </div>
+        </div>
+
+        <!-- Empty Search Fallback -->
+        <div id="fnbNoMatch" class="bello-fnb-empty text-center py-5" style="display: none;">
+            <i class="fa-solid fa-magnifying-glass fs-2 text-warning mb-3 d-block"></i>
+            <h5 class="text-white">No matching items found</h5>
+            <p class="text-white-50 mb-0">Try searching with a different keyword or switch back to All Menu.</p>
+        </div>
+
+        <!-- Categorized Sections -->
+        @foreach (var group in groupedProducts)
+        {
+            var catKey = group.Key.ToLowerInvariant();
+            <section class="bello-fnb-section is-carousel mb-5" data-section-category="@catKey">
+                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 bello-fnb-sec-head">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="bello-fnb-cat-icon">
+                            <i class="fa-solid @GetCategoryIcon(group.Key)"></i>
+                        </span>
+                        <h3 class="text-white fw-bold m-0">@group.Key</h3>
+                        <span class="bello-fnb-count-badge">
+                            @group.Count() @(group.Count() == 1 ? "item" : "items")
+                        </span>
+                    </div>
+                </div>
+
+                <div class="bello-fnb-slider">
+                    <button type="button" class="bello-fnb-arrow prev" aria-label="Previous items">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+
+                    <div class="row g-4 bello-fnb-track">
+
+    @* Continue works here ↓↓↓ *@
+
+                        @foreach (var p in group)
+                        {
+                            var isOutOfStock = p.Stock <= 0;
+                            var isLowStock = p.Stock > 0 && p.Stock <= 10;
+                            var searchBlob = $"{p.Name} {group.Key} {p.Description}".ToLowerInvariant();
+
+                            var quantity = cart.GetValueOrDefault(p.Id);
+                            var soldOut = p.Stock <= 0;
+                            var max = Math.Min(FnbRules.MaxPerItem, p.Stock);
+                            var photo = string.IsNullOrWhiteSpace(p.ImagePath)
+                                ? Url.Content("~/images/placeholder.png")
+                                : Url.Content($"~/images/fnbs/{p.ImagePath}");
+
+                            <div class="col-xl-3 col-lg-4 col-md-6 bello-fnb-col" data-item-category="@catKey" data-item-search="@searchBlob">
+                                <div class="bello-fnb-item-card @(isOutOfStock ? "is-sold-out" : "")">
+                                    <div class="bello-fnb-img-wrap">
+                                        @if (!string.IsNullOrEmpty(p.ImagePath))
+                                        {
+                                            <img src="@p.ImagePath" alt="@p.Name" />
+                                        }
+                                        else
+                                        {
+                                            <div class="bello-fnb-img-fallback">
+                                                <i class="fa-solid @GetCategoryIcon(group.Key)"></i>
+                                            </div>
+                                        }
+
+                                        @if (isOutOfStock)
+                                        {
+                                            <span class="bello-stock-tag tag-soldout">Sold Out</span>
+                                        }
+                                        else if (isLowStock)
+                                        {
+                                            <span class="bello-stock-tag tag-limited">Only @p.Stock left</span>
+                                        }
+                                    </div>
+
+                                    <div class="bello-fnb-body">
+                                        <h5 class="bello-fnb-name" title="@p.Name">@p.Name</h5>
+                                        <p class="bello-fnb-desc">
+                                            @(string.IsNullOrWhiteSpace(p.Description)
+                                                ? "Freshly prepared cinema refreshment."
+                                                : p.Description)
+                                        </p>
+
+                                        @if (!isOutOfStock)
+                                        {
+                @* Form is changed to here here ↓↓↓ *@
+                                            <form asp-controller="FoodDrinks" asp-action="UpdateCart" method="post"
+                                                  data-ajax="true" data-ajax-update="#target">
+                                                <div class="bello-fnb-meta">
+                                                    <span class="bello-fnb-price">RM @p.Price.ToString("0.00")</span>
+                                                    <span class="bello-fnb-cat-tag">@group.Key</span>
+                                                </div>
+
+                                                <div class="form-input">
+                                                    <input type="hidden" name="productId" value="@p.Id" />
+                                                
+                                                    <button type="button" class="minus" aria-label="Decrease quantity of @p.Name">-</button>
+                                                    <input type="text" name="quantity" value="@quantity" data-max="@max"
+                                                           readonly aria-label="Quantity of @p.Name" />
+                                                    <button type="button" class="plus" aria-label="Increase quantity of @p.Name">+</button>
+                                                </div>
+                                            </form>
+                 @* Form is changed to here here ↑↑↑ *@
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+    @* Continue works here ↑↑↑ *@
+
+                    </div>
+
+                    <button type="button" class="bello-fnb-arrow next" aria-label="Next items">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </section>
+        }
+    }
+</div>
+
+<div class="cart-bar">
+    <a class="btn btn-warning @(itemCount == 0 ? "disabled" : "")"
+       asp-controller="FoodDrinks" asp-action="ShoppingCart"
+       aria-disabled="@(itemCount == 0 ? "true" : "false")"
+       tabindex="@(itemCount == 0 ? "-1" : "0")">
+        <i class="fa-solid fa-cart-shopping"></i> View cart (@itemCount)
+    </a>
 </div>
