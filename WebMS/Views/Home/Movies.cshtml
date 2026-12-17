@@ -4,6 +4,11 @@
     ViewBag.Title = "Movies";
     Layout = "_Layout";
 
+    var typeCounts = ViewBag.TypeMovieCounts as Dictionary<Guid, int> ?? new();
+    Guid? selectedCinemaId = ViewBag.SelectedCinemaId as Guid?;
+    var selectedCinema = ViewBag.SelectedCinema as WebMS.Models.Entities.Places.Cinema;
+    int GetTypeCount(Guid id) => typeCounts.TryGetValue(id, out var c) ? c : 0;
+
     var movieTypes = ViewBag.MovieTypes as List<MovieType> ?? new List<MovieType>();
     int allMoviesCount = ViewBag.AllMoviesCount ?? 0;
     Guid? selectedTypeId = ViewBag.SelectedTypeId as Guid?;
@@ -51,10 +56,20 @@
         </div>
     }
 
+    @if (selectedCinema != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+            <i class="fa-solid fa-location-dot me-2"></i>
+            Now showing at <strong>@selectedCinema.Name</strong>
+            <a asp-action="Movies" class="btn btn-sm btn-outline-light ms-3">Show all cinemas</a>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
     <!-- Category Filter & Search Toolbar (Shared with F&B) -->
     <div class="bello-fnb-toolbar mb-4">
         <div class="bello-fnb-pills">
             <a asp-action="Movies"
+               asp-route-cinemaId="@selectedCinemaId"
                asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
                class="bello-pill-btn @(selectedTypeId == null ? "active" : "")">
                 All Movies <span class="bello-pill-count">@allMoviesCount</span>
@@ -64,17 +79,22 @@
             {
                 bool isActive = selectedTypeId == t.Id;
                 <a asp-action="Movies"
+                   asp-route-cinemaId="@selectedCinemaId"
                    asp-route-typeId="@t.Id"
                    asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
                    class="bello-pill-btn @(isActive ? "active" : "")">
                     <i class="fa-solid @GetTypeIcon(t.Name) me-1"></i>
                     @t.Name
-                    <span class="bello-pill-count">@t.Movies.Count</span>
+                    <span class="bello-pill-count">@GetTypeCount(t.Id)</span>
                 </a>
-            }
+            } 
         </div>
 
         <form method="get" asp-action="Movies" class="bello-fnb-search">
+            @if (selectedCinemaId.HasValue)
+            {
+                <input type="hidden" name="cinemaId" value="@selectedCinemaId" />
+            }
             @if (selectedTypeId.HasValue)
             {
                 <input type="hidden" name="typeId" value="@selectedTypeId" />
@@ -93,7 +113,7 @@
             <i class="fa-solid fa-film fs-1 text-warning mb-3 d-block"></i>
             <h4 class="text-white">No Movies Found</h4>
             <p class="text-white-50 mb-3">No movies match your current filter or search.</p>
-            @if (selectedTypeId != null || !string.IsNullOrWhiteSpace(searchQuery))
+            @if (selectedCinema != null || selectedTypeId != null || !string.IsNullOrWhiteSpace(searchQuery))
             {
                 <a asp-action="Movies" class="btn-bello-book">Show All Movies</a>
             }
@@ -147,7 +167,8 @@
                                 <span class="bello-director" title="@movie.Director">
                                     <i class="fa-solid fa-user"></i>@movie.Director
                                 </span>
-                                <a asp-controller="Home" asp-action="MovieDetails" asp-route-id="@movie.Id" class="btn-bello-book">Book Now</a>
+                                <a asp-controller="Home" asp-action="MovieDetails" asp-route-id="@movie.Id" asp-route-cinemaId="@selectedCinemaId"
+                                    class="btn-bello-book">Book Now</a>
                             </div>
                         </div>
                     </div>
@@ -159,6 +180,7 @@
         {
             <nav class="bello-pagination" aria-label="Movies Pagination">
                 <a asp-action="Movies"
+                   asp-route-cinemaId="@selectedCinemaId"
                    asp-route-typeId="@selectedTypeId"
                    asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
                    asp-route-page="@(currentPage - 1)"
@@ -169,6 +191,7 @@
                 @for (int p = 1; p <= totalPages; p++)
                 {
                     <a asp-action="Movies"
+                       asp-route-cinemaId="@selectedCinemaId"
                        asp-route-typeId="@selectedTypeId"
                        asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
                        asp-route-page="@p"
@@ -178,6 +201,7 @@
                 }
 
                 <a asp-action="Movies"
+                   asp-route-cinemaId="@selectedCinemaId"
                    asp-route-typeId="@selectedTypeId"
                    asp-route-q="@(string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery)"
                    asp-route-page="@(currentPage + 1)"

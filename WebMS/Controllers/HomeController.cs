@@ -450,21 +450,33 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
         return View(cinema);
     }
 
-    public async Task<IActionResult> Movies(Guid? typeId = null, string? q = null, int page = 1)
+    public async Task<IActionResult> Movies(Guid? typeId = null, string? q = null, int page = 1, Guid? cinemaId = null)
     {
         const int pageSize = 6;
         if (page < 1) page = 1;
 
-        var movieTypes = await db.MovieTypes
-            .Include(t => t.Movies)
-            .OrderBy(t => t.Name)
-            .ToListAsync();
+        bool hasCinemaFilter = cinemaId.HasValue && cinemaId.Value != Guid.Empty;
 
-        int allMoviesCount = await db.Movies.CountAsync();
+        var typeCounts = await db.MovieTypes
+            .Select(t => new
+            {
+                t.Id,
+                Count = t.Movies.Count(m =>
+                    !hasCinemaFilter || m.Schedules.Any(s => s.Hall.CinemaId == cinemaId))
+            })
+            .ToDictionaryAsync(x => x.Id, x => x.Count);
 
-        IQueryable<Movie> query = db.Movies
-            .Include(m => m.Types)
-            .Include(m => m.Images);
+        int allMoviesCount = await db.Movies
+            .CountAsync(m => !hasCinemaFilter || m.Schedules.Any(s => s.Hall.CinemaId == cinemaId));
+
+        var movieTypes = await db.MovieTypes.OrderBy(t => t.Name).ToListAsync();
+
+        IQueryable<Movie> query = db.Movies.Include(m => m.Types).Include(m => m.Images);
+
+        if (hasCinemaFilter)
+        {
+            query = query.Where(m => m.Schedules.Any(s => s.Hall.CinemaId == cinemaId));
+        }
 
         if (typeId.HasValue && typeId.Value != Guid.Empty)
         {
@@ -491,22 +503,27 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
             .ToListAsync();
 
         ViewBag.MovieTypes = movieTypes;
+        ViewBag.TypeMovieCounts = typeCounts;
         ViewBag.AllMoviesCount = allMoviesCount;
         ViewBag.SelectedTypeId = typeId;
         ViewBag.SearchQuery = q ?? "";
         ViewBag.CurrentPage = page;
         ViewBag.TotalPages = totalPages;
         ViewBag.TotalMovies = totalMovies;
+        ViewBag.SelectedCinemaId = hasCinemaFilter ? cinemaId : null;
+
+        if (hasCinemaFilter)
+        {
+            ViewBag.SelectedCinema = await db.Cinemas.FirstOrDefaultAsync(c => c.Id == cinemaId);
+        }
 
         return View(movies);
     }
 
-    public async Task<IActionResult> MovieDetails(Guid id)
+    public async Task<IActionResult> MovieDetails(Guid id, Guid? cinemaId = null)
     {
         if (id == Guid.Empty)
-        {
             return RedirectToAction(nameof(Movies));
-        }
 
         var movie = await db.Movies
             .Include(m => m.Types)
@@ -517,12 +534,18 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (movie == null)
-        {
             return RedirectToAction(nameof(Movies));
-        }
+
+        bool hasCinemaFilter = cinemaId.HasValue && cinemaId.Value != Guid.Empty;
+
+        ViewBag.SelectedCinemaId = hasCinemaFilter ? cinemaId : null;
+        ViewBag.SelectedCinema = hasCinemaFilter
+            ? await db.Cinemas.FirstOrDefaultAsync(c => c.Id == cinemaId)
+            : null;
 
         return View(movie);
     }
+
 
     // ─── Private Helpers ──────────────────────────────────────────────────
 

@@ -4,6 +4,9 @@
     ViewBag.Title = Model.Name;
     Layout = "_Layout";
 
+    var selectedCinemaId = ViewBag.SelectedCinemaId as Guid?;
+    var selectedCinema = ViewBag.SelectedCinema as WebMS.Models.Entities.Places.Cinema;
+
     var cover = Model.Images.FirstOrDefault(i => i.IsMain)
                 ?? Model.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
 
@@ -12,10 +15,13 @@
         .Select(offset => today.AddDays(offset))
         .ToList();
 
+
     var activeSchedules = Model.Schedules
-        .Where(s => s.Showtime.Date >= today)
-        .OrderBy(s => s.Showtime)
-        .ToList();
+            .Where(s => s.Showtime.Date >= today)
+            .Where(s => selectedCinemaId == null
+                     || s.Hall?.CinemaId == selectedCinemaId.Value)
+            .OrderBy(s => s.Showtime)
+            .ToList();
 
     var defaultDate = activeSchedules.Any(s => s.Showtime.Date == today)
         ? today
@@ -30,10 +36,25 @@
     <div class="container">
         <!-- Back Navigation -->
         <div class="mb-3">
-            <a asp-controller="Home" asp-action="Movies" class="bello-back-link">
+            <a asp-controller="Home" asp-action="Movies" asp-route-cinemaId="@selectedCinemaId" class="bello-back-link">
                 <i class="fa-solid fa-arrow-left me-2"></i>Back to Movies
             </a>
         </div>
+
+        @if (selectedCinema != null)
+        {
+            <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+                <i class="fa-solid fa-location-dot me-2"></i>
+                Showing showtimes at <strong>@selectedCinema.Name</strong>
+                <a asp-controller="Home"
+                   asp-action="MovieDetails"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-sm btn-outline-light ms-3">
+                    Show all cinemas
+                </a>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
 
         <!-- Movie Info Header -->
         <div class="bello-details-hero">
@@ -58,14 +79,10 @@
                     <h1 class="bello-details-title">@Model.Name</h1>
 
                     <div class="bello-details-badges">
-                        <span class="bello-badge-gold">
-                            <ul>
-                            @foreach (var t in Model.Types)
-                            {
-                                <li>@t.Name</li>
-                            }
-                            </ul>
-                        </span>
+                        @foreach (var t in Model.Types)
+                        {
+                            <span class="bello-badge-gold">@t.Name</span>
+                        }
                         <span class="bello-badge-dark">@Model.Rating</span>
                         <span class="bello-details-duration">
                             <i class="fa-regular fa-clock me-1"></i>@Model.Duration min
@@ -209,8 +226,20 @@
                      class="bello-fnb-empty text-center py-5"
                      style="display: @(activeSchedules.Any(s => s.Showtime.Date == defaultDate) ? "none" : "block");">
                     <i class="fa-regular fa-calendar-xmark fs-1 text-warning mb-3 d-block"></i>
-                    <h5 class="text-white">No Showtimes Available for This Date</h5>
-                    <p class="text-white-50 mb-0">Please select another date above to view available cinema showtimes.</p>
+                    @if (selectedCinema != null && !activeSchedules.Any())
+                    {
+                        <h5 class="text-white">Not Showing at @selectedCinema.Name</h5>
+                        <p class="text-white-50 mb-3">This movie has no showtimes at this cinema.</p>
+                        <a asp-controller="Home"
+                           asp-action="MovieDetails"
+                           asp-route-id="@Model.Id"
+                           class="btn-bello-book">Show All Cinemas</a>
+                    }
+                    else
+                    {
+                        <h5 class="text-white">No Showtimes Available for This Date</h5>
+                        <p class="text-white-50 mb-0">Please select another date above to view available cinema showtimes.</p>
+                    }
                 </div>
             </div>
         </div>
