@@ -12,6 +12,12 @@
 {
     <p>Your cart is empty.</p>
     <a class="btn btn-warning" asp-controller="FoodDrinks" asp-action="Index">Browse the menu</a>
+    @if (Context.User.Identity?.IsAuthenticated == true && Context.User.IsInRole("Customer"))
+    {
+        <a class="btn btn-outline-light" asp-controller="FoodDrinks" asp-action="Order">
+            <i class="fa-solid fa-receipt"></i> My orders
+        </a>
+    }
 }
 else
 {
@@ -112,5 +118,13 @@ else
            asp-route-returnUrl="/FoodDrinks/ShoppingCart">Sign in</a>
     }
 
-    <a class="btn btn-link mt-3" asp-controller="FoodDrinks" asp-action="Index">Back to menu</a>
+    <div class="mt-3">
+        <a class="btn btn-link" asp-controller="FoodDrinks" asp-action="Index">Back to menu</a>
+        @if (Context.User.Identity?.IsAuthenticated == true && Context.User.IsInRole("Customer"))
+        {
+            <a class="btn btn-outline-light" asp-controller="FoodDrinks" asp-action="Order">
+                <i class="fa-solid fa-receipt"></i> My orders
+            </a>
+        }
+    </div>
 }

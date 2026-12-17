@@ -681,7 +681,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
     {
         // Search
         ViewBag.Search = search = search?.Trim() ?? "";
-        var searched = db.MovieTypes.Where(m => m.Name.Contains(search));
+        var searched = db.MovieTypes.Include(m => m.Movies).Where(m => m.Name.Contains(search));
 
         // Sort
         ViewBag.Sort = sort;
@@ -713,7 +713,7 @@ public class AdminMovieController (DB db, IWebHostEnvironment env, Helper hp) : 
             Name = m.Name,
             Description = m.Description,
             CreatedAt = m.CreatedAt,
-            Movies = m.Movies,
+            Movies = m.Movies.ToList()
         })
         .ToPagedList(page, 10);
 

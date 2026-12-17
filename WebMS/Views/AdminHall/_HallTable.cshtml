@@ -4,7 +4,7 @@
 @model IPagedList<WebMS.Models.ViewModels.Admin.HallVM>
 
 @{
-    string[] fields = ["Id", "Name", "Cinema", "Created At", "Create By", "Seat Layout", "Schedules"];
+    string[] fields = ["Id", "Name", "Cinema", "Seat Layout", "Created At", "Create By", "Schedules"];
 
     string currentSort = ViewBag.Sort as string ?? "";
     string currentDir = ViewBag.Dir as string ?? "";
@@ -92,19 +92,6 @@
                     </td>
                     <td class="fw-semibold">@h.Name</td>
                     <td>@h.Cinema</td>
-                    <td>@h.CreatedAt</td>
-                    <td>
-                        @if (!string.IsNullOrEmpty(h.CreatedByUser))
-                        {
-                            @h.CreatedByUser
-                        }
-                        else
-                        {
-                            <span class="has-tip text-muted" title="The admin account that created this hall has been deleted.">
-                                [none] <span aria-hidden="true">ⓘ</span>
-                            </span>
-                        }
-                    </td>
                     @if (h.SeatLayout == null)
                     {
                         <td>
@@ -124,6 +111,19 @@
                             </div>
                         </td>
                     }
+                    <td>@h.CreatedAt</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(h.CreatedByUser))
+                        {
+                            @h.CreatedByUser
+                        }
+                        else
+                        {
+                            <span class="has-tip text-muted" title="The admin account that created this hall has been deleted.">
+                                [none] <span aria-hidden="true">ⓘ</span>
+                            </span>
+                        }
+                    </td>
                     <td>@h.PendingSchedules</td>
 
                     <td class="text-end text-nowrap">

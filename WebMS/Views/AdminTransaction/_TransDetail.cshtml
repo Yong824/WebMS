@@ -8,7 +8,7 @@
         TransactionStatus.Pending => "text-warning-emphasis",
         TransactionStatus.Aborted => "text-secondary",
         TransactionStatus.Failed => "text-danger",
-        _ => "text-muted",
+        _ => "card-desc",
     };
 }
 
@@ -24,35 +24,35 @@
 
     <div class="row g-3 mb-4">
         <div class="col-md-6">
-            <div class="text-muted small">Customer</div>
+            <div class="card-desc small">Customer</div>
             <div class="fw-semibold">@Model.CustomerName</div>
             @if (!string.IsNullOrEmpty(Model.CustomerEmail))
             {
-                <div class="text-muted small">@Model.CustomerEmail</div>
+                <div class="card-desc small">@Model.CustomerEmail</div>
             }
         </div>
         <div class="col-md-6">
-            <div class="text-muted small">Cinema</div>
+            <div class="card-desc small">Cinema</div>
             <div class="fw-semibold">@Model.CinemaName</div>
         </div>
 
         <div class="col-md-4">
-            <div class="text-muted small">Created</div>
+            <div class="card-desc small">Created</div>
             <div>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm:ss")</div>
         </div>
         <div class="col-md-4">
-            <div class="text-muted small">Paid</div>
+            <div class="card-desc small">Paid</div>
             <div>@(Model.PaidAt.HasValue ? Model.PaidAt.Value.ToString("dd MMM yyyy HH:mm:ss") : "—")</div>
         </div>
         <div class="col-md-4">
-            <div class="text-muted small">Expires</div>
+            <div class="card-desc small">Expires</div>
             <div>@(Model.ExpiresAt.HasValue ? Model.ExpiresAt.Value.ToString("dd MMM yyyy HH:mm:ss") : "—")</div>
         </div>
 
         @if (!string.IsNullOrEmpty(Model.PaymentReference))
         {
             <div class="col-12">
-                <div class="text-muted small">Payment reference</div>
+                <div class="card-desc small">Payment reference</div>
                 <code class="small">@Model.PaymentReference</code>
             </div>
         }
@@ -83,24 +83,24 @@
                             MovieTicketStatus.Used => "text-primary",
                             MovieTicketStatus.Revoked => "text-secondary",
                             MovieTicketStatus.Refunded => "text-dark",
-                            _ => "text-muted",
+                            _ => "card-desc",
                         };
                         <tr>
                             <td class="fw-semibold">@tk.MovieTitle</td>
-                            <td>@tk.CinemaName<br /><span class="text-muted small">@tk.HallName</span></td>
+                            <td>@tk.CinemaName<br /><span class="card-desc small">@tk.HallName</span></td>
                             <td class="text-nowrap">@tk.Showtime.ToString("dd MMM, HH:mm")</td>
                             <td>
                                 @foreach (var label in tk.SeatLabels)
                                 {
                                     <span class="badge bg-secondary me-1">@label</span>
                                 }
-                                <div class="text-muted small">@tk.SeatLabels.Count seat(s)</div>
+                                <div class="card-desc small">@tk.SeatLabels.Count seat(s)</div>
                             </td>
                             <td class="fw-semibold @tClass">
                                 @tk.Status
                                 @if (tk.UsedAt.HasValue)
                                 {
-                                    <div class="text-muted small fw-normal">@tk.UsedAt.Value.ToString("HH:mm")</div>
+                                    <div class="card-desc small fw-normal">@tk.UsedAt.Value.ToString("HH:mm")</div>
                                 }
                             </td>
                         </tr>
@@ -111,7 +111,7 @@
     }
     else
     {
-        <div class="text-muted small mb-4">No tickets in this order.</div>
+        <div class="card-desc small mb-4">No tickets in this order.</div>
     }
 
     <h6 class="fw-semibold mb-2">
@@ -145,16 +145,16 @@
     }
     else
     {
-        <div class="text-muted small mb-4">No F&amp;B items in this order.</div>
+        <div class="card-desc small mb-4">No F&amp;B items in this order.</div>
     }
 
     <div class="border-top pt-3">
         <div class="d-flex justify-content-between mb-1">
-            <span class="text-muted">Subtotal</span>
+            <span class="card-desc">Subtotal</span>
             <span>@Model.Subtotal.ToString("C")</span>
         </div>
         <div class="d-flex justify-content-between mb-1">
-            <span class="text-muted">Tax</span>
+            <span class="card-desc">Tax</span>
             <span>@Model.TaxAmount.ToString("C")</span>
         </div>
         <div class="d-flex justify-content-between fw-bold fs-5">

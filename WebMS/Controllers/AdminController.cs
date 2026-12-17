@@ -48,8 +48,14 @@ public class AdminController(DB db, Helper hp, AccountService acs) : Controller
         // ─── Today's schedules ───
         // Capacity = total real seats in the hall's seat layout.
         // Seats sold = number of SeatSchedules attached to the schedule.
-        vm.TodaysSchedules = db.Schedules
-            .Where(s => s.Showtime >= today && s.Showtime < tomorrow)
+        const int totalLimit = 10;
+        const int endedLimit = 2;
+        const int activeLimit = totalLimit - endedLimit;
+
+        // Ongoing + upcoming 
+        var active = db.Schedules
+            .Where(s => s.Showtime >= today && s.Showtime < tomorrow
+                     && s.EndTime >= now)
             .OrderBy(s => s.Showtime)
             .Select(s => new ScheduleRowVM
             {
@@ -63,13 +69,40 @@ public class AdminController(DB db, Helper hp, AccountService acs) : Controller
                 Format = s.Format,
                 SeatsSold = s.SeatSchedules.Count,
                 Capacity = s.Hall.SeatLayout != null
-                                ? s.Hall.SeatLayout.Seats.Count
-                                : 0,
+                                 ? s.Hall.SeatLayout.Seats.Count
+                                 : 0,
                 IsOngoing = s.Showtime <= now && s.EndTime >= now,
-                IsFinished = s.EndTime < now,
+                IsFinished = false,
             })
-            .Take(15)
+            .Take(activeLimit)
             .ToList();
+
+        // 2 most recently ended
+        var ended = db.Schedules
+            .Where(s => s.Showtime >= today && s.Showtime < tomorrow
+                     && s.EndTime < now)
+            .OrderByDescending(s => s.EndTime)
+            .Select(s => new ScheduleRowVM
+            {
+                Id = s.Id,
+                MovieTitle = s.Movie.Name,
+                CinemaName = s.Hall.Cinema.Name,
+                HallName = s.Hall.Name,
+                Showtime = s.Showtime,
+                EndTime = s.EndTime,
+                Tier = s.ShowtimeTier,
+                Format = s.Format,
+                SeatsSold = s.SeatSchedules.Count,
+                Capacity = s.Hall.SeatLayout != null
+                                 ? s.Hall.SeatLayout.Seats.Count
+                                 : 0,
+                IsOngoing = false,
+                IsFinished = true,
+            })
+            .Take(endedLimit)
+            .ToList();
+
+        vm.TodaysSchedules = active.Concat(ended).Reverse().ToList();
 
         // ─── Recent transactions ───
         vm.RecentTransactions = db.Transactions
@@ -84,7 +117,7 @@ public class AdminController(DB db, Helper hp, AccountService acs) : Controller
                 CreatedAt = t.CreatedAt,
                 Status = t.Status,
             })
-            .Take(6)
+            .Take(10)
             .ToList();
 
         // ─── Revenue last 7 days (paid only) ───
