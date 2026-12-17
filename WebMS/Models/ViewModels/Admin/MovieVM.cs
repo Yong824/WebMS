@@ -11,7 +11,6 @@ namespace WebMS.Models.ViewModels.Admin;
 
 #nullable disable warnings
 
-// TODO: Movie
 public class MovieVM
 {
     public Guid Id { get; set; }

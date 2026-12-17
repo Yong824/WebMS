@@ -37,7 +37,6 @@ public class SeatLayoutDeleteVM
 
 public class LayoutFormVM
 {
-    // TODO: Validation
     public Guid? Id { get; set; }
 
     public Guid? HallId { get; set; }
@@ -65,7 +64,6 @@ public class LayoutFormVM
 
 public class LayoutSectionVM
 {
-    // TODO: Validation
     public Guid? Id { get; set; }
 
     [StringLength(255)]
@@ -82,7 +80,6 @@ public class LayoutSectionVM
 
 public class LayoutCellVM
 {
-    // TODO: Validation
     public Guid? Id { get; set; }
 
     public int Row { get; set; }

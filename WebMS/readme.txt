@@ -1,1 +1,2 @@
-// TODO
+- All the controller, view model folders, views folder started with "Admin" is belongs to admin domain
+- Else, is belongs to customer domain

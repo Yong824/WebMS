@@ -123,7 +123,6 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        // TODO: To verify validation works
         if (vm.HallId.HasValue)
         {
             var hallExists = await db.Halls.AnyAsync(h => h.Id == vm.HallId.Value);
@@ -189,7 +188,19 @@ public class AdminSeatLayoutController (DB db, SeatLayoutService seatLayoutServi
         if (l == null)
             return NotFound(new { message = $"Seat layout not found, id: {vm.Id}" });
 
-        // TODO: Validation
+        var hall = db.Halls.Where(h => h.SeatLayoutId == vm.Id).FirstOrDefault();
+        if (hall != null)
+        {
+            var hasActiveSchedule = await db.Schedules.AnyAsync(s => s.HallId == hall.Id && s.EndTime > DateTime.Now);
+
+            if (hasActiveSchedule)
+            {
+                return BadRequest(new
+                {
+                    message = "Cannot delete the seat layout because the hall has ongoing or upcoming schedules."
+                });
+            }
+        }
 
         if (ModelState.IsValid)
         {

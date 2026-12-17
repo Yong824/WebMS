@@ -1,13 +1,12 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using WebMS.Models.Entities.Places;
 using WebMS.Models.Enums;
+using Microsoft.AspNetCore.Mvc;
 
 namespace WebMS.Models.ViewModels.Admin;
 
 #nullable disable warnings
 
-
-// TODO: Validation
 public class ScheduleBoardVM
 {
     public Guid? CinemaId { get; set; }
@@ -61,6 +60,7 @@ public class CreateScheduleDto
     public Guid? Id { get; set; }
     public bool IsEdit => Id.HasValue && Id.Value != Guid.Empty;
 
+    [Remote("CheckHall", "AdminSchedule", ErrorMessage = "Invalid {0}.")]
     public Guid HallId { get; set; }
 
     [Required(ErrorMessage = "Please select a movie.")]

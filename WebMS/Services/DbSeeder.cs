@@ -55,7 +55,6 @@ public static class DbSeeder
 
         await db.SaveChangesAsync();
 
-        // 自动修复：如果数据库中已有电影但未关联任何 MovieType，则自动补全分类关联
         await BackfillMissingMovieTypesAsync(db);
 
         // Only seed catalog data if no cinemas/movies exist yet

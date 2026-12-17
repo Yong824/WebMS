@@ -375,6 +375,12 @@ public class AdminScheduleController (DB db) : Controller
     }
 
     // ---------- VALIDATION ----------
+    [Authorize(Roles = "Admin")]
+    public bool CheckHall(Guid id)
+    {
+        return db.Halls.Any(h => h.Id == id);
+    }
+
     private async Task<bool> ScheduleHasBookingsAsync(Guid scheduleId)
     {
         // Reject when a ticket is sold OR any seat left the "Available" state
