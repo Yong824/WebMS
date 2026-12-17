@@ -696,6 +696,7 @@ body.auth-body {
     border: 1px solid rgba(212, 175, 55, 0.35) !important;
     border-radius: 12px !important;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65) !important;
+    z-index:9999;
 }
 
 .bello-dropdown-item {

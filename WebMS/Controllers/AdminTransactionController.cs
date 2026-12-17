@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 using WebMS.Models.Entities.Commerce;
 using WebMS.Models.Entities.Fnbs;
 using WebMS.Models.Entities.Places;
@@ -39,7 +40,7 @@ public class AdminTransactionController(DB db) : Controller
         if (from.HasValue)
             searched = searched.Where(t => t.CreatedAt >= from.Value);
 
-        Func<Transaction, object> fn = sort switch
+        Expression<Func<Transaction, object>> fn = sort switch
         {
             "Id" => t => t.Id,
             "OrderNumber" => t => t.OrderNumber,
@@ -53,10 +54,14 @@ public class AdminTransactionController(DB db) : Controller
             "FnbItemCount" => t => t.FnbOrderItems.Count(),
             _ => t => t.CreatedAt,
         };
+        var sorted = searched.OrderByDescending(t => t.CreatedAt);
 
-        var sorted = dir == "des" ?
-                     searched.OrderByDescending(fn) :
-                     searched.OrderBy(fn);
+        if (!string.IsNullOrEmpty(sort))
+        {
+            sorted = dir == "des"
+                ? searched.OrderByDescending(fn)
+                : searched.OrderBy(fn);
+        }
 
         // Paging
         if (page < 1)

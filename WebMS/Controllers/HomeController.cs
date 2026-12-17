@@ -49,7 +49,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
 
     // ─── Customer Profile ─────────────────────────────────────────────────
 
-    [Authorize(Roles = "Customer")]
+    [Authorize]
     public async Task<IActionResult> Profile()
     {
         var user = await GetCurrentCustomerAsync();
@@ -59,7 +59,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
         var vm = await BuildCustomerProfileVMAsync(user);
         return View(vm);
     }
-    [Authorize(Roles = "Customer")]
+    [Authorize]
     public async Task<IActionResult> PointsHistory()
     {
         var user = await GetCurrentCustomerAsync();
@@ -125,7 +125,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Customer")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditProfile(CustomerProfileEditVM input)
     {
@@ -203,7 +203,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Customer")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(CustomerChangePasswordVM input)
     {
@@ -246,7 +246,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Customer")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAccount(string currentPassword)
     {
@@ -346,7 +346,7 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Customer")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RedeemVoucher(Guid voucherId)
     {

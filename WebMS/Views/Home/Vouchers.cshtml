@@ -170,22 +170,13 @@
                                 <div><i class="fa-solid fa-box-open me-2 text-info"></i>Stock: @pkg.Stock left</div>
                             </div>
 
-                            @if (isAdmin)
-                            {
-                                <button type="button" class="btn bello-vch-btn-disabled w-100" disabled>
-                                    Customer Redeem Only
+                            <form asp-action="RedeemVoucher" asp-controller="Home" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="voucherId" value="@pkg.Id" />
+                                <button type="submit" class="btn bello-vch-btn-gold w-100">
+                                    <i class="fa-solid fa-gift me-2"></i>Redeem (@pkg.PointsCost pts)
                                 </button>
-                            }
-                            else
-                            {
-                                <form asp-action="RedeemVoucher" asp-controller="Home" method="post">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="voucherId" value="@pkg.Id" />
-                                    <button type="submit" class="btn bello-vch-btn-gold w-100">
-                                        <i class="fa-solid fa-gift me-2"></i>Redeem (@pkg.PointsCost pts)
-                                    </button>
-                                </form>
-                            }
+                            </form>
                         </div>
                     </div>
                 </div>
