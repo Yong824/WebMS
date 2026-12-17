@@ -313,7 +313,24 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
         }
     }
 
-    // Checkout
+    // Checkout & Voucher Validation
+
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> ValidateVoucher(string? code, decimal subtotal)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+            return Json(new { valid = false, discount = 0m, message = "Please sign in first." });
+
+        var result = await EvaluateUserVoucherAsync(userId.Value, code, subtotal);
+        return Json(new
+        {
+            valid = result.IsValid,
+            discount = result.DiscountAmount,
+            message = result.Message
+        });
+    }
 
     [Authorize]
     public async Task<IActionResult> Checkout(Guid transactionId)
@@ -396,6 +413,14 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
             FnbMenu = fnbMenu
         };
 
+        var now = DateTime.Now;
+        ViewBag.AvailableVouchers = await db.RedeemedVoucherRecords
+            .Where(v => v.UserId == userId.Value
+                && v.Status == VoucherRecordStatus.Available
+                && v.ExpiresAt > now)
+            .OrderBy(v => v.ExpiresAt)
+            .ToListAsync();
+
         return View(vm);
     }
 
@@ -427,16 +452,20 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
             return RedirectToAction("Movies", "Home");
         }
 
+        var rawVoucherCode = Request.Form["VoucherCode"].ToString();
         var stripeLineItems = new List<PaymentLineItem>();
+        Guid? appliedVoucherRecordId = null;
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
+            Console.WriteLine("proc 1 --------------------------------");
             // Reset F&B
             if (transaction.FnbOrderItems.Count > 0)
                 RestorePendingFnbItems(transaction);
 
             // Tickets
+            Console.WriteLine("proc 2 --------------------------------");
             decimal ticketSubtotal = ticket.SeatSchedules.Sum(ss =>
                 pricing.CalculateTicketPrice(ss.Seat, ticket.Schedule, ticket.Schedule.Movie));
 
@@ -446,14 +475,10 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
                 .Select(ss => ss.Seat.Label)
                 .ToList();
 
-            stripeLineItems.Add(new PaymentLineItem(
-                $"{ticket.Schedule.Movie.Name} ({orderedLabels.Count} Ticket{(orderedLabels.Count > 1 ? "s" : "")})",
-                $"{ticket.Schedule.Hall.Cinema.Name} | {ticket.Schedule.Hall.Name} | Seats: {string.Join(", ", orderedLabels)}",
-                ticketSubtotal,
-                1));
-
             // F&B
+            Console.WriteLine("proc 3 --------------------------------");
             decimal fnbSubtotal = 0m;
+            var fnbLineEntries = new List<(string Name, decimal Price, int Qty)>();
             var requestedFnb = vm.FnbQuantities.Where(kv => kv.Value > 0).ToList();
             if (requestedFnb.Count > 0)
             {
@@ -478,17 +503,64 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
                         TransactionId = transaction.Id,
                         FnbProductId = prod.Id,
                         UnitPrice = prod.Price,
-                        Quantity = qty
+                        Quantity = qty,
+                        ProductNameSnapshot = prod.Name,
+                        Note = null
                     });
 
-                    stripeLineItems.Add(new PaymentLineItem(prod.Name, "Food & Drinks Add-on", prod.Price, qty));
+                    fnbLineEntries.Add((prod.Name, prod.Price, qty));
                 }
             }
 
-            // Totals
-            transaction.Subtotal = ticketSubtotal + fnbSubtotal;
+            // Validate & Apply Voucher if provided
+            Console.WriteLine("proc 4 --------------------------------");
+            decimal grossSubtotal = ticketSubtotal + fnbSubtotal;
+            decimal discountAmount = 0m;
+            string? appliedCode = null;
+
+            if (!string.IsNullOrWhiteSpace(rawVoucherCode))
+            {
+                var voucherEval = await EvaluateUserVoucherAsync(userId.Value, rawVoucherCode, grossSubtotal);
+                if (!voucherEval.IsValid)
+                {
+                    await tx.RollbackAsync();
+                    TempData["Error"] = voucherEval.Message;
+                    return RedirectToAction(nameof(Checkout), new { transactionId = vm.TransactionId });
+                }
+
+                discountAmount = voucherEval.DiscountAmount;
+                appliedVoucherRecordId = voucherEval.Record!.Id;
+                appliedCode = voucherEval.Record.VoucherCode;
+            }
+
+            // Totals (after voucher discount)
+            Console.WriteLine("proc 5 --------------------------------");
+            transaction.Subtotal = Math.Max(0m, grossSubtotal - discountAmount);
             transaction.TaxAmount = Math.Round(transaction.Subtotal * TaxRate, 2);
             transaction.TotalAmount = transaction.Subtotal + transaction.TaxAmount;
+
+            // Build Stripe line items with non-negative amounts matching transaction.TotalAmount
+            Console.WriteLine("proc 6 --------------------------------");
+            if (discountAmount > 0m)
+            {
+                var desc = $"{ticket.Schedule.Hall.Cinema.Name} | {ticket.Schedule.Hall.Name} | Seats: {string.Join(", ", orderedLabels)} (Voucher {appliedCode}: -RM {discountAmount:0.00})";
+                stripeLineItems.Add(new PaymentLineItem(
+                    $"{ticket.Schedule.Movie.Name} ({orderedLabels.Count} Ticket{(orderedLabels.Count > 1 ? "s" : "")}) + Add-ons",
+                    desc,
+                    transaction.Subtotal,
+                    1));
+            }
+            else
+            {
+                stripeLineItems.Add(new PaymentLineItem(
+                    $"{ticket.Schedule.Movie.Name} ({orderedLabels.Count} Ticket{(orderedLabels.Count > 1 ? "s" : "")})",
+                    $"{ticket.Schedule.Hall.Cinema.Name} | {ticket.Schedule.Hall.Name} | Seats: {string.Join(", ", orderedLabels)}",
+                    ticketSubtotal,
+                    1));
+
+                foreach (var (name, price, qty) in fnbLineEntries)
+                    stripeLineItems.Add(new PaymentLineItem(name, "Food & Drinks Add-on", price, qty));
+            }
 
             if (transaction.TaxAmount > 0)
                 stripeLineItems.Add(new PaymentLineItem("Service Tax (6% SST)", "Government tax", transaction.TaxAmount, 1));
@@ -498,6 +570,7 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
         }
         catch
         {
+            Console.WriteLine("proc fail --------------------------------");
             await tx.RollbackAsync();
             TempData["Error"] = "Could not prepare your order. Please try again.";
             return RedirectToAction(nameof(Checkout), new { transactionId = vm.TransactionId });
@@ -507,7 +580,8 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
         try
         {
             var baseUrl = $"{Request.Scheme}://{Request.Host}";
-            var successUrl = $"{baseUrl}/Booking/PaymentSuccess?transactionId={transaction.Id}&session_id={{CHECKOUT_SESSION_ID}}";
+            var voucherQuery = appliedVoucherRecordId.HasValue ? $"&voucherRecordId={appliedVoucherRecordId.Value}" : "";
+            var successUrl = $"{baseUrl}/Booking/PaymentSuccess?transactionId={transaction.Id}&session_id={{CHECKOUT_SESSION_ID}}{voucherQuery}";
             var cancelUrl = $"{baseUrl}/Booking/PaymentCancel?transactionId={transaction.Id}";
 
             var checkoutUrl = await payment.CreateStripeCheckoutSessionAsync(
@@ -532,7 +606,7 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
     }
 
     [Authorize]
-    public async Task<IActionResult> PaymentSuccess(Guid transactionId, string? session_id)
+    public async Task<IActionResult> PaymentSuccess(Guid transactionId, string? session_id, Guid? voucherRecordId = null)
     {
         var userId = GetCurrentUserId();
         if (userId == null) return RedirectToAction("Login", "Account");
@@ -568,6 +642,16 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
                 {
                     ss.Status = SeatScheduleStatus.Sold;
                     ss.HoldExpireAt = null;
+                }
+            }
+
+            if (voucherRecordId.HasValue)
+            {
+                var voucherRecord = await db.RedeemedVoucherRecords
+                    .FirstOrDefaultAsync(v => v.Id == voucherRecordId.Value && v.UserId == userId.Value);
+                if (voucherRecord != null && voucherRecord.Status == VoucherRecordStatus.Available)
+                {
+                    voucherRecord.Status = VoucherRecordStatus.Used;
                 }
             }
 
@@ -713,6 +797,48 @@ public class BookingController(DB db, PricingService pricing, PaymentService pay
     }
 
     // Helpers
+
+    private async Task<(bool IsValid, decimal DiscountAmount, string Message, RedeemedVoucherRecord? Record)> EvaluateUserVoucherAsync(
+        Guid userId,
+        string? rawCode,
+        decimal subtotal)
+    {
+        var normalized = (rawCode ?? "").Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(normalized))
+            return (false, 0m, "Please enter a voucher code.", null);
+
+        var record = await db.RedeemedVoucherRecords
+            .FirstOrDefaultAsync(v => v.UserId == userId && v.VoucherCode.ToUpper() == normalized);
+
+        if (record == null)
+            return (false, 0m, "Voucher code not found in your wallet.", null);
+
+        if (record.Status == VoucherRecordStatus.Used)
+            return (false, 0m, "This voucher has already been used.", null);
+
+        if (record.Status == VoucherRecordStatus.Expired || record.ExpiresAt <= DateTime.Now)
+            return (false, 0m, "This voucher has expired.", null);
+
+        if (subtotal < record.MinSpend)
+            return (false, 0m, $"Minimum spend of RM {record.MinSpend:0.00} is required for this voucher.", null);
+
+        var catalog = await db.VoucherCatalogEntrys.FirstOrDefaultAsync(c => c.Id == record.VoucherId);
+        decimal discountPercent = catalog?.DiscountPercent ?? 0m;
+
+        if (discountPercent <= 0m && !string.IsNullOrWhiteSpace(record.DiscountLabel))
+        {
+            var cleaned = record.DiscountLabel.Replace("%", "").Replace("OFF", "", StringComparison.OrdinalIgnoreCase).Trim();
+            decimal.TryParse(cleaned, out discountPercent);
+        }
+
+        decimal rawDiscount = Math.Round(subtotal * (discountPercent / 100m), 2);
+        if (record.MaxDiscount > 0m && rawDiscount > record.MaxDiscount)
+            rawDiscount = record.MaxDiscount;
+
+        decimal finalDiscount = Math.Min(subtotal, Math.Max(0m, rawDiscount));
+
+        return (true, finalDiscount, $"Voucher applied ({record.Title}): -RM {finalDiscount:0.00}", record);
+    }
 
     private void RestorePendingFnbItems(Transaction transaction)
     {

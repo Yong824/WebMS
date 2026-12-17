@@ -23,6 +23,10 @@
 }
 
 <div class="bello-movie-details-page">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
     <div class="container">
         <!-- Back Navigation -->
         <div class="mb-3">

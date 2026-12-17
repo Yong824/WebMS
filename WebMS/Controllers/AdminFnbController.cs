@@ -1,7 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using WebMS.Models.Entities;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using WebMS.Models.Entities.Fnbs;
-using WebMS.Models.ViewModels.Admin;
+using X.PagedList.Extensions;
 
 namespace WebMS.Controllers;
 
@@ -17,83 +17,79 @@ public class AdminFnbController(DB db, IWebHostEnvironment env) : Controller
         "Combos"
     ];
 
-    [HttpGet]
-    public IActionResult Index(string? search, string? category, string sortBy = "name", string sortDir = "asc", int page = 1)
+    [Authorize(Roles = "Admin")]
+    public IActionResult Index(string? search, string? category, string? sort, string? dir, int page = 1)
     {
-        const int pageSize = 5;
-        if (page < 1) page = 1;
+        // Search & Filter
+        ViewBag.Search = search = search?.Trim() ?? "";
+        ViewBag.Category = category = category?.Trim() ?? "";
 
         var query = db.FnbProducts.AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrEmpty(search))
         {
-            var term = search.Trim().ToLower();
-            query = query.Where(p =>
-                p.Name.ToLower().Contains(term) ||
-                (p.Category != null && p.Category.ToLower().Contains(term)) ||
-                (p.Description != null && p.Description.ToLower().Contains(term)));
+            query = query.Where(p => p.Name.Contains(search));
         }
 
-        if (!string.IsNullOrWhiteSpace(category))
+        if (!string.IsNullOrEmpty(category))
         {
-            if (category == "Uncategorized")
-            {
-                query = query.Where(p => string.IsNullOrEmpty(p.Category));
-            }
-            else
-            {
-                query = query.Where(p => p.Category == category);
-            }
+            query = category == "Uncategorized"
+                ? query.Where(p => string.IsNullOrEmpty(p.Category))
+                : query.Where(p => p.Category == category);
         }
 
-        var isDesc = string.Equals(sortDir, "desc", StringComparison.OrdinalIgnoreCase);
-        query = sortBy.ToLower() switch
+        // Sort
+        ViewBag.Sort = sort;
+        ViewBag.Dir = dir;
+
+        Func<FnbProduct, object> fn = sort switch
         {
-            "price" => isDesc ? query.OrderByDescending(p => p.Price) : query.OrderBy(p => p.Price),
-            "stock" => isDesc ? query.OrderByDescending(p => p.Stock) : query.OrderBy(p => p.Stock),
-            "category" => isDesc
-                ? query.OrderByDescending(p => p.Category).ThenBy(p => p.Name)
-                : query.OrderBy(p => p.Category).ThenBy(p => p.Name),
-            _ => isDesc ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name)
+            "Name" => p => p.Name,
+            "Price" => p => p.Price,
+            "Category" => p => p.Category ?? "",
+            "Stock" => p => p.Stock,
+            _ => p => p.Name,
         };
 
-        var totalCount = query.Count();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
-        if (page > totalPages) page = totalPages;
+        var sorted = dir == "des"
+            ? query.OrderByDescending(fn)
+            : query.OrderBy(fn);
 
-        var items = query
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
-
+        // Categories for dropdown
         var existingCategories = db.FnbProducts
             .Where(p => !string.IsNullOrEmpty(p.Category))
             .Select(p => p.Category!)
             .Distinct()
             .ToList();
 
-        var categories = DefaultCategories
+        ViewBag.Categories = DefaultCategories
             .Union(existingCategories)
             .OrderBy(c => c)
             .ToList();
 
-        var vm = new FnbIndexVM
+        // Paging
+        if (page < 1)
         {
-            Items = items,
-            Categories = categories,
-            Search = search ?? "",
-            SelectedCategory = category ?? "",
-            SortBy = sortBy.ToLower(),
-            SortDir = isDesc ? "desc" : "asc",
-            CurrentPage = page,
-            TotalPages = totalPages,
-            TotalCount = totalCount
-        };
+            return RedirectToAction(null, new { search, category, sort, dir, page = 1 });
+        }
 
-        return View(vm);
+        var m = sorted.ToPagedList(page, 5);
+
+        if (page > m.PageCount && m.PageCount > 0)
+        {
+            return RedirectToAction(null, new { search, category, sort, dir, page = m.PageCount });
+        }
+
+        if (Request.IsAjax())
+        {
+            return PartialView("_FnbTable", m);
+        }
+
+        return View(m);
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(string name, string category, decimal price, int stock, string? description, IFormFile? imageFile)
     {
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(category))
@@ -148,6 +144,7 @@ public class AdminFnbController(DB db, IWebHostEnvironment env) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(Guid id, string name, string category, decimal price, int stock, string? description, IFormFile? imageFile)
     {
         var item = await db.FnbProducts.FindAsync(id);
@@ -209,6 +206,7 @@ public class AdminFnbController(DB db, IWebHostEnvironment env) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(Guid id)
     {
         var item = await db.FnbProducts.FindAsync(id);

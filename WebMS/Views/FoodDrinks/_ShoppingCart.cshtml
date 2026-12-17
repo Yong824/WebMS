@@ -32,7 +32,7 @@ else
                     var max = Math.Max(0, Math.Min(FnbRules.MaxPerItem, p.Stock));
                     var photo = string.IsNullOrWhiteSpace(p.ImagePath)
                         ? Url.Content("~/images/placeholder.png")
-                        : Url.Content($"~/images/fnbs/{p.ImagePath}");
+                        : Url.Content("~" + p.ImagePath);
 
                     <tr class="@(item.Warning != null ? "table-warning" : "")">
                         <td>

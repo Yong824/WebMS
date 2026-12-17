@@ -1,0 +1,51 @@
+﻿@model WebMS.Models.Entities.Commerce.Transaction
+@using WebMS.Models.Enums
+@{
+    ViewBag.Title = "Order status";
+}
+
+<div class="text-center my-4">
+    @if (Model.Status == TransactionStatus.Success)
+    {
+        <h2 class="text-success">Payment successful</h2>
+        <p>Thank you! Show order number <strong>@Model.OrderNumber</strong> at <strong>@Model.CinemaNameSnapshot</strong> to collect your food and drinks.</p>
+    }
+    else if (Model.Status == TransactionStatus.Pending)
+    {
+        <h2>Confirming your payment...</h2>
+        <p>We haven't received the confirmation yet. Open the order to check again, or try paying again.</p>
+        <a class="btn btn-warning" asp-action="Pay" asp-route-id="@Model.Id">Pay now</a>
+    }
+    else
+    {
+        <h2 class="text-danger">Order not completed</h2>
+        <p>This order was not paid, so it was cancelled and the items were returned to stock.</p>
+    }
+</div>
+
+<div class="table-responsive">
+    <table class="table table-dark align-middle">
+        <thead>
+            <tr><th>Item</th><th class="text-end">Price</th><th class="text-end">Qty</th><th class="text-end">Subtotal</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model.FnbOrderItems)
+            {
+                <tr>
+                    <td>@i.ProductNameSnapshot</td>
+                    <td class="text-end text-nowrap">RM @i.UnitPrice.ToString("N2")</td>
+                    <td class="text-end">@i.Quantity</td>
+                    <td class="text-end text-nowrap">RM @((i.UnitPrice * i.Quantity).ToString("N2"))</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr><td colspan="3" class="text-end">Subtotal</td><td class="text-end text-nowrap">RM @Model.Subtotal.ToString("N2")</td></tr>
+            <tr><td colspan="3" class="text-end">Tax</td><td class="text-end text-nowrap">RM @Model.TaxAmount.ToString("N2")</td></tr>
+            <tr class="fw-bold"><td colspan="3" class="text-end">Total</td><td class="text-end text-nowrap">RM @Model.TotalAmount.ToString("N2")</td></tr>
+        </tfoot>
+    </table>
+</div>
+
+<a class="btn btn-warning" asp-action="Order">My orders</a>
+<a class="btn btn-link" asp-action="Index">Back to menu</a>

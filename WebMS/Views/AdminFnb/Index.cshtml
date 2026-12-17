@@ -1,12 +1,8 @@
-﻿@model WebMS.Models.ViewModels.Admin.FnbIndexVM
+﻿@using X.PagedList
+@model IPagedList<WebMS.Models.Entities.Fnbs.FnbProduct>
 @{
     ViewBag.Title = "F&B Management";
-
-    string NextSortDir(string column) =>
-        Model.SortBy == column && Model.SortDir == "asc" ? "desc" : "asc";
-
-    string SortIcon(string column) =>
-        Model.SortBy != column ? "⇅" : (Model.SortDir == "asc" ? "▲" : "▼");
+    var categories = ViewBag.Categories as List<string> ?? [];
 }
 
 @if (TempData["Success"] != null)
@@ -25,7 +21,6 @@
 }
 
 <div class="um-page">
-    <!-- Top Header -->
     <div class="um-header">
         <div class="um-title-wrap">
             <h1 class="um-title">F&amp;B Management</h1>
@@ -35,182 +30,8 @@
         </button>
     </div>
 
-    <!-- Main Panel -->
-    <div class="um-panel">
-        <!-- Panel Title & Search -->
-        <div class="um-panel-top">
-            <h2 class="um-panel-heading">All F&amp;B Items</h2>
-
-            <form method="get" asp-action="Index" class="um-search-group">
-                <input type="hidden" name="category" value="@Model.SelectedCategory" />
-                <input type="hidden" name="sortBy" value="@Model.SortBy" />
-                <input type="hidden" name="sortDir" value="@Model.SortDir" />
-
-                <div class="um-search-box">
-                    <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
-                    <input type="text" name="search" value="@Model.Search" placeholder="Search items..." />
-                </div>
-                <button type="submit" class="btn-um-gold">Search</button>
-                @if (!string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.SelectedCategory))
-                {
-                    <a href="/AdminFnb" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-2">Reset</a>
-                }
-            </form>
-        </div>
-
-        <!-- Category Filter & Counter -->
-        <div class="um-filter-bar">
-            <form method="get" asp-action="Index" class="um-filter-controls">
-                <input type="hidden" name="search" value="@Model.Search" />
-                <input type="hidden" name="sortBy" value="@Model.SortBy" />
-                <input type="hidden" name="sortDir" value="@Model.SortDir" />
-
-                <select name="category" class="um-select" onchange="this.form.submit()">
-                    <option value="">All Categories</option>
-                    @foreach (var cat in Model.Categories)
-                    {
-                        <option value="@cat" selected="@(Model.SelectedCategory == cat)">@cat</option>
-                    }
-                    <option value="Uncategorized" selected="@(Model.SelectedCategory == "Uncategorized")">Uncategorized</option>
-                </select>
-            </form>
-
-            <div class="um-summary">
-                <i class="fa-solid fa-circle-info"></i>
-                <span>Showing @Model.Items.Count of @Model.TotalCount items</span>
-            </div>
-        </div>
-
-        <!-- F&B Table -->
-        <div class="table-responsive">
-            <table class="um-table">
-                <thead>
-                    <tr>
-                        <th style="width: 80px;">IMAGE</th>
-                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "name", sortDir = NextSortDir("name"), page = 1 })'">
-                            NAME @SortIcon("name")
-                        </th>
-                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "price", sortDir = NextSortDir("price"), page = 1 })'">
-                            PRICE @SortIcon("price")
-                        </th>
-                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "category", sortDir = NextSortDir("category"), page = 1 })'">
-                            CATEGORY @SortIcon("category")
-                        </th>
-                        <th class="sortable" onclick="location.href='@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = "stock", sortDir = NextSortDir("stock"), page = 1 })'">
-                            STOCK @SortIcon("stock")
-                        </th>
-                        <th>DESCRIPTION</th>
-                        <th class="text-end" style="width: 110px;">ACTIONS</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.Items.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
-                                No F&amp;B items found. Click <strong>+ Add New Item</strong> to create one.
-                            </td>
-                        </tr>
-                    }
-                    else
-                    {
-                        @foreach (var item in Model.Items)
-                        {
-                            <tr>
-                                <td>
-                                    @if (!string.IsNullOrEmpty(item.ImagePath))
-                                    {
-                                        <img src="@item.ImagePath" alt="@item.Name" class="fnb-thumb" />
-                                    }
-                                    else
-                                    {
-                                        <div class="fnb-thumb-placeholder">🍿</div>
-                                    }
-                                </td>
-                                <td class="fw-semibold">@item.Name</td>
-                                <td class="fnb-price">RM @item.Price.ToString("0.00")</td>
-                                <td>
-                                    <span class="fnb-category-badge">@(string.IsNullOrEmpty(item.Category) ? "Uncategorized" : item.Category)</span>
-                                </td>
-                                <td>
-                                    @if (item.Stock <= 0)
-                                    {
-                                        <span class="fnb-stock-badge stock-out">Out of stock</span>
-                                    }
-                                    else if (item.Stock <= 10)
-                                    {
-                                        <span class="fnb-stock-badge stock-low">@item.Stock left</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="fnb-stock-badge stock-ok">@item.Stock</span>
-                                    }
-                                </td>
-                                <td class="fnb-desc">@(string.IsNullOrEmpty(item.Description) ? "-" : item.Description)</td>
-                                <td class="text-end text-nowrap">
-                                    <button type="button"
-                                            class="um-action-btn btn-edit-fnb"
-                                            title="Edit"
-                                            data-id="@item.Id"
-                                            data-name="@item.Name"
-                                            data-category="@(string.IsNullOrEmpty(item.Category) ? "Snacks" : item.Category)"
-                                            data-price="@item.Price.ToString("0.00")"
-                                            data-stock="@item.Stock"
-                                            data-description="@item.Description"
-                                            data-image="@item.ImagePath"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#editFnbModal">
-                                        <i class="fa-solid fa-pen-to-square"></i>
-                                    </button>
-
-                                    <button type="button"
-                                            class="um-action-btn btn-ban btn-delete-fnb"
-                                            title="Delete"
-                                            data-id="@item.Id"
-                                            data-name="@item.Name"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#deleteFnbModal">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        }
-                    }
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Footer & Pagination -->
-        <div class="um-footer">
-            <div class="um-summary">
-                Showing page <strong>@Model.CurrentPage</strong> of <strong>@Model.TotalPages</strong> (@Model.TotalCount items)
-            </div>
-
-            @if (Model.TotalPages > 1)
-            {
-                <nav class="um-gold-pager" aria-label="F&B Pagination">
-                    <a class="um-pager-btn @(Model.CurrentPage <= 1 ? "is-disabled" : "")"
-                       href="@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = Model.SortBy, sortDir = Model.SortDir, page = Model.CurrentPage - 1 })">
-                        <i class="fa-solid fa-chevron-left"></i>
-                        <span>Prev</span>
-                    </a>
-
-                    @for (int i = 1; i <= Model.TotalPages; i++)
-                    {
-                        <a class="um-pager-btn @(i == Model.CurrentPage ? "is-active" : "")"
-                           href="@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = Model.SortBy, sortDir = Model.SortDir, page = i })">
-                            @i
-                        </a>
-                    }
-
-                    <a class="um-pager-btn @(Model.CurrentPage >= Model.TotalPages ? "is-disabled" : "")"
-                       href="@Url.Action("Index", new { search = Model.Search, category = Model.SelectedCategory, sortBy = Model.SortBy, sortDir = Model.SortDir, page = Model.CurrentPage + 1 })">
-                        <span>Next</span>
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </a>
-                </nav>
-            }
-        </div>
+    <div id="target">
+        <partial name="_FnbTable" />
     </div>
 </div>
 
@@ -233,7 +54,7 @@
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Category</label>
                             <select name="category" class="form-select" required>
-                                @foreach (var cat in Model.Categories)
+                                @foreach (var cat in categories)
                                 {
                                     <option value="@cat">@cat</option>
                                 }
@@ -289,7 +110,7 @@
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Category</label>
                             <select name="category" id="editFnbCategory" class="form-select" required>
-                                @foreach (var cat in Model.Categories)
+                                @foreach (var cat in categories)
                                 {
                                     <option value="@cat">@cat</option>
                                 }

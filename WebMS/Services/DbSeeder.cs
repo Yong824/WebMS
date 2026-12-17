@@ -55,6 +55,9 @@ public static class DbSeeder
 
         await db.SaveChangesAsync();
 
+        // 自动修复：如果数据库中已有电影但未关联任何 MovieType，则自动补全分类关联
+        await BackfillMissingMovieTypesAsync(db);
+
         // Only seed catalog data if no cinemas/movies exist yet
         if (await db.Cinemas.AnyAsync() || await db.Movies.AnyAsync())
             return;
@@ -236,6 +239,68 @@ public static class DbSeeder
             new Banner { Title = "Dune: Messiah — Now in IMAX", FilePath = "images/banners/1.png", IsActive = true, SortOrder = 1, MovieId = movie1.Id },
             new Banner { Title = "Interstellar 10th Anniversary", FilePath = "images/banners/2.png", IsActive = true, SortOrder = 2, MovieId = movie2.Id }
         );
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task BackfillMissingMovieTypesAsync(DB db)
+    {
+        var uncategorizedMovies = await db.Movies
+            .Include(m => m.Types)
+            .Where(m => !m.Types.Any())
+            .ToListAsync();
+
+        if (uncategorizedMovies.Count == 0)
+            return;
+
+        var types = await db.MovieTypes.ToListAsync();
+        if (types.Count == 0)
+            return;
+
+        MovieType? FindType(params string[] names) =>
+            types.FirstOrDefault(t => names.Any(n => t.Name.Equals(n, StringComparison.OrdinalIgnoreCase)));
+
+        var action = FindType("Action");
+        var animation = FindType("Animation");
+        var comedy = FindType("Comedy");
+        var drama = FindType("Drama");
+        var horror = FindType("Horror");
+        var romance = FindType("Romance");
+        var scifi = FindType("Sci-Fi", "Science Fiction");
+        var fallback = drama ?? action ?? types.First();
+
+        foreach (var movie in uncategorizedMovies)
+        {
+            var text = $"{movie.Name} {movie.Description}".ToLowerInvariant();
+            var matched = new HashSet<MovieType>();
+
+            if (text.Contains("love") || text.Contains("romance") || text.Contains("wedding") || text.Contains("heart"))
+                if (romance != null) matched.Add(romance);
+
+            if (text.Contains("bets") || text.Contains("crime") || text.Contains("fight") || text.Contains("action") || text.Contains("knight") || text.Contains("war") || text.Contains("battle"))
+                if (action != null) matched.Add(action);
+
+            if (text.Contains("lost") || text.Contains("mystery") || text.Contains("drama") || text.Contains("story") || text.Contains("family") || text.Contains("life"))
+                if (drama != null) matched.Add(drama);
+
+            if (text.Contains("space") || text.Contains("dune") || text.Contains("interstellar") || text.Contains("sci-fi") || text.Contains("future") || text.Contains("alien") || text.Contains("robot"))
+                if (scifi != null) matched.Add(scifi);
+
+            if (text.Contains("animat") || text.Contains("cartoon") || text.Contains("pixar") || text.Contains("disney") || text.Contains("anime") || text.Contains("nezha") || text.Contains("boy"))
+                if (animation != null) matched.Add(animation);
+
+            if (text.Contains("comedy") || text.Contains("funny") || text.Contains("laugh") || text.Contains("hilarious"))
+                if (comedy != null) matched.Add(comedy);
+
+            if (text.Contains("horror") || text.Contains("ghost") || text.Contains("haunted") || text.Contains("scary") || text.Contains("curse") || text.Contains("zombie"))
+                if (horror != null) matched.Add(horror);
+
+            if (matched.Count == 0)
+                matched.Add(fallback);
+
+            foreach (var t in matched)
+                movie.Types.Add(t);
+        }
 
         await db.SaveChangesAsync();
     }

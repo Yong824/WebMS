@@ -121,6 +121,7 @@
     margin: 0 auto;
     user-select: none;
     cursor: crosshair;
+    width: fit-content;
 }
 /* Row Header Column */
 .row-header {

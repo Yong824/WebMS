@@ -39,10 +39,6 @@ public class AdminTransactionController(DB db) : Controller
         if (from.HasValue)
             searched = searched.Where(t => t.CreatedAt >= from.Value);
 
-        // Sort
-        ViewBag.Sort = sort;
-        ViewBag.Dir = dir;
-
         Func<Transaction, object> fn = sort switch
         {
             "Id" => t => t.Id,
@@ -65,7 +61,7 @@ public class AdminTransactionController(DB db) : Controller
         // Paging
         if (page < 1)
         {
-            return RedirectToAction(null, new { search, sort, dir, page = 1 });
+            return RedirectToAction(null, new { search, sort, dir, status, range, page = 1 });
         }
 
         var m = sorted.Select(t => new TransactionListVM
@@ -85,7 +81,7 @@ public class AdminTransactionController(DB db) : Controller
 
         if (page > m.PageCount && m.PageCount > 0)
         {
-            return RedirectToAction(null, new { search, sort, dir, page = m.PageCount });
+            return RedirectToAction(null, new { search, sort, dir, status, range, page = m.PageCount });
         }
 
         if (Request.IsAjax())

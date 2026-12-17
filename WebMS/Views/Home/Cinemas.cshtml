@@ -4,7 +4,7 @@
     Layout = "_Layout";
 
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
-    var loginUrl = Url.Action("Login", "Home", new { returnUrl = Context.Request.Path + Context.Request.QueryString });
+    var loginUrl = Url.Action("Login", "Account", new { returnUrl = Context.Request.Path + Context.Request.QueryString });
 }
 
 @section Hero {
@@ -184,7 +184,7 @@
                                 </button>
                             }
                         </div>
-                        <div class="col-md-8 bg-black">
+                        <div class="col-md-8 bg-dark">
                             @{
                                 var firstQuery = Uri.EscapeDataString($"{Model[0].Name} {Model[0].Address}");
                             }
@@ -228,4 +228,12 @@
 
 @section foot {
     <script src="~/js/cinema-details.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (new URLSearchParams(window.location.search).get('favorites') === '1') {
+                const favBtn = document.getElementById('btnFilterFavorites');
+                if (favBtn && !favBtn.classList.contains('active')) favBtn.click();
+            }
+        });
+    </script>
 }

@@ -889,6 +889,9 @@ namespace WebMS.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<int>("FailedLoginAttempts")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("FrozenAt")
                         .HasColumnType("datetime2");
 

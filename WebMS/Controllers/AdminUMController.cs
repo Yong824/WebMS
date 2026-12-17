@@ -1,17 +1,16 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using System.Net.Mail;
 using System.Text.RegularExpressions;
-using WebMS.Models.Entities;
 using WebMS.Models.Entities.Users;
-using WebMS.Models.ViewModels.Admin;
 using WebMS.Models.Enums;
+using WebMS.Models.ViewModels.Admin;
 using WebMS.Services;
 
 namespace WebMS.Controllers;
 
-public class AdminUMController(DB db, Helper hp, AccountService acs) : Controller
+[Authorize(Roles = "Admin")]
+public class AdminUMController(DB db, AccountService acs) : Controller
 {
     public IActionResult Index()
     {
@@ -257,9 +256,10 @@ public class AdminUMController(DB db, Helper hp, AccountService acs) : Controlle
         }
 
         string message;
-        if (user.Status == UserStatus.Blocked)
+        if (user.Status == UserStatus.Blocked || user.Status == UserStatus.Frozen)
         {
             user.Status = UserStatus.Normal;
+            user.FailedLoginAttempts = 0;
             user.FrozenAt = null;
             user.FrozenUntil = null;
             message = $"Customer {user.Name} has been unblocked.";

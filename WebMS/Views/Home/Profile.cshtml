@@ -85,7 +85,7 @@
                         <div>
                             <div class="bello-up-stat-label">Loyalty Points</div>
                             <div class="bello-up-stat-value">@Model.LoyaltyPoints</div>
-                            <a asp-controller="Home" asp-action="Vouchers" class="bello-up-stat-link">View History</a>
+                            <a asp-controller="Home" asp-action="PointsHistory" class="bello-up-stat-link">View History</a>
                         </div>
                     </div>
                 </div>
@@ -297,7 +297,7 @@
     @if (!string.IsNullOrEmpty(Model.OpenModal))
     {
         <script>
-            document.addEventListener("DOMContentLoaded", function () {
+            document.addEventListener("DOMContentLoaded", function() {
                 var el = document.getElementById("@Model.OpenModal");
                 if (el && typeof bootstrap !== "undefined") {
                     bootstrap.Modal.getOrCreateInstance(el).show();

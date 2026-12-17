@@ -64,6 +64,10 @@
             clearTimeout(timer);
             const form = this.form;
             timer = setTimeout(function () { $(form).submit(); }, 500);
-            });
+        });
+
+        $(document).on('change', 'form[data-ajax="true"] select[name="cinemaId"]', function() {
+            $(this.form).submit();
+        });
     </script>
 }

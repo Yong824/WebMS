@@ -8,6 +8,21 @@
 }
 
 <div class="booking-page mb-5">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mx-auto mb-4" style="max-width: 720px;" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mx-auto mb-4" style="max-width: 720px;" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
     <div class="booking-card mx-auto" style="max-width: 720px;">
         <div class="d-flex justify-content-between align-items-start mb-4">
             <div>

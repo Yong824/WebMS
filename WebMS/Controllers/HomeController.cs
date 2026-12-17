@@ -59,6 +59,70 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
         var vm = await BuildCustomerProfileVMAsync(user);
         return View(vm);
     }
+    [Authorize(Roles = "Customer")]
+    public async Task<IActionResult> PointsHistory()
+    {
+        var user = await GetCurrentCustomerAsync();
+        if (user == null)
+            return RedirectToAction("Login", "Account");
+
+        var paidTransactions = await db.Transactions
+            .Where(t => t.UserId == user.Id && t.PaidAt != null && t.Status == TransactionStatus.Success)
+            .OrderByDescending(t => t.PaidAt ?? t.CreatedAt)
+            .ToListAsync();
+
+        var earnedItems = paidTransactions.Select(t =>
+        {
+            var earnedPts = (int)Math.Floor(t.TotalAmount);
+            var orderNo = !string.IsNullOrWhiteSpace(t.OrderNumber)
+                ? t.OrderNumber
+                : "#" + t.Id.ToString("N")[..6].ToUpper();
+
+            return new PointsHistoryItemVM
+            {
+                IsEarned = true,
+                Points = earnedPts,
+                Title = "Earned",
+                Description = $"Earned {earnedPts} points from booking {orderNo} (RM {t.TotalAmount:0.00})",
+                Date = t.PaidAt ?? t.CreatedAt
+            };
+        }).Where(x => x.Points > 0);
+
+        var redeemedRecords = await (
+            from r in db.RedeemedVoucherRecords
+            join v in db.VoucherCatalogEntrys on r.VoucherId equals v.Id into vj
+            from v in vj.DefaultIfEmpty()
+            where r.UserId == user.Id
+            select new
+            {
+                r.Title,
+                r.RedeemedAt,
+                PointsCost = v != null ? v.PointsCost : 0
+            }
+        ).ToListAsync();
+
+        var redeemedItems = redeemedRecords.Select(r => new PointsHistoryItemVM
+        {
+            IsEarned = false,
+            Points = r.PointsCost,
+            Title = "Redeemed",
+            Description = $"Redeemed voucher \"{r.Title}\"",
+            Date = r.RedeemedAt
+        });
+
+        var allItems = earnedItems
+            .Concat(redeemedItems)
+            .OrderByDescending(x => x.Date)
+            .ToList();
+
+        var vm = new PointsHistoryPageVM
+        {
+            LoyaltyPoints = user.LoyaltyPoints,
+            Items = allItems
+        };
+
+        return View(vm);
+    }
 
     [HttpPost]
     [Authorize(Roles = "Customer")]
@@ -330,25 +394,25 @@ public class HomeController(DB db, Helper hp, AccountService acs) : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Customer")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UseVoucher(Guid recordId)
     {
-        var user = await GetCurrentCustomerAsync();
-        if (user == null)
+        var userIdRaw = User.FindFirstValue("UserId");
+        if (!Guid.TryParse(userIdRaw, out var userId))
             return RedirectToAction("Login", "Account");
 
-        var record = await db.RedeemedVoucherRecords
-            .FirstOrDefaultAsync(v => v.Id == recordId && v.UserId == user.Id);
+        var voucher = await db.RedeemedVoucherRecords
+            .FirstOrDefaultAsync(v => v.Id == recordId && v.UserId == userId);
 
-        if (record != null && record.Status == VoucherRecordStatus.Available)
+        if (voucher == null || voucher.Status != VoucherRecordStatus.Available || voucher.ExpiresAt <= DateTime.Now)
         {
-            record.Status = VoucherRecordStatus.Used;
-            await db.SaveChangesAsync();
-            TempData["Success"] = $"Voucher {record.VoucherCode} marked as used.";
+            TempData["Error"] = "This voucher is no longer available.";
+            return RedirectToAction(nameof(Vouchers), new { tab = "wallet" });
         }
 
-        return RedirectToAction(nameof(Vouchers), new { tab = "wallet", status = "available" });
+        TempData["SelectedVoucherCode"] = voucher.VoucherCode;
+        return RedirectToAction(nameof(Movies));
     }
 
     // ─── Public Pages ─────────────────────────────────────────────────────

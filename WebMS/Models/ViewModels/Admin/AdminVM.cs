@@ -22,17 +22,17 @@ public class AdminDashboardVM
     public decimal TotalRevenue { get; set; }
     public decimal RevenueToday { get; set; }
 
-    public List<ScheduleRowVM> TodaysSchedules { get; set; } = new();
-    public List<TransactionRowVM> RecentTransactions { get; set; } = new();
-    public List<DailyRevenueVM> RevenueLast7Days { get; set; } = new();
+    public List<ScheduleRowVM> TodaysSchedules { get; set; } = [];
+    public List<TransactionRowVM> RecentTransactions { get; set; } = [];
+    public List<DailyRevenueVM> RevenueLast7Days { get; set; } = [];
 }
 
 public class ScheduleRowVM
 {
     public Guid Id { get; set; }
-    public string MovieTitle { get; set; } = "";
-    public string CinemaName { get; set; } = "";
-    public string HallName { get; set; } = "";
+    public string MovieTitle { get; set; }
+    public string CinemaName { get; set; }
+    public string HallName { get; set; }
     public DateTime Showtime { get; set; }
     public DateTime EndTime { get; set; }
     public ShowtimeTier Tier { get; set; }
@@ -46,9 +46,9 @@ public class ScheduleRowVM
 public class TransactionRowVM
 {
     public Guid Id { get; set; }
-    public string OrderNumber { get; set; } = "";
-    public string CustomerName { get; set; } = "";
-    public string CinemaName { get; set; } = "";
+    public string OrderNumber { get; set; }
+    public string CustomerName { get; set; }
+    public string CinemaName { get; set; }
     public decimal TotalAmount { get; set; }
     public DateTime CreatedAt { get; set; }
     public TransactionStatus Status { get; set; }

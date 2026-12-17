@@ -20,10 +20,10 @@ public class User
     public Guid Id { get; set; } = Guid.NewGuid();
 
     [MaxLength(100)]
-    public string Name { get; set; } 
+    public string Name { get; set; }
 
     [MaxLength(20)]
-    public string PhoneNumber { get; set; } 
+    public string PhoneNumber { get; set; }
 
     [MaxLength(255)]
     public string Email { get; set; }
@@ -33,7 +33,7 @@ public class User
     /// Hashed password
     [MaxLength(255)]
     [JsonIgnore]
-    public string PasswordHash { get; set; } 
+    public string PasswordHash { get; set; }
 
     public DateOnly Birthday { get; set; }
 
@@ -45,6 +45,9 @@ public class User
 
     [MaxLength(255)]
     public string? ProfileImage { get; set; }
+
+    // ─── Temporary Login Blocking / Freeze ───
+    public int FailedLoginAttempts { get; set; } = 0;
 
     // When the freeze/block started. 
     public DateTime? FrozenAt { get; set; }

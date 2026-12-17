@@ -4,10 +4,14 @@
 
 @{
     string[] fields = ["Code", "Name", "Discount", "PointsCost", "Stock", "Redeemed", "Status"];
+    string currentSearch = ViewBag.Search as string ?? "";
+    string currentStatus = ViewBag.Status as string ?? "All";
+    string currentSort = ViewBag.Sort as string ?? "";
+    string currentDir = ViewBag.Dir as string ?? "";
 }
 
-@Html.Hidden("sort", (string?)ViewBag.Sort ?? "", new { form = "f" })
-@Html.Hidden("dir", (string?)ViewBag.Dir ?? "", new { form = "f" })
+@Html.Hidden("sort", currentSort, new { form = "f" })
+@Html.Hidden("dir", currentDir, new { form = "f" })
 
 <div class="um-panel">
     <div class="um-panel-top">
@@ -16,10 +20,10 @@
         </h2>
 
         <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" id="f" class="um-search-group">
-            <input type="hidden" name="status" id="statusFilter" value="@ViewBag.Status" />
+            <input type="hidden" name="status" id="statusFilter" value="@currentStatus" />
             <div class="um-search-box">
                 <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
-                @Html.TextBox("search", (string?)ViewBag.Search ?? "", new { type = "search", placeholder = "Search vouchers...", data_trim = "" })
+                @Html.TextBox("search", currentSearch, new { type = "search", placeholder = "Search vouchers...", data_trim = "" })
             </div>
             <button type="submit" class="btn btn-um-gold">Search</button>
             <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
@@ -29,9 +33,9 @@
     <div class="um-filter-bar">
         <div class="um-filter-controls">
             <select id="statusSelect" class="um-select">
-                <option value="All" selected="@(ViewBag.Status == "All")">All Status</option>
-                <option value="Active" selected="@(ViewBag.Status == "Active")">Active</option>
-                <option value="Inactive" selected="@(ViewBag.Status == "Inactive")">Inactive</option>
+                <option value="All" selected="@(currentStatus == "All")">All Status</option>
+                <option value="Active" selected="@(currentStatus == "Active")">Active</option>
+                <option value="Inactive" selected="@(currentStatus == "Inactive")">Inactive</option>
             </select>
         </div>
 
@@ -50,22 +54,22 @@
                         string d = "asc";
                         string c = "";
 
-                        if (f == ViewBag.Sort)
+                        if (f == currentSort)
                         {
-                            d = ViewBag.Dir switch
+                            d = currentDir switch
                             {
                                 "asc" => "des",
                                 "des" => "",
                                 _ => "asc"
                             };
-                            c = ViewBag.Dir ?? "";
+                            c = currentDir;
                         }
 
                         <th class="sortable">
                             <a data-ajax="true"
                                data-ajax-update="#target"
                                data-ajax-loading="#loader"
-                               href="?search=@ViewBag.Search&status=@ViewBag.Status&sort=@f&dir=@d"
+                               href="?search=@Uri.EscapeDataString(currentSearch)&status=@Uri.EscapeDataString(currentStatus)&sort=@f&dir=@d"
                                class="@c text-decoration-none d-inline-flex align-items-center justify-content-between w-100">
                                 @f
                             </a>
@@ -137,10 +141,10 @@
                                       data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@v.Id" />
-                                    <input type="hidden" name="search" value="@ViewBag.Search" />
-                                    <input type="hidden" name="status" value="@ViewBag.Status" />
-                                    <input type="hidden" name="sort" value="@ViewBag.Sort" />
-                                    <input type="hidden" name="dir" value="@ViewBag.Dir" />
+                                    <input type="hidden" name="search" value="@currentSearch" />
+                                    <input type="hidden" name="status" value="@currentStatus" />
+                                    <input type="hidden" name="sort" value="@currentSort" />
+                                    <input type="hidden" name="dir" value="@currentDir" />
                                     <input type="hidden" name="page" value="@Model.PageNumber" />
                                     <button type="submit"
                                             class="um-action-btn @(v.IsActive ? "" : "btn-unban")"
@@ -165,23 +169,33 @@
     </div>
 </div>
 
-@{
-    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
-    options.LinkToFirstPageFormat = "First";
-    options.LinkToLastPageFormat = "Last";
-    options.LinkToPreviousPageFormat = "Previous";
-    options.LinkToNextPageFormat = "Next";
+<div class="um-footer">
+    <div class="um-summary">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>
+            Showing @Model.Count of @Model.TotalItemCount vouchers
+            (Page @Model.PageNumber of @(Model.PageCount == 0 ? 1 : Model.PageCount))
+        </span>
+    </div>
 
-    var ajaxOptions = new AjaxOptions
-    {
-        HttpMethod = "get",
-        UpdateTargetId = "target",
-        LoadingElementId = "#loader"
-    };
-}
+    @{
+        var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+        options.LinkToFirstPageFormat = "First";
+        options.LinkToLastPageFormat = "Last";
+        options.LinkToPreviousPageFormat = "Previous";
+        options.LinkToNextPageFormat = "Next";
 
-@Html.PagedListPager(
-    Model,
-    p => $"?search={ViewBag.Search}&status={ViewBag.Status}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
-    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
-)
+        var ajaxOptions = new AjaxOptions
+        {
+            HttpMethod = "get",
+            UpdateTargetId = "target",
+            LoadingElementId = "#loader"
+        };
+    }
+
+    @Html.PagedListPager(
+        Model,
+        p => $"?search={Uri.EscapeDataString(currentSearch)}&status={Uri.EscapeDataString(currentStatus)}&sort={currentSort}&dir={currentDir}&page={p}",
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+    )
+</div>

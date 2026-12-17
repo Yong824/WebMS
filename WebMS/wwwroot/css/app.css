@@ -2263,6 +2263,58 @@ body.auth-body {
         border-color: #FFDF73;
     }
 
+/* Cinema Map Modal --------------------------------------------------------- */
+.bello-cinema-modal {
+    background-color: #0a1526;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 14px;
+    color: #f8fafc;
+    overflow: hidden;
+}
+
+.bello-cinema-modal-header {
+    background-color: #07101f;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    padding: 1rem 1.25rem;
+}
+
+.bello-cinema-modal-title {
+    color: #ffdf73;
+}
+
+.bello-map-sidebar {
+    background-color: #07101f;
+    max-height: 480px;
+    overflow-y: auto;
+    border-right: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.bello-map-list-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: rgba(13, 27, 42, 0.7);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.65rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .bello-map-list-item:hover,
+    .bello-map-list-item.active {
+        background: rgba(212, 175, 55, 0.16);
+        border-color: #ffdf73;
+    }
+
+.bello-all-cinemas-iframe {
+    display: block;
+    width: 100%;
+    height: 480px;
+    border: 0;
+}
+
 /* Customer Profile Page ------------------------------------------------- */
 .bello-user-profile-page {
     color: #ffffff;
@@ -2727,4 +2779,80 @@ body.auth-body {
     border: 1px solid rgba(212, 175, 55, 0.2);
     border-radius: 12px;
     color: rgba(255, 255, 255, 0.65);
+}
+
+/* ─── Points History Page ──────────────────────────────────────────────── */
+.bello-ph-balance-icon {
+    width: 58px;
+    height: 58px;
+    font-size: 1.5rem;
+}
+
+.bello-ph-balance-value {
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #ffdf73;
+}
+
+.bello-ph-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bello-ph-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(7, 15, 29, 0.85);
+    border: 1px solid rgba(255, 223, 115, 0.14);
+    border-left: 4px solid #22c55e;
+}
+
+    .bello-ph-item.is-redeemed {
+        border-left-color: #f59e0b;
+    }
+
+.bello-ph-badge-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+.bello-ph-item.is-redeemed .bello-ph-badge-icon {
+    background: rgba(245, 158, 11, 0.18);
+    color: #ffdf73;
+    border-color: rgba(245, 158, 11, 0.45);
+}
+
+.bello-ph-pts-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.bello-ph-item.is-redeemed .bello-ph-pts-pill {
+    background: #d97706;
+    color: #ffffff;
+}
+
+.bello-ph-date {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.55);
 }

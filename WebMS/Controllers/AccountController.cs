@@ -8,6 +8,9 @@ namespace WebMS.Controllers;
 
 public class AccountController(DB db, IConfiguration cf, Helper hp, AccountService acs) : Controller
 {
+    private const int MaxFailedAttempts = 3;
+    private const int LockoutMinutes = 5;
+
     // ─── Login / Register / Logout / Access Denied ────────────────────────
 
     public IActionResult Login(string? returnUrl = null)
@@ -34,12 +37,13 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
 
         var user = db.Users.FirstOrDefault(u => u.Email == vm.Email);
 
-        if (user == null || !acs.VerifyPassword(user.PasswordHash, vm.Password))
+        if (user == null)
         {
             ViewBag.Error = "Invalid email or password.";
             return View(vm);
         }
 
+        // 1. Check permanent block by Admin
         if (user.Status == UserStatus.Blocked)
         {
             var supportNum = cf["Bello:SupportNum"];
@@ -49,26 +53,62 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
             return View(vm);
         }
 
+        // 2. Check temporary login block (Frozen) BEFORE verifying password
         if (user.Status == UserStatus.Frozen)
         {
             if (user.FrozenUntil.HasValue && user.FrozenUntil.Value <= DateTime.Now)
             {
                 user.Status = UserStatus.Normal;
+                user.FailedLoginAttempts = 0;
                 user.FrozenAt = null;
                 user.FrozenUntil = null;
+                await db.SaveChangesAsync();
             }
             else
             {
-                var untilText = user.FrozenUntil?.ToString("dd MMM yyyy, hh:mm tt") ?? "further notice";
-                ViewBag.Error = $"Your account is frozen until {untilText}.";
+                var remainingSeconds = user.FrozenUntil.HasValue
+                    ? Math.Max(1, (int)Math.Ceiling((user.FrozenUntil.Value - DateTime.Now).TotalSeconds))
+                    : LockoutMinutes * 60;
+
+                var untilText = user.FrozenUntil?.ToString("hh:mm:ss tt") ?? "later";
+                ViewBag.LockoutSeconds = remainingSeconds;
+                ViewBag.Error = $"Account temporarily locked due to multiple failed login attempts. Try again at {untilText}.";
                 return View(vm);
             }
         }
 
-        acs.SignIn(user.Id.ToString(), user.Email, user.Role.ToString(), vm.RememberMe, user.Name, user.ProfileImage);
+        // 3. Verify password & handle failed attempts
+        if (!acs.VerifyPassword(user.PasswordHash, vm.Password))
+        {
+            user.FailedLoginAttempts += 1;
+            user.UpdatedAt = DateTime.Now;
 
+            if (user.FailedLoginAttempts >= MaxFailedAttempts)
+            {
+                user.Status = UserStatus.Frozen;
+                user.FrozenAt = DateTime.Now;
+                user.FrozenUntil = DateTime.Now.AddMinutes(LockoutMinutes);
+                await db.SaveChangesAsync();
+
+                ViewBag.LockoutSeconds = LockoutMinutes * 60;
+                ViewBag.Error = $"Too many failed login attempts (3/3). Your account is temporarily locked for {LockoutMinutes} minutes.";
+                return View(vm);
+            }
+
+            await db.SaveChangesAsync();
+            int remainingAttempts = MaxFailedAttempts - user.FailedLoginAttempts;
+            ViewBag.Error = $"Invalid email or password. {remainingAttempts} attempt(s) remaining before temporary lock.";
+            return View(vm);
+        }
+
+        // 4. Login succeeded -> reset counters
+        user.FailedLoginAttempts = 0;
+        user.FrozenAt = null;
+        user.FrozenUntil = null;
         user.LastLoginAt = DateTime.Now;
         await db.SaveChangesAsync();
+
+        acs.SignIn(user.Id.ToString(), user.Email, user.Role.ToString(), vm.RememberMe, user.Name, user.ProfileImage);
 
         if (!string.IsNullOrWhiteSpace(returnURL) && Url.IsLocalUrl(returnURL))
         {
@@ -295,6 +335,14 @@ public class AccountController(DB db, IConfiguration cf, Helper hp, AccountServi
         user.PasswordHash = acs.HashPassword(newPassword);
         user.ResetPasswordToken = null;
         user.ResetPasswordTokenExpiresAt = null;
+
+        if (user.Status == UserStatus.Frozen)
+        {
+            user.Status = UserStatus.Normal;
+        }
+        user.FailedLoginAttempts = 0;
+        user.FrozenAt = null;
+        user.FrozenUntil = null;
         user.UpdatedAt = DateTime.Now;
 
         await db.SaveChangesAsync();

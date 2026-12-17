@@ -30,6 +30,10 @@
                 <i class="fa-solid fa-magnifying-glass me-2 text-muted"></i>
                 @Html.TextBox("search", "", new { type = "search", placeholder = "Search halls...", autofocus = "", data_trim = "" })
             </div>
+
+            @Html.DropDownList("cinemaId", ViewBag.Cinemas as SelectList, "All Cinemas",
+                new { @class = "form-select", style = "max-width: 220px;" })
+
             <button class ="btn-um-gold">Search</button>
             <img src="/images/loader.gif" id="loader" style="display: none; width: 22px; height: 22px;" alt="Loading">
         </form>
@@ -60,7 +64,7 @@
                         <a data-ajax="true"
                            data-ajax-update="#target"
                            data-ajax-loading="#loader"
-                           href="?search=@ViewBag.Search&sort=@f&dir=@d" 
+                           href="?search=@ViewBag.Search&cinemaId=@ViewBag.CinemaId&sort=@f&dir=@d"
                            class="@c text-decoration-none d-inline-flex align-items-center justify-content-between w-100">
                             @f
                             <span class="ms-1">@SortArrow(f)</span>
@@ -165,7 +169,7 @@
 
     @Html.PagedListPager(
         Model,
-        p => $"?search={ViewBag.Search}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+    p => $"?search={ViewBag.Search}&cinemaId={ViewBag.CinemaId}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
         PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
     )
 </div>

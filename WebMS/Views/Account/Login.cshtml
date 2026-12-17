@@ -2,7 +2,9 @@
 
 @{
     ViewBag.Title = "Login";
+    int lockoutSeconds = ViewBag.LockoutSeconds != null ? (int)ViewBag.LockoutSeconds : 0;
 }
+
 <div class="auth-wrapper">
     <div class="auth-brand">
         <img src="/images/general/bello_logo.png" alt="BELLO Cinemas" />
@@ -18,10 +20,17 @@
 
         @if (ViewBag.Error != null)
         {
-            <div class="auth-alert auth-alert-error">@ViewBag.Error</div>
+            <div class="auth-alert auth-alert-error" id="loginAlertBox" data-lockout-seconds="@lockoutSeconds">
+                <div>@ViewBag.Error</div>
+                @if (lockoutSeconds > 0)
+                {
+                    <div class="mt-2 fw-bold text-warning">
+                        Time remaining: <span id="lockoutTimer">@TimeSpan.FromSeconds(lockoutSeconds).ToString(@"mm\:ss")</span>
+                    </div>
+                }
+            </div>
         }
 
-        
         <form method="post">
             <div asp-validation-summary="ModelOnly"></div>
 
@@ -39,7 +48,7 @@
 
             <br>
             <label>
-                <input asp-for="RememberMe">Remember Me
+                <input asp-for="RememberMe"> Remember Me
             </label>
             <br>
 

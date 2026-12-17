@@ -1,0 +1,97 @@
+﻿@model WebMS.Models.ViewModels.PointsHistoryPageVM
+@{
+    ViewBag.Title = "Points History";
+    Layout = "_Layout";
+}
+
+<div class="bello-user-profile-page pb-4">
+    <!-- Top Header -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+        <h1 class="bello-up-name mb-0 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-warning"></i>
+            <span>Points History</span>
+        </h1>
+
+        <a asp-controller="Home" asp-action="Profile" class="btn bello-up-btn-dark">
+            <i class="fa-solid fa-arrow-left me-2"></i>Back to Profile
+        </a>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <!-- Left Column: Current Balance & Rules -->
+        <div class="col-lg-4">
+            <div class="bello-up-card text-center mb-4">
+                <div class="bello-up-stat-icon mx-auto mb-3 bello-ph-balance-icon">
+                    <i class="fa-solid fa-coins"></i>
+                </div>
+                <div class="bello-up-stat-label">Current Balance</div>
+                <div class="bello-ph-balance-value my-1">@Model.LoyaltyPoints</div>
+                <div class="text-white-50 small mb-4">Loyalty Points</div>
+
+                <a asp-controller="Home" asp-action="Vouchers" asp-route-tab="shop" class="btn bello-up-btn-gold w-100">
+                    <i class="fa-solid fa-gift me-2"></i>Redeem Vouchers
+                </a>
+            </div>
+
+            <div class="bello-up-card">
+                <h2 class="bello-up-section-title mb-3 pb-2 border-bottom border-secondary-subtle">
+                    <i class="fa-solid fa-circle-info me-2"></i>How to Earn Points
+                </h2>
+
+                <ul class="list-unstyled mb-0 d-grid gap-2 small text-white-50">
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                        <span><strong class="text-white">Book Tickets &amp; F&amp;B:</strong> Earn 1 point per RM 1 spent</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-gift text-warning mt-1"></i>
+                        <span>Use points to redeem vouchers in the Voucher Shop!</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Right Column: Transaction History -->
+        <div class="col-lg-8">
+            <div class="bello-up-card">
+                <h2 class="bello-up-section-title mb-3 pb-2 border-bottom border-secondary-subtle">
+                    <i class="fa-solid fa-list-ul me-2"></i>Transaction History
+                </h2>
+
+                @if (!Model.Items.Any())
+                {
+                    <div class="text-center py-5 text-white-50">
+                        <i class="fa-solid fa-coins fs-2 mb-2 d-block text-warning"></i>
+                        <div>No points history yet. Book a movie to start earning points!</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="bello-ph-list">
+                        @foreach (var item in Model.Items)
+                        {
+                            <div class="bello-ph-item @(item.IsEarned ? "is-earned" : "is-redeemed")">
+                                <div class="bello-ph-badge-icon">
+                                    <i class="fa-solid @(item.IsEarned ? "fa-plus" : "fa-minus")"></i>
+                                </div>
+
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="bello-ph-pts-pill">
+                                            @(item.IsEarned ? $"+{item.Points}" : $"-{item.Points}")
+                                        </span>
+                                        <span class="fw-bold text-white">@item.Title</span>
+                                    </div>
+                                    <div class="text-white-50 small mb-1">@item.Description</div>
+                                    <div class="bello-ph-date">
+                                        <i class="fa-regular fa-clock me-1"></i>@item.Date.ToString("MMM dd, yyyy HH:mm")
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

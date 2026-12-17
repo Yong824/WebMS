@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Runtime.InteropServices;
+using System.Security.Claims;
 using WebMS.Models.Entities.Places;
 using WebMS.Models.Enums;
 using WebMS.Models.ViewModels.Admin;
 using WebMS.Services;
 using X.PagedList.Extensions;
-using System.Security.Claims;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace WebMS.Controllers;
 
@@ -17,17 +18,22 @@ public class AdminHallController(DB db) : Controller
     private Guid GetAdminId() => Guid.Parse(User.FindFirstValue("UserId")!);
 
     [Authorize(Roles = "Admin")]
-    public IActionResult Index(string? search, string? sort, string? dir, int page = 1)
+    public IActionResult Index(string? search, Guid? cinemaId, string? sort, string? dir, int page = 1)
     {
         var now = DateTime.Now;
 
-        // Search
+        // Filter state
         ViewBag.Search = search = search?.Trim() ?? "";
-        var searched = db.Halls.Include(h => h.Cinema).Include(h => h.SeatLayout).Include(c => c.CreatedByUser).Where(s => s.Name.Contains(search));
-
-        // Sort
+        ViewBag.CinemaId = cinemaId?.ToString() ?? "";
         ViewBag.Sort = sort;
         ViewBag.Dir = dir;
+
+        ViewBag.Cinemas = new SelectList(db.Cinemas.OrderBy(c => c.Name).ToList(), "Id", "Name", cinemaId);
+
+        var searched = db.Halls.Include(h => h.Cinema).Include(h => h.SeatLayout).Include(c => c.CreatedByUser).Where(s => s.Name.Contains(search));
+
+        if (cinemaId.HasValue)
+            searched = searched.Where(h => h.CinemaId == cinemaId.Value);
 
         Func<Hall, object> fn = sort switch
         {
@@ -69,7 +75,7 @@ public class AdminHallController(DB db) : Controller
 
         if (page > m.PageCount && m.PageCount > 0)
         {
-            return RedirectToAction(null, new { search, sort, dir, page = m.PageCount });
+            return RedirectToAction(null, new { search, cinemaId, sort, dir, page = m.PageCount });
         }
 
         if (Request.IsAjax())

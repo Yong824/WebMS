@@ -71,30 +71,100 @@
         $('#deleteBannerName').text($btn.data('name'));
     });
 
-    // Search & Status Filter
+    // Search, Status Filter & Paging (5 items per page)
+    const pageSize = 5;
+    let currentPage = 1;
     const $searchInput = $('#bannerSearchInput');
     const $statusFilter = $('#bannerStatusFilter');
     const $btnReset = $('#btnBannerReset');
     const $rows = $('#bannersTable tbody tr.banner-row');
     const $countText = $('#bannerCountText');
+    const $pageSummary = $('#bannerPageSummary');
+    const $pagination = $('#bannerPagination');
     const total = $rows.length;
 
-    function filterBanners() {
+    function renderPagination(page, pageCount) {
+        $pagination.empty();
+        if (total === 0) return;
+
+        const addBtn = (label, targetPage, disabled, active) => {
+            const $li = $('<li>').addClass('page-item');
+            if (disabled) $li.addClass('disabled');
+            if (active) $li.addClass('active');
+
+            if (disabled || active) {
+                $li.append($('<span>').addClass('page-link').text(label));
+            } else {
+                $li.append(
+                    $('<a>')
+                        .addClass('page-link')
+                        .attr('href', '#')
+                        .text(label)
+                        .on('click', function (e) {
+                            e.preventDefault();
+                            currentPage = targetPage;
+                            renderBanners();
+                        })
+                );
+            }
+            $pagination.append($li);
+        };
+
+        addBtn('First', 1, page <= 1, false);
+        addBtn('Previous', page - 1, page <= 1, false);
+
+        for (let p = 1; p <= pageCount; p++) {
+            addBtn(p.toString(), p, false, p === page);
+        }
+
+        addBtn('Next', page + 1, page >= pageCount, false);
+        addBtn('Last', pageCount, page >= pageCount, false);
+    }
+
+    function renderBanners() {
         const q = ($searchInput.val() || '').trim().toLowerCase();
         const status = ($statusFilter.val() || '').toLowerCase();
-        let visible = 0;
+        const matched = [];
 
         $rows.each(function () {
             const $row = $(this);
             const rowSearch = ($row.data('search') || '').toString();
             const rowStatus = ($row.data('status') || '').toString();
-            const show = (!q || rowSearch.includes(q)) && (!status || rowStatus === status);
-            $row.toggle(show);
-            if (show) visible++;
+            const isMatch = (!q || rowSearch.includes(q)) && (!status || rowStatus === status);
+            if (isMatch) {
+                matched.push($row);
+            } else {
+                $row.hide();
+            }
         });
 
-        $countText.text(`Showing ${visible} of ${total} banners`);
+        const matchedCount = matched.length;
+        const pageCount = Math.max(1, Math.ceil(matchedCount / pageSize));
+        if (currentPage > pageCount) currentPage = pageCount;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIdx = (currentPage - 1) * pageSize;
+        const endIdx = startIdx + pageSize;
+        let showingCount = 0;
+
+        matched.forEach(($row, idx) => {
+            if (idx >= startIdx && idx < endIdx) {
+                $row.show();
+                showingCount++;
+            } else {
+                $row.hide();
+            }
+        });
+
+        $countText.text(`Showing ${showingCount} of ${matchedCount} banners`);
+        $pageSummary.text(`Showing ${showingCount} of ${matchedCount} banners (Page ${currentPage} of ${pageCount})`);
         $btnReset.toggle(Boolean(q || status));
+        renderPagination(currentPage, pageCount);
+    }
+
+    function filterBanners() {
+        currentPage = 1;
+        renderBanners();
     }
 
     $('#btnBannerSearch').on('click', filterBanners);
@@ -111,4 +181,6 @@
         $statusFilter.val('');
         filterBanners();
     });
+
+    renderBanners();
 });

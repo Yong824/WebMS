@@ -67,7 +67,7 @@ public class AdminVoucherController(DB db) : Controller
             Stock = v.Stock,
             RedeemedCount = v.RedeemedCount,
             IsActive = v.IsActive
-        }).ToPagedList(page, 10);
+        }).ToPagedList(page, 5);
 
         if (page > m.PageCount && m.PageCount > 0)
         {

@@ -1,6 +1,7 @@
 @model WebMS.Models.ViewModels.CheckoutVM
 @{
     ViewBag.Title = "Checkout";
+    var availableVouchers = ViewBag.AvailableVouchers as List<WebMS.Models.Entities.Commerce.RedeemedVoucherRecord> ?? [];
 }
 
 @section head {
@@ -67,10 +68,26 @@
                     <h5 class="text-warning fw-bold mb-3"><i class="fa-solid fa-gift me-2"></i>Apply Voucher</h5>
                     <div class="input-group">
                         <input type="text"
+                               id="voucherCodeInput"
                                name="VoucherCode"
+                               value="@TempData["SelectedVoucherCode"]"
                                maxlength="20"
-                               class="form-control booking-input"
+                               class="form-control booking-input text-uppercase"
                                placeholder="Enter voucher code (optional)" />
+                        <button type="button" id="btnApplyVoucher" class="btn btn-outline-warning fw-semibold">
+                            Apply
+                        </button>
+                    </div>
+                    <div id="voucherFeedback" class="small mt-2"></div>
+                    <div class="small text-white-50 mt-2">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        You have <strong class="text-white">@availableVouchers.Count</strong> available voucher(s).
+                        <a href="#"
+                           class="text-warning text-decoration-underline fw-semibold ms-1"
+                           data-bs-toggle="modal"
+                           data-bs-target="#myVouchersModal">
+                            View my vouchers
+                        </a>
                     </div>
                 </div>
 
@@ -110,6 +127,10 @@
                         <span class="text-white-50">Food &amp; Drinks</span>
                         <span>RM <span id="checkoutFnbSubtotal">0.00</span></span>
                     </div>
+                    <div class="d-flex justify-content-between mb-2 text-success d-none" id="checkoutDiscountRow">
+                        <span>Voucher Discount</span>
+                        <span>- RM <span id="checkoutDiscount">0.00</span></span>
+                    </div>
                     <div class="d-flex justify-content-between mb-3">
                         <span class="text-white-50">Tax (6%)</span>
                         <span>RM <span id="checkoutTax">@Math.Round(Model.TicketSubtotal * 0.06m, 2).ToString("0.00")</span></span>
@@ -129,8 +150,83 @@
             </div>
         </div>
     </form>
+
+    <!-- My Available Vouchers Modal -->
+    <div class="modal fade" id="myVouchersModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content text-white border border-warning-subtle" style="background-color: #0b1628;">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title text-warning fw-bold">
+                        <i class="fa-solid fa-ticket me-2"></i>My Available Vouchers (@availableVouchers.Count)
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @if (availableVouchers.Count == 0)
+                    {
+                        <div class="text-center py-4 text-white-50">
+                            <i class="fa-solid fa-gift fs-2 mb-2 d-block text-warning"></i>
+                            <div class="mb-2">You don't have any available vouchers right now.</div>
+                            <a asp-controller="Home" asp-action="Vouchers" asp-route-tab="shop" target="_blank" class="btn btn-sm btn-outline-warning">
+                                Go to Voucher Shop
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-grid gap-3">
+                            @foreach (var v in availableVouchers)
+                            {
+                                <div class="p-3 rounded-3 border border-secondary d-flex justify-content-between align-items-center gap-3" style="background-color: rgba(5, 11, 20, 0.85);">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <span class="badge bg-warning text-dark fw-bold">@v.DiscountLabel OFF</span>
+                                            <span class="fw-bold text-white">@v.Title</span>
+                                        </div>
+                                        <div class="small text-warning font-monospace mb-1">Code: @v.VoucherCode</div>
+                                        <div class="small text-white-50">
+                                            Min. spend RM @v.MinSpend.ToString("0.00")
+                                            @if (v.MaxDiscount > 0)
+                                            {
+                                                <span> • Cap RM @v.MaxDiscount.ToString("0.00")</span>
+                                            }
+                                        </div>
+                                        <div class="small text-white-50">
+                                            <i class="fa-regular fa-clock me-1"></i>Expires @v.ExpiresAt.ToString("dd MMM yyyy")
+                                        </div>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-warning btn-sm fw-bold px-3 flex-shrink-0 btn-select-voucher"
+                                            data-code="@v.VoucherCode">
+                                        Use
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @section foot {
     <script src="/js/booking-seat.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.btn-select-voucher');
+            if (!btn) return;
+
+            const code = btn.getAttribute('data-code') || '';
+            const input = document.getElementById('voucherCodeInput');
+            const applyBtn = document.getElementById('btnApplyVoucher');
+            const modalEl = document.getElementById('myVouchersModal');
+
+            if (input) input.value = code;
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+            if (applyBtn) applyBtn.click();
+        });
+    </script>
 }

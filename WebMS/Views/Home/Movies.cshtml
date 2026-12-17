@@ -42,6 +42,15 @@
 }
 
 <div class="bello-movies-page mb-5">
+    @if (TempData.Peek("SelectedVoucherCode") != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            <i class="fa-solid fa-ticket me-2"></i>
+            Voucher <strong>@TempData.Peek("SelectedVoucherCode")</strong> is active! Select a movie and seats—it will be applied automatically at Checkout.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
     <!-- Category Filter & Search Toolbar (Shared with F&B) -->
     <div class="bello-fnb-toolbar mb-4">
         <div class="bello-fnb-pills">

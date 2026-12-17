@@ -85,11 +85,19 @@ public class FoodDrinksController(DB db, Helper hp, IConfiguration cf) : Control
         return View(m);
     }
 
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    [ActionName("Checkout")]
+    public IActionResult CheckoutRedirect()
+    {
+        return RedirectToAction("ShoppingCart");
+    }
+
     // ─── Checkout: reserve stock, create a Pending order, go to payment ───
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     public IActionResult Checkout(Guid cinemaId)
     {
+
         var cart = hp.GetCart();
         if (cart.Count == 0) return RedirectToAction("ShoppingCart");
 
@@ -368,9 +376,15 @@ public class FoodDrinksController(DB db, Helper hp, IConfiguration cf) : Control
         }
     }
 
+    //private Guid? GetCurrentUserId()
+    //{
+    //    var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    //    return Guid.TryParse(idClaim, out var userId) ? userId : null;
+    //}
+
     private Guid? GetCurrentUserId()
     {
-        var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.TryParse(idClaim, out var userId) ? userId : null;
+        var id = User.FindFirstValue("UserId") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.TryParse(id, out var userId) ? userId : null;
     }
 }
